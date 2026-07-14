@@ -7,6 +7,7 @@ import {
   getDefaultWindowSize,
 } from "../constants/windowLayout";
 import type { Position } from "./useFileSystem";
+import { soundManager } from "../utils/soundManager";
 
 export interface WindowInstance {
   id: string;
@@ -73,6 +74,12 @@ export const useWindowManager = create<WindowManagerStore>()(
       ) => {
         const zIndex = get().windowIds.length + 1;
         const savedBounds = get().windowHistory[id];
+
+        // Play open sound if the window was not already open
+        const wasOpen = get().windowIds.includes(id);
+        if (!wasOpen) {
+          soundManager.playOpenSound();
+        }
         set((state) => ({
           windows: {
             ...state.windows,
@@ -165,6 +172,7 @@ export const useWindowManager = create<WindowManagerStore>()(
           const closingWindow = state.windows[id];
           if (!closingWindow) return state;
 
+          soundManager.playCloseSound();
           const newWindows = { ...state.windows };
           const newOpenFileIds = { ...state.openFileIds };
           delete newWindows[id];
@@ -190,6 +198,9 @@ export const useWindowManager = create<WindowManagerStore>()(
           if (!state.focusedWindowId) return state;
 
           const closingWindow = state.windows[state.focusedWindowId];
+          if (closingWindow) {
+            soundManager.playCloseSound();
+          }
           const newWindows = { ...state.windows };
           const newOpenFileIds = { ...state.openFileIds };
           delete newWindows[state.focusedWindowId];
@@ -211,16 +222,18 @@ export const useWindowManager = create<WindowManagerStore>()(
           };
         }),
       closeAllWindows: () =>
-        set((state) =>
-          state.windowIds.length || state.focusedWindowId
-            ? {
-                windows: {},
-                windowIds: [],
-                openFileIds: {},
-                focusedWindowId: undefined,
-              }
-            : state,
-        ),
+        set((state) => {
+          if (state.windowIds.length || state.focusedWindowId) {
+            soundManager.playCloseSound();
+            return {
+              windows: {},
+              windowIds: [],
+              openFileIds: {},
+              focusedWindowId: undefined,
+            };
+          }
+          return state;
+        }),
       resetWindows: () =>
         set(() => ({
           windows: {},

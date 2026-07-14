@@ -250,6 +250,24 @@ describe("SoundManager", () => {
     expect(instance.createGain).toHaveBeenCalled();
   });
 
+  it("should play open sound", () => {
+    manager.playOpenSound();
+
+    expect(lastContextInstance).not.toBeNull();
+    const instance = lastContextInstance!;
+    expect(instance.createOscillator).toHaveBeenCalled();
+    expect(instance.createGain).toHaveBeenCalled();
+  });
+
+  it("should play close sound", () => {
+    manager.playCloseSound();
+
+    expect(lastContextInstance).not.toBeNull();
+    const instance = lastContextInstance!;
+    expect(instance.createOscillator).toHaveBeenCalled();
+    expect(instance.createGain).toHaveBeenCalled();
+  });
+
   it("should not play any sound when muted", () => {
     manager.setSoundEnabled(false);
     manager.playStartupChime();
@@ -259,6 +277,8 @@ describe("SoundManager", () => {
     manager.playClickSound();
     manager.playScrollSound();
     manager.playBackspaceSound();
+    manager.playOpenSound();
+    manager.playCloseSound();
 
     // AudioContext should not be instantiated for actual playback if disabled
     expect(constructorSpy).not.toHaveBeenCalled();
