@@ -4,6 +4,7 @@ export class SoundManager {
   private hasInitialized = false;
   private noiseBuffer: AudioBuffer | null = null;
   private lastFloppyPlayTime = 0;
+  private lastScrollPlayTime = 0;
 
   constructor() {
     if (typeof window !== "undefined") {
@@ -43,6 +44,32 @@ export class SoundManager {
     window.addEventListener("click", startAudio);
     window.addEventListener("pointerdown", startAudio);
     window.addEventListener("keydown", startAudio);
+
+    // Register permanent global listeners for interactive UI sounds
+    const isEditable = (el: HTMLElement) => {
+      return (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el.isContentEditable
+      );
+    };
+
+    window.addEventListener("click", () => {
+      this.playClickSound();
+    });
+
+    window.addEventListener("scroll", () => {
+      this.playScrollSound();
+    }, { capture: true, passive: true });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace") {
+        const target = e.target as HTMLElement;
+        if (target && isEditable(target)) {
+          this.playBackspaceSound();
+        }
+      }
+    }, { capture: true });
   }
 
   /**
@@ -324,6 +351,92 @@ export class SoundManager {
       noiseSource.start(burstTime);
       noiseSource.stop(burstTime + burstDuration);
     }
+  }
+
+  /**
+   * Synthesizes short retro pop click sound.
+   */
+  public playClickSound() {
+    if (!this.soundEnabled) return;
+    this.ensureAudioContext();
+    if (!this.audioCtx) return;
+
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1000, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.04, now + 0.001);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.012);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.012);
+  }
+
+  /**
+   * Synthesizes a quick, low-volume tick for scroll feedback, throttled to 20Hz.
+   */
+  public playScrollSound() {
+    if (!this.soundEnabled) return;
+
+    const nowTime = Date.now();
+    if (nowTime - this.lastScrollPlayTime < 50) return;
+    this.lastScrollPlayTime = nowTime;
+
+    this.ensureAudioContext();
+    if (!this.audioCtx) return;
+
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1600, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.015, now + 0.001);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.005);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.005);
+  }
+
+  /**
+   * Synthesizes retro typewriter-like "tock" sound for backspaces.
+   */
+  public playBackspaceSound() {
+    if (!this.soundEnabled) return;
+    this.ensureAudioContext();
+    if (!this.audioCtx) return;
+
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1200, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.05, now + 0.001);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.015);
   }
 }
 

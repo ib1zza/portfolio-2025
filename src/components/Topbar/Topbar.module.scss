@@ -130,7 +130,7 @@
   outline: none;
   touch-action: manipulation;
 
-  &:hover {
+  &:active {
     background: $black;
     color: $white;
   }

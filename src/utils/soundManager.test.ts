@@ -148,10 +148,13 @@ describe("SoundManager", () => {
     const playSpy = vi.spyOn(manager, "playStartupChime");
     
     // Simulate user click
-    const listeners: Record<string, EventListener> = {};
+    const listeners: Record<string, EventListener[]> = {};
     vi.spyOn(window, "addEventListener").mockImplementation(
       (event, cb) => {
-        listeners[event] = cb as EventListener;
+        if (!listeners[event]) {
+          listeners[event] = [];
+        }
+        listeners[event].push(cb as EventListener);
       }
     );
 
@@ -159,7 +162,7 @@ describe("SoundManager", () => {
     
     // Fire click
     if (listeners.click) {
-      listeners.click(new MouseEvent("click"));
+      listeners.click.forEach((cb) => cb(new MouseEvent("click")));
     }
 
     expect(playSpy).toHaveBeenCalled();
@@ -212,12 +215,50 @@ describe("SoundManager", () => {
     expect(instance.createBiquadFilter).toHaveBeenCalled();
   });
 
+  it("should play click sound", () => {
+    manager.playClickSound();
+
+    expect(lastContextInstance).not.toBeNull();
+    const instance = lastContextInstance!;
+    expect(instance.createOscillator).toHaveBeenCalled();
+    expect(instance.createGain).toHaveBeenCalled();
+  });
+
+  it("should play scroll sound, throttled correctly", () => {
+    manager.playScrollSound();
+
+    expect(lastContextInstance).not.toBeNull();
+    const instance = lastContextInstance!;
+    expect(instance.createOscillator).toHaveBeenCalled();
+    expect(instance.createGain).toHaveBeenCalled();
+
+    // Clear calls
+    vi.clearAllMocks();
+    constructorSpy.mockClear();
+
+    // Call immediately (should be throttled)
+    manager.playScrollSound();
+    expect(constructorSpy).not.toHaveBeenCalled();
+  });
+
+  it("should play backspace sound", () => {
+    manager.playBackspaceSound();
+
+    expect(lastContextInstance).not.toBeNull();
+    const instance = lastContextInstance!;
+    expect(instance.createOscillator).toHaveBeenCalled();
+    expect(instance.createGain).toHaveBeenCalled();
+  });
+
   it("should not play any sound when muted", () => {
     manager.setSoundEnabled(false);
     manager.playStartupChime();
     manager.playKeyboardClick();
     manager.playTrashEmptySound();
     manager.playFloppyWriteSound();
+    manager.playClickSound();
+    manager.playScrollSound();
+    manager.playBackspaceSound();
 
     // AudioContext should not be instantiated for actual playback if disabled
     expect(constructorSpy).not.toHaveBeenCalled();
