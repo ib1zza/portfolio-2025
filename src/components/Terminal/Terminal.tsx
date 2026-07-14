@@ -11,6 +11,7 @@ import type { TerminalProps, TerminalLine } from "./types";
 import { SYSTEM_WELCOME } from "./constants";
 import { useMatrixAnimation } from "./useMatrixAnimation";
 import { getPathString, resolveFolderId } from "./fileSystemHelpers";
+import { soundManager } from "../../utils/soundManager";
 
 export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
   const fileSystemItems = useFileSystem((state) => state.items);
@@ -438,6 +439,9 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
               value={inputValue}
               onChange={(e) => {
                 const val = e.target.value.replace(/[^\x20-\x7E]/g, "");
+                if (val.length > inputValue.length) {
+                  soundManager.playKeyboardClick();
+                }
                 setInputValue(val);
                 setSelectionStart(e.target.selectionStart ?? 0);
               }}

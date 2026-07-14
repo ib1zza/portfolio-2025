@@ -3,6 +3,7 @@ import Loader from "./components/Loader/Loader";
 import { FINE_POINTER_QUERY } from "./constants/responsive";
 import { useWindowManager } from "./store/useWindowManager";
 import { ROUTE_METADATA, getItemPathFromId } from "./utils/routing";
+import { soundManager } from "./utils/soundManager";
 
 const LazyDesktop = lazy(() => import("./components/Desktop"));
 const LazyCursor = lazy(() => import("./components/CustomCursor"));
@@ -29,6 +30,10 @@ function App() {
   const isTestRoute = window.location.pathname.startsWith("/test");
   const isBadgeRoute = window.location.pathname.startsWith("/badge");
   const isStandaloneRoute = isBadgeRoute || isTestRoute;
+
+  useEffect(() => {
+    soundManager.init();
+  }, []);
 
 
 

@@ -1,4 +1,5 @@
 import type { StateStorage } from "zustand/middleware";
+import { soundManager } from "./soundManager";
 
 interface VersionedStorage<T> {
   data: T;
@@ -34,6 +35,7 @@ const ensureStorageFlushListener = () => {
 
 const scheduleLocalStorageWrite = (name: string, value: string, delay: number) => {
   ensureStorageFlushListener();
+  soundManager.playFloppyWriteSound();
 
   const current = pendingWrites.get(name);
   if (current) {
