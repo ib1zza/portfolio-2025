@@ -36,14 +36,14 @@ export class SoundManager {
       }
 
       // Cleanup event listeners
-      window.removeEventListener("click", startAudio);
-      window.removeEventListener("pointerdown", startAudio);
-      window.removeEventListener("keydown", startAudio);
+      window.removeEventListener("click", startAudio, { capture: true });
+      window.removeEventListener("pointerdown", startAudio, { capture: true });
+      window.removeEventListener("keydown", startAudio, { capture: true });
     };
 
-    window.addEventListener("click", startAudio);
-    window.addEventListener("pointerdown", startAudio);
-    window.addEventListener("keydown", startAudio);
+    window.addEventListener("click", startAudio, { capture: true });
+    window.addEventListener("pointerdown", startAudio, { capture: true });
+    window.addEventListener("keydown", startAudio, { capture: true });
 
     // Register permanent global listeners for interactive UI sounds
     const isEditable = (el: HTMLElement) => {
@@ -56,7 +56,7 @@ export class SoundManager {
 
     window.addEventListener("click", () => {
       this.playClickSound();
-    });
+    }, { capture: true });
 
     window.addEventListener("scroll", () => {
       this.playScrollSound();

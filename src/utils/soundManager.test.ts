@@ -139,9 +139,9 @@ describe("SoundManager", () => {
   it("should attach event listeners on init", () => {
     const addEventListenerSpy = vi.spyOn(window, "addEventListener");
     manager.init();
-    expect(addEventListenerSpy).toHaveBeenCalledWith("click", expect.any(Function));
-    expect(addEventListenerSpy).toHaveBeenCalledWith("pointerdown", expect.any(Function));
-    expect(addEventListenerSpy).toHaveBeenCalledWith("keydown", expect.any(Function));
+    expect(addEventListenerSpy).toHaveBeenCalledWith("click", expect.any(Function), { capture: true });
+    expect(addEventListenerSpy).toHaveBeenCalledWith("pointerdown", expect.any(Function), { capture: true });
+    expect(addEventListenerSpy).toHaveBeenCalledWith("keydown", expect.any(Function), { capture: true });
   });
 
   it("should play Startup Chime and initialize AudioContext", () => {
