@@ -7,7 +7,7 @@ Object.defineProperty(window, 'matchMedia', {
   value: vi.fn().mockReturnValue({ matches: false }),
 });
 
-vi.mock('framer-motion', () => ({
+vi.mock('motion/react', () => ({
   motion: {
     div: ({ children, ...props }: Record<string, unknown>) => {
       const { initial, animate, transition, exit, ...divProps } = props;

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import * as THREE from "three";
+import { WebGLRenderer, Scene, OrthographicCamera, ShaderMaterial, VideoTexture, CanvasTexture, Vector3, Color, LinearFilter, SRGBColorSpace, NearestFilter, Vector2, PlaneGeometry, Mesh } from "three";
 import { VERTEX_SHADER, FRAGMENT_SHADER } from "./ditherShaders";
 
 interface DitherOptions {
@@ -40,21 +40,21 @@ export function useThreeDither(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   options: DitherOptions
 ) {
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.OrthographicCamera | null>(null);
-  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
-  const textureRef = useRef<THREE.VideoTexture | null>(null);
-  const atlasTextureRef = useRef<THREE.CanvasTexture | null>(null);
+  const rendererRef = useRef<WebGLRenderer | null>(null);
+  const sceneRef = useRef<Scene | null>(null);
+  const cameraRef = useRef<OrthographicCamera | null>(null);
+  const materialRef = useRef<ShaderMaterial | null>(null);
+  const textureRef = useRef<VideoTexture | null>(null);
+  const atlasTextureRef = useRef<CanvasTexture | null>(null);
   const animationFrameIdRef = useRef<number | null>(null);
 
   // Helper to parse hex colors to Vector3 for uniform array
-  const parsePalette = (colors: string[]): THREE.Vector3[] => {
-    const parsed: THREE.Vector3[] = [];
+  const parsePalette = (colors: string[]): Vector3[] => {
+    const parsed: Vector3[] = [];
     for (let i = 0; i < 16; i++) {
       const hex = colors[i] || "#000000";
-      const color = new THREE.Color(hex);
-      parsed.push(new THREE.Vector3(color.r, color.g, color.b));
+      const color = new Color(hex);
+      parsed.push(new Vector3(color.r, color.g, color.b));
     }
     return parsed;
   };
@@ -65,7 +65,7 @@ export function useThreeDither(
     if (!canvas || !video) return;
 
     // 1. Create WebGLRenderer
-    const renderer = new THREE.WebGLRenderer({
+    const renderer = new WebGLRenderer({
       canvas,
       antialias: false,
       powerPreference: "high-performance",
@@ -76,36 +76,36 @@ export function useThreeDither(
     rendererRef.current = renderer;
 
     // 2. Create Scene and Camera
-    const scene = new THREE.Scene();
+    const scene = new Scene();
     sceneRef.current = scene;
 
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
     cameraRef.current = camera;
 
     // 3. Create VideoTexture
-    const texture = new THREE.VideoTexture(video);
-    texture.minFilter = THREE.LinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    texture.colorSpace = THREE.SRGBColorSpace;
+    const texture = new VideoTexture(video);
+    texture.minFilter = LinearFilter;
+    texture.magFilter = LinearFilter;
+    texture.colorSpace = SRGBColorSpace;
     textureRef.current = texture;
 
     // 4. Create ASCII Atlas Texture
     const charset = options.charset || " .:-=+*#%@";
     const atlasCanvas = createAsciiAtlas(charset);
-    const atlasTexture = new THREE.CanvasTexture(atlasCanvas);
-    atlasTexture.minFilter = THREE.NearestFilter;
-    atlasTexture.magFilter = THREE.NearestFilter;
+    const atlasTexture = new CanvasTexture(atlasCanvas);
+    atlasTexture.minFilter = NearestFilter;
+    atlasTexture.magFilter = NearestFilter;
     atlasTextureRef.current = atlasTexture;
 
     // 5. Create Shader Material
-    const material = new THREE.ShaderMaterial({
+    const material = new ShaderMaterial({
       uniforms: {
         u_src: { value: texture },
         u_atlas: { value: atlasTexture },
         u_palette: { value: parsePalette(options.palette) },
         u_paletteCount: { value: options.palette.length },
-        u_res: { value: new THREE.Vector2(options.resolution, options.resolution) },
-        u_cell: { value: new THREE.Vector2(options.resolution / 4, options.resolution / 4) },
+        u_res: { value: new Vector2(options.resolution, options.resolution) },
+        u_cell: { value: new Vector2(options.resolution / 4, options.resolution / 4) },
         u_charCount: { value: charset.length },
         u_time: { value: 0 },
         u_intensity: { value: options.intensity ?? 1.0 },
@@ -122,7 +122,7 @@ export function useThreeDither(
                   : 3,
         },
         u_matrixSize: { value: options.matrixSize },
-        u_canvasSize: { value: new THREE.Vector2(1, 1) },
+        u_canvasSize: { value: new Vector2(1, 1) },
         u_halftoneRadius: { value: 4.0 },
       },
       vertexShader: VERTEX_SHADER,
@@ -131,8 +131,8 @@ export function useThreeDither(
     materialRef.current = material;
 
     // 6. Create full-screen mesh
-    const geometry = new THREE.PlaneGeometry(2, 2);
-    const mesh = new THREE.Mesh(geometry, material);
+    const geometry = new PlaneGeometry(2, 2);
+    const mesh = new Mesh(geometry, material);
     scene.add(mesh);
 
     // 7. Resize handler (Calculates perfectly square grid cells)

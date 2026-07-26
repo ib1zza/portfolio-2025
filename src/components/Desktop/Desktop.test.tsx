@@ -66,7 +66,7 @@ const hoisted = vi.hoisted(() => {
   return { motionMock, makeStoreMock, mockGetChildItems, fsState, wmState, openWinAnimated, closeWinAnimated, recClick, recOpen };
 });
 
-vi.mock('framer-motion', () => hoisted.motionMock);
+vi.mock('motion/react', () => hoisted.motionMock);
 
 vi.mock('../../store/useWindowManager', () => ({
   useWindowManager: hoisted.makeStoreMock(hoisted.wmState),
