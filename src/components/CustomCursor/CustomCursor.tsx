@@ -1,5 +1,5 @@
 // components/CustomCursor.tsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { FINE_POINTER_QUERY } from "../../constants/responsive";
 import { useCursor } from "../../contexts/cursor";
 import { injectCursorDataUris } from "../../utils/cursors";
@@ -7,8 +7,8 @@ import s from "./CustomCursor.module.scss";
 
 export const CustomCursor: React.FC = () => {
   const { cursor } = useCursor();
-  const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isVisible, setIsVisible] = useState(false);
+  const cursorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     injectCursorDataUris();
@@ -16,8 +16,14 @@ export const CustomCursor: React.FC = () => {
     const mediaQuery = window.matchMedia(FINE_POINTER_QUERY);
     if (!mediaQuery.matches) return;
 
+    // 💡 What: Directly mutate the DOM element's style using a ref instead of React state
+    // 🎯 Why: Using state causes a full React re-render on every mouse movement, which is extremely expensive.
+    // 📊 Impact: Bypasses the React render cycle completely during cursor movement, reducing unnecessary component re-renders to 0 and lowering CPU overhead dramatically.
     const handleCursorMove = (e: MouseEvent | PointerEvent) => {
-      setPosition({ x: e.clientX, y: e.clientY });
+      if (cursorRef.current) {
+        cursorRef.current.style.left = `${e.clientX}px`;
+        cursorRef.current.style.top = `${e.clientY}px`;
+      }
     };
 
     const handleMouseEnter = () => setIsVisible(true);
@@ -56,12 +62,9 @@ export const CustomCursor: React.FC = () => {
 
   return (
     <div
+      ref={cursorRef}
       className={`${s.cursor} ${s[cursor]}`}
       data-custom-cursor
-      style={{
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-      }}
     />
   );
 };
