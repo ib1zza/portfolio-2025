@@ -41,3 +41,7 @@
 ## 2025-02-24 - Timer Drift and Synchronization
 **Learning:** Clocks that rely on a long (e.g., 60-second) `setInterval` can drift significantly due to browser throttling in background tabs or computer sleep. This causes the UI clock to be out-of-sync with the real time.
 **Action:** Instead of `setInterval`, use a recursive `setTimeout` that dynamically recalculates the exact drift/time until the next update on every tick. Add a `visibilitychange` event listener to force a resync when the tab is re-focused.
+
+## 2026-07-28 - High-frequency DOM Mutation vs React State
+**Learning:** React state (`useState`) updates are too heavy for high-frequency events like `mousemove` (60-120Hz). Relying on them for positioning elements like a custom cursor creates severe main thread contention and triggers unnecessary, expensive component re-renders.
+**Action:** Always prefer direct DOM manipulation via `useRef` (e.g. `ref.current.style.left = ...`) over React state when handling continuous input streams like mouse tracking, scrolling, or drag-and-drop proxies.
