@@ -135,6 +135,12 @@ export const Folder = memo(function Folder({
   const openItem = useCallback(() => {
     if (id === "trash") return;
 
+    if (isOpened) {
+      setActive(id);
+      focusWindow(id);
+      return;
+    }
+
     fileOpen();
     const item = getItemById(id);
     if (item?.type === "link") {
@@ -177,14 +183,16 @@ export const Folder = memo(function Folder({
       windowOptions,
     });
   }, [
+    fileOpen,
+    focusWindow,
     getItemById,
     id,
+    isOpened,
     name,
     openWindowAnimated,
     parentWindowId,
     recordItemOpenRequest,
     setActive,
-    fileOpen,
   ]);
 
   const handleDoubleClick = () => {
@@ -203,20 +211,22 @@ export const Folder = memo(function Folder({
     }
 
     setActive(id);
-    if (parentWindowId) {
+
+    if (id === "trash") {
+      unfocusAll();
+      recordTrashClick(folderRef.current?.getBoundingClientRect());
+      return;
+    }
+
+    if (isOpened) {
+      focusWindow(id);
+    } else if (parentWindowId) {
       focusWindow(parentWindowId);
     } else {
       unfocusAll();
     }
 
-    if (id === "trash") {
-      recordTrashClick(folderRef.current?.getBoundingClientRect());
-      return;
-    }
-
     if (isCoarsePointerMode()) openItem();
-    // TODO: связать папки и окна
-    // focusWindowFromFolder(id);
   };
 
   const handlePointerDown: PointerEventHandler<HTMLDivElement> = (e) => {

@@ -124,19 +124,33 @@ export const WindowAppContent = memo(function WindowAppContent({
         <AudioPlayer windowId={windowId} fileUrl={fileUrl} />
       )}
       {app === "video-player" && (
-        <VideoPlayer windowId={windowId} fileUrl={fileUrl} />
+        <VideoPlayer
+          windowId={windowId}
+          fileUrl={fileUrl}
+          isActive={isActive}
+        />
       )}
-      {app === "space-invaders" && <SpaceInvaders windowId={windowId} />}
-      {app === "portfolio-assistant" && <PortfolioAssistant />}
-      {app === "hypercard-stack" && <HyperCardStack />}
+      {app === "space-invaders" && (
+        <SpaceInvaders windowId={windowId} isActive={isActive} />
+      )}
+      {app === "portfolio-assistant" && (
+        <PortfolioAssistant windowId={windowId} />
+      )}
+      {app === "hypercard-stack" && <HyperCardStack windowId={windowId} />}
       {app === "image-viewer" && (
         <ImageViewer windowId={windowId} fileUrl={fileUrl} />
       )}
       {app === "video-viewer" && (
-        <SimpleVideoPlayer windowId={windowId} fileUrl={fileUrl} />
+        <SimpleVideoPlayer
+          windowId={windowId}
+          fileUrl={fileUrl}
+          isActive={isActive}
+        />
       )}
       {app === "terminal" && <Terminal windowId={windowId} />}
-      {app === "dither-camera" && <DitherCamera windowId={windowId} />}
+      {app === "dither-camera" && (
+        <DitherCamera windowId={windowId} isActive={isActive} />
+      )}
     </Suspense>
   );
 });

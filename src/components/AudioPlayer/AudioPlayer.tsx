@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { MacButton, MacSlider, PopupSelect } from "../UIKit";
 import type { VisualizerMode } from "./visualizers";
@@ -19,7 +20,6 @@ export const AudioPlayer = memo(function AudioPlayer({
   windowId,
   fileUrl,
 }: AudioPlayerProps) {
-  void windowId;
   const [file, setFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState("");
   const [isPlaying, setIsPlaying] = useState(false);
@@ -140,6 +140,26 @@ export const AudioPlayer = memo(function AudioPlayer({
     setIsPlaying(false);
     setCurrentTime(0);
   }, []);
+
+  const controlsMenu = useMemo(
+    () => [
+      {
+        title: "Controls",
+        submenu: [
+          { title: isPlaying ? "Pause" : "Play", action: () => void handlePlayPause() },
+          { title: "Stop", action: handleStop },
+          {
+            title: "Loop",
+            action: () => setLoop((current) => !current),
+            checked: loop,
+          },
+        ],
+      },
+    ],
+    [handlePlayPause, handleStop, isPlaying, loop],
+  );
+
+  useFocusedAppMenu(windowId, controlsMenu);
 
   const handleSeek = useCallback((value: number) => {
     const audio = audioRef.current;

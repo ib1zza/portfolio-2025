@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { getFileSystemItemIdFromPath, getItemPathFromId } from "./routing";
+import {
+  getFileSystemItemIdFromPath,
+  getItemPathFromId,
+  isStandaloneBadgePath,
+  isStandaloneRoutePath,
+  isStandaloneTestPath,
+} from "./routing";
 
 describe("Routing Utilities", () => {
   describe("getFileSystemItemIdFromPath", () => {
@@ -9,6 +15,8 @@ describe("Routing Utilities", () => {
       expect(getFileSystemItemIdFromPath("/projects")).toBe("projects");
       expect(getFileSystemItemIdFromPath("/icon-painter")).toBe("iconPainter");
       expect(getFileSystemItemIdFromPath("/assistant")).toBe("portfolioAssistant");
+      expect(getFileSystemItemIdFromPath("/terminal")).toBe("terminal");
+      expect(getFileSystemItemIdFromPath("/credits")).toBe("credits");
     });
 
     it("should handle slashes and casing", () => {
@@ -39,10 +47,32 @@ describe("Routing Utilities", () => {
       expect(getItemPathFromId("projects")).toBe("projects");
       expect(getItemPathFromId("iconPainter")).toBe("icon-painter");
       expect(getItemPathFromId("portfolioAssistant")).toBe("assistant");
+      expect(getItemPathFromId("terminal")).toBe("terminal");
+      expect(getItemPathFromId("credits")).toBe("credits");
     });
 
     it("should default to lowercase ID if no mapping exists", () => {
       expect(getItemPathFromId("aboutReadme")).toBe("aboutreadme");
+    });
+  });
+
+  describe("standalone routes", () => {
+    it("treats only exact /badge as the share page", () => {
+      expect(isStandaloneBadgePath("/badge")).toBe(true);
+      expect(isStandaloneBadgePath("/badge/")).toBe(true);
+      expect(isStandaloneBadgePath("/badge-generator")).toBe(false);
+    });
+
+    it("treats only exact /test as the haptics page", () => {
+      expect(isStandaloneTestPath("/test")).toBe(true);
+      expect(isStandaloneTestPath("/test/")).toBe(true);
+      expect(isStandaloneTestPath("/terminal")).toBe(false);
+    });
+
+    it("groups standalone routes without matching app slugs", () => {
+      expect(isStandaloneRoutePath("/badge")).toBe(true);
+      expect(isStandaloneRoutePath("/test")).toBe(true);
+      expect(isStandaloneRoutePath("/badge-generator")).toBe(false);
     });
   });
 

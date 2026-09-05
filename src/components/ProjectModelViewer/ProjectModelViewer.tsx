@@ -8,6 +8,7 @@ import type { Group, Mesh, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { ProjectModel } from "../../data/portfolio";
+import { useDocumentVisible } from "../../hooks/useDocumentVisible";
 import { getAssetPath } from "../../utils/assets";
 import s from "./ProjectModelViewer.module.scss";
 
@@ -368,6 +369,8 @@ export function ProjectModelViewer({
     rotation: RotationState;
   } | null>(null);
   const modelSources = useMemo(() => getModelSources(model), [model]);
+  const isDocumentVisible = useDocumentVisible();
+  const shouldAnimate = isActive && isDocumentVisible;
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -440,12 +443,12 @@ export function ProjectModelViewer({
           className={s.canvas}
           camera={{ position: [0, 0.15, 4.2], fov: 35 }}
           dpr={1}
-          frameloop={isActive ? "always" : "demand"}
+          frameloop={shouldAnimate ? "always" : "demand"}
           gl={{ antialias: false, powerPreference: "low-power" }}
         >
           <color attach="background" args={[white]} />
           <ModelScene
-            isActive={isActive}
+            isActive={shouldAnimate}
             model={model}
             rotationRef={rotationRef}
             isDraggingRef={isDraggingRef}

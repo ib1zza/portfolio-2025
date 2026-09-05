@@ -12,6 +12,9 @@ export interface Alien {
   y: number;
   type: number;
   alive: boolean;
+  row: number;
+  col: number;
+  frame: number;
 }
 
 export interface Bullet {

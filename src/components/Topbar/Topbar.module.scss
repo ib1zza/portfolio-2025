@@ -116,8 +116,35 @@
   height: var(--line-size);
 }
 
-.clock {
+.soundToggle {
+  background: transparent;
+  border: none;
+  color: $black;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: ui(10px);
+  height: 100%;
   margin-left: auto;
+  outline: none;
+  touch-action: manipulation;
+
+  &:active {
+    background: $black;
+    color: $white;
+  }
+
+  svg {
+    display: block;
+    width: ui(9px);
+    height: ui(9px);
+    image-rendering: pixelated;
+    shape-rendering: crispEdges;
+  }
+}
+
+.clock {
   height: 100%;
   display: flex;
   align-items: center;

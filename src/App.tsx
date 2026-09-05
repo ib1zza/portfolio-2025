@@ -2,7 +2,13 @@ import { useEffect, useState, lazy, Suspense } from "react";
 import Loader from "./components/Loader/Loader";
 import { FINE_POINTER_QUERY } from "./constants/responsive";
 import { useWindowManager } from "./store/useWindowManager";
-import { ROUTE_METADATA, getItemPathFromId } from "./utils/routing";
+import {
+  ROUTE_METADATA,
+  getItemPathFromId,
+  isStandaloneBadgePath,
+  isStandaloneTestPath,
+} from "./utils/routing";
+import { soundManager } from "./utils/soundManager";
 
 const LazyDesktop = lazy(() => import("./components/Desktop"));
 const LazyCursor = lazy(() => import("./components/CustomCursor"));
@@ -26,9 +32,13 @@ function App() {
 
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
 
-  const isTestRoute = window.location.pathname.startsWith("/test");
-  const isBadgeRoute = window.location.pathname.startsWith("/badge");
+  const isTestRoute = isStandaloneTestPath(window.location.pathname);
+  const isBadgeRoute = isStandaloneBadgePath(window.location.pathname);
   const isStandaloneRoute = isBadgeRoute || isTestRoute;
+
+  useEffect(() => {
+    soundManager.init();
+  }, []);
 
 
 

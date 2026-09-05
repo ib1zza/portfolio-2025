@@ -1,4 +1,5 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
+import { useFocusedAppMenu } from "../../../hooks/useFocusedAppMenu";
 
 import { MacButton } from "../../../components/UIKit";
 import { useHaptics } from "../../../hooks/useHaptics";
@@ -30,10 +31,37 @@ const CARDS: HyperCard[] = [
   },
 ];
 
-export const HyperCardStack = memo(function HyperCardStack() {
+export const HyperCardStack = memo(function HyperCardStack({
+  windowId,
+}: {
+  windowId?: string;
+}) {
   const [cardIndex, setCardIndex] = useState(0);
   const haptics = useHaptics({ throttleMs: 120 });
   const card = CARDS[cardIndex];
+  const cardsMenu = useMemo(
+    () => [
+      {
+        title: "Cards",
+        submenu: [
+          {
+            title: "Previous",
+            action: () => setCardIndex((current) => Math.max(0, current - 1)),
+            disabled: cardIndex === 0,
+          },
+          {
+            title: "Next",
+            action: () =>
+              setCardIndex((current) => Math.min(CARDS.length - 1, current + 1)),
+            disabled: cardIndex === CARDS.length - 1,
+          },
+        ],
+      },
+    ],
+    [cardIndex],
+  );
+
+  useFocusedAppMenu(windowId, cardsMenu);
 
   useEffect(() => {
     void haptics.easterEgg("finderClick");

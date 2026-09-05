@@ -9,6 +9,9 @@ import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { useEasterEggProgress } from "../../features/easter-eggs/useEasterEggProgress";
 import { useMenuStore } from "../../store/useMenuStore";
+import { soundManager } from "../../utils/soundManager";
+import SpeakerSvg from "../../assets/icons/speaker.svg?react";
+import SpeakerMutedSvg from "../../assets/icons/speaker-muted.svg?react";
 import s from "./Topbar.module.scss";
 
 import type { TabData } from "./types";
@@ -25,12 +28,22 @@ const isTouchLikePointer = (event: MouseEvent | PointerEvent) =>
   "pointerType" in event &&
   (event.pointerType === "touch" || event.pointerType === "pen");
 
+const SpeakerIcon = ({ enabled }: { enabled: boolean }) =>
+  enabled ? <SpeakerSvg /> : <SpeakerMutedSvg />;
+
 export function Topbar() {
   const [activeMenuIndex, setActiveMenuIndex] = useState<number | null>(null);
   const [isMousePressed, setIsMousePressed] = useState(false);
   const [isAppleSpecialMenuActive, setIsAppleSpecialMenuActive] =
     useState(false);
   const [clock, setClock] = useState(formatClock);
+  const [soundEnabled, setSoundEnabled] = useState(() => soundManager.isSoundEnabled());
+
+  const toggleSound = useCallback(() => {
+    const nextVal = !soundManager.isSoundEnabled();
+    soundManager.setSoundEnabled(nextVal);
+    setSoundEnabled(nextVal);
+  }, []);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
   const submenuRef = useRef<HTMLDivElement | null>(null);
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
@@ -184,6 +197,10 @@ export function Topbar() {
                 action: () =>
                   openPortfolioWindow("portfolioAssistant", "Assistant"),
               },
+              {
+                title: "Terminal",
+                action: () => openPortfolioWindow("terminal", "Terminal"),
+              },
             ],
       },
       {
@@ -246,6 +263,16 @@ export function Topbar() {
         title: "Special",
         mobileHidden: true,
         submenu: [
+          {
+            title: "Empty Trash",
+            action: () => soundManager.playTrashEmptySound(),
+          },
+          {
+            title: "Sound Enabled",
+            action: toggleSound,
+            checked: soundEnabled,
+          },
+          null,
           ...(isDesktopMode
             ? [
                 {
@@ -293,6 +320,8 @@ export function Topbar() {
       windowIds,
       windows,
       focusWindow,
+      soundEnabled,
+      toggleSound,
     ],
   );
 
@@ -444,6 +473,14 @@ export function Topbar() {
           </div>
         );
       })}
+      <button
+        className={s.soundToggle}
+        onClick={toggleSound}
+        title={soundEnabled ? "Mute Sound" : "Unmute Sound"}
+        aria-label={soundEnabled ? "Mute Sound" : "Unmute Sound"}
+      >
+        <SpeakerIcon enabled={soundEnabled} />
+      </button>
       <div className={s.clock}>{clock}</div>
     </div>
   );

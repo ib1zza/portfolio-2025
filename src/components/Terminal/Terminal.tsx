@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { useFileSystem, type DocumentBlock } from "../../store/useFileSystem";
 import { useWindowManager } from "../../store/useWindowManager";
@@ -11,6 +12,7 @@ import type { TerminalProps, TerminalLine } from "./types";
 import { SYSTEM_WELCOME } from "./constants";
 import { useMatrixAnimation } from "./useMatrixAnimation";
 import { getPathString, resolveFolderId } from "./fileSystemHelpers";
+import { soundManager } from "../../utils/soundManager";
 
 export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
   const fileSystemItems = useFileSystem((state) => state.items);
@@ -298,6 +300,21 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
     }
   }, [currentFolderId, fileSystemItems, openWindow, haptics, markFound]);
 
+  const commandsMenu = useMemo(
+    () => [
+      {
+        title: "Commands",
+        submenu: [
+          { title: "Clear", action: () => executeCommand("clear") },
+          { title: "Matrix", action: () => executeCommand("matrix") },
+        ],
+      },
+    ],
+    [executeCommand],
+  );
+
+  useFocusedAppMenu(windowId, commandsMenu);
+
   // Key handlers
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Tab") {
@@ -438,6 +455,9 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
               value={inputValue}
               onChange={(e) => {
                 const val = e.target.value.replace(/[^\x20-\x7E]/g, "");
+                if (val.length > inputValue.length) {
+                  soundManager.playKeyboardClick();
+                }
                 setInputValue(val);
                 setSelectionStart(e.target.selectionStart ?? 0);
               }}

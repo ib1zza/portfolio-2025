@@ -116,4 +116,18 @@ test.describe('Retro Portfolio E2E Tests', () => {
     // Check that it opened at the dragged position
     expect(Math.abs(handleBoxAfterReload!.x - handleBoxAfterDrag!.x)).toBeLessThan(20);
   });
+
+  test('Open Terminal', async ({ page }) => {
+    await page.goto('/');
+
+    const terminalIcon = page.locator('[data-finder-item-id="terminal"]');
+    await expect(terminalIcon).toBeVisible({ timeout: 15000 });
+
+    await terminalIcon.dblclick();
+
+    const terminalWindow = page.locator('[data-window-id="terminal"]');
+    await expect(terminalWindow).toBeVisible();
+    await expect(terminalWindow.getByText(/macintosh:/i)).toBeVisible();
+  });
 });
+

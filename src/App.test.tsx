@@ -69,6 +69,17 @@ describe('App', () => {
     expect(await screen.findByTestId('badge-page')).toBeInTheDocument();
   });
 
+  test('does not treat /badge-generator as the badge share page', async () => {
+    mockLocation('/badge-generator');
+    const App = (await import('./App')).default;
+    render(<App />);
+    expect(screen.queryByTestId('badge-page')).not.toBeInTheDocument();
+    await waitFor(() => {
+      const loaderOverlay = document.querySelector('[class*="_loaderOverlay"]');
+      expect(loaderOverlay).toBeInTheDocument();
+    });
+  });
+
   test('renders loader on default route', async () => {
     const App = (await import('./App')).default;
     render(<App />);

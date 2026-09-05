@@ -206,7 +206,7 @@ export const portfolio = {
       id: "featured",
       title: "Featured Projects",
       description: "Commercial and production-ready projects.",
-      projectIds: ["simplex", "silkworm", "3d-outlet"],
+      projectIds: ["portfolio-2025", "simplex", "silkworm", "3d-outlet"],
     },
     {
       id: "legacy",
@@ -217,6 +217,52 @@ export const portfolio = {
     },
   ] satisfies ProjectSection[],
   projects: [
+    {
+      id: "portfolio-2025",
+      title: "Classic Macintosh Portfolio",
+      year: "2025",
+      status: "Personal production project",
+      kind: "pet",
+      availability: "public",
+      featured: true,
+      priority: 0,
+      role: "Frontend developer",
+      stack: [
+        "React 19",
+        "TypeScript",
+        "Vite",
+        "Zustand",
+        "Motion",
+        "React Three Fiber",
+        "PWA",
+        "Storybook",
+        "Vitest",
+        "Playwright",
+      ],
+      summary:
+        "Interactive 1-bit Macintosh System 6/7 desktop that hosts this portfolio: Finder windows, built-in apps, deep links, easter eggs, and a PWA install.",
+      responsibilities: [
+        "Designed and implemented a windowed desktop shell with persisted layout.",
+        "Built Finder-style apps: Icon Painter, Dither Studio, Terminal, Badge Generator, and Space Invaders.",
+        "Integrated React Three Fiber model viewers and live dither pipelines.",
+        "Added SPA deep-linking, static SEO metadata, and offline PWA caching.",
+      ],
+      features: [
+        "Movable and resizable windows with classic open/close zoom.",
+        "Pixel-art cursors, 1-bit UI kit, and menu bar.",
+        "Hidden easter eggs with saved progress.",
+        "Installable PWA with prerendered route metadata.",
+      ],
+      highlights: [
+        "The site itself is the main case study for interaction, performance, and art direction.",
+        "Combines a nostalgic OS metaphor with a modern React 19 and Vite stack.",
+        "Includes tests, Storybook, and CI around the desktop shell.",
+      ],
+      links: [
+        { label: "Live", href: "https://ib1zza.com" },
+        { label: "GitHub", href: "https://github.com/ib1zza/portfolio-2025" },
+      ],
+    },
     {
       id: "simplex",
       title: "Simplex Clinic",
@@ -268,10 +314,11 @@ export const portfolio = {
       metrics: [
         {
           label: "Lighthouse",
-          value: "Optimized",
-          note: "Exact scores can be added after a dated production measurement.",
+          value: "80 → 96+",
+          note: "Performance improved from the mid-80s into the mid-90s after lazy loading, media optimization, and Nuxt rendering work.",
         },
       ],
+      // TODO: add Simplex production screenshots when assets are ready.
       caseStudy: {
         problem:
           "The project needed a polished commercial website for a premium dental clinic with a clean visual system, responsive pages, and smooth interaction details.",
@@ -397,6 +444,7 @@ export const portfolio = {
       ],
       accessNote:
         "Live link and source code are unavailable. Case study can be expanded with sanitized screenshots later.",
+      // TODO: add 3D Outlet screenshots, links, and public materials when they can be shared.
       model: {
         kind: "printer",
         label: "Interactive 1-bit printer model",

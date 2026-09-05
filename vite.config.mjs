@@ -44,13 +44,20 @@ export default defineConfig(({ command, mode }) => {
               purpose: "any maskable",
             },
           ],
-          start_url: ".",
+          start_url: base,
+          description:
+            "Interactive 1-bit Macintosh System 6/7 portfolio by Mikhail (ib1zza).",
+          categories: ["portfolio", "entertainment"],
           theme_color: "#ffffff",
           background_color: "#ffffff",
           display: "standalone",
         },
         workbox: {
-          globPatterns: ["assets/**/*.{js,css,woff2,svg,png,webp,ico}", "models/**/*.glb"],
+          globPatterns: [
+            "assets/**/*.{js,css,woff2,svg,png,webp,ico}",
+            "models/**/*.glb",
+            "projects/**/*.{webp,png}",
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/va\.vercel-scripts\.com\/.*/i,
@@ -139,6 +146,16 @@ export default defineConfig(({ command, mode }) => {
               title: "AI Assistant — ib1zza",
               description: "Ask Mac assistant about Mikhail's projects, experience, stack, and easter eggs in this retro terminal chat.",
               ogTitle: "AI Assistant — Interactive Mac Terminal",
+            },
+            terminal: {
+              title: "Terminal — ib1zza",
+              description: "A retro Macintosh command-line interface for browsing this portfolio's files, folders, and built-in apps.",
+              ogTitle: "Terminal — Classic Macintosh CLI",
+            },
+            credits: {
+              title: "Credits — ib1zza",
+              description: "Credits, licenses, and asset attributions for Mikhail's Classic Macintosh portfolio.",
+              ogTitle: "Credits — Mikhail (ib1zza)",
             },
             badge: {
               title: "Badge — ib1zza",

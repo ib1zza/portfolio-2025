@@ -19,6 +19,8 @@ const PATH_TO_ITEM_ID: Record<string, string> = {
   "video-player": "videoPlayer",
   "space-invaders": "spaceInvaders",
   assistant: "portfolioAssistant",
+  terminal: "terminal",
+  credits: "credits",
   trash: "trash",
 };
 
@@ -36,6 +38,8 @@ const ITEM_ID_TO_PATH: Record<string, string> = {
   videoPlayer: "video-player",
   spaceInvaders: "space-invaders",
   portfolioAssistant: "assistant",
+  terminal: "terminal",
+  credits: "credits",
   trash: "trash",
 };
 
@@ -71,6 +75,18 @@ export const getItemPathFromId = (id: string): string => {
   }
   return id.toLowerCase();
 };
+
+const normalizeStandalonePath = (pathname: string) =>
+  pathname.replace(/\/+$/, "") || "/";
+
+export const isStandaloneBadgePath = (pathname: string) =>
+  normalizeStandalonePath(pathname) === "/badge";
+
+export const isStandaloneTestPath = (pathname: string) =>
+  normalizeStandalonePath(pathname) === "/test";
+
+export const isStandaloneRoutePath = (pathname: string) =>
+  isStandaloneBadgePath(pathname) || isStandaloneTestPath(pathname);
 
 export interface RouteMeta {
   title: string;
@@ -148,6 +164,16 @@ export const ROUTE_METADATA: Record<string, RouteMeta> = {
     title: "AI Assistant — ib1zza",
     description: "Ask Mac assistant about Mikhail's projects, experience, stack, and easter eggs in this retro terminal chat.",
     ogTitle: "AI Assistant — Interactive Mac Terminal",
+  },
+  terminal: {
+    title: "Terminal — ib1zza",
+    description: "A retro Macintosh command-line interface for browsing this portfolio's files, folders, and built-in apps.",
+    ogTitle: "Terminal — Classic Macintosh CLI",
+  },
+  credits: {
+    title: "Credits — ib1zza",
+    description: "Credits, licenses, and asset attributions for Mikhail's Classic Macintosh portfolio.",
+    ogTitle: "Credits — Mikhail (ib1zza)",
   },
   badge: {
     title: "Badge — ib1zza",

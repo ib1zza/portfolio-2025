@@ -1,9 +1,10 @@
 import { portfolio, type PortfolioLink } from "../../data/portfolio";
+import { EASTER_EGG_DEFINITIONS } from "../../features/easter-eggs/easterEggDefinitions";
 
 export type AssistantLanguage = "en";
 
 export interface PortfolioSearchHit {
-  kind: "profile" | "experience" | "project" | "skills";
+  kind: "profile" | "experience" | "project" | "skills" | "app" | "secret";
   id: string;
   title: string;
   score: number;
@@ -51,6 +52,80 @@ const SUGGESTIONS = [
   "Commercial Vue experience",
   "Projects with Firebase",
   "What did you do in Simplex",
+  "What's on this desktop?",
+];
+
+const DESKTOP_APPS = [
+  {
+    id: "iconPainter",
+    title: "Icon Painter",
+    summary: "Pixel icon editor on the desktop.",
+    details: ["Draw, invert, save, and export 1-bit desktop icons."],
+    text: "icon painter pixel editor desktop app",
+  },
+  {
+    id: "ditherStudio",
+    title: "Dither Studio",
+    summary: "1-bit image dithering studio.",
+    details: ["Upload an image and apply Bayer, Floyd, dots, or ASCII dither."],
+    text: "dither studio image filter desktop app",
+  },
+  {
+    id: "ditherCamera",
+    title: "Dither Camera",
+    summary: "Live webcam dither camera.",
+    details: ["Capture a 1-bit snapshot from the webcam."],
+    text: "dither camera webcam snapshot desktop app",
+  },
+  {
+    id: "modelViewer",
+    title: "Model Viewer",
+    summary: "3D model viewer with 1-bit rendering.",
+    details: ["Inspect GLB models in a flat wireframe-style viewer."],
+    text: "model viewer 3d glb desktop app",
+  },
+  {
+    id: "badgeGenerator",
+    title: "Badge Generator",
+    summary: "Shareable developer badge card.",
+    details: ["Export a PNG badge or copy a shareable link."],
+    text: "badge generator share export desktop app",
+  },
+  {
+    id: "audioPlayer",
+    title: "Audio Player",
+    summary: "Classic audio player with a visualizer.",
+    details: ["Play local audio files with loop and volume controls."],
+    text: "audio player music visualizer desktop app",
+  },
+  {
+    id: "videoPlayer",
+    title: "Video Player",
+    summary: "Dithered video player.",
+    details: ["Play video through a live 1-bit dither pipeline."],
+    text: "video player dither movie desktop app",
+  },
+  {
+    id: "spaceInvaders",
+    title: "Space Invaders",
+    summary: "Arcade Space Invaders clone.",
+    details: ["Play a 1-bit Space Invaders game on the desktop."],
+    text: "space invaders game arcade desktop app",
+  },
+  {
+    id: "portfolioAssistant",
+    title: "Assistant",
+    summary: "Local keyword search over this portfolio.",
+    details: ["Ask about projects, stack, desktop apps, and hidden secrets."],
+    text: "assistant search ai finder desktop app",
+  },
+  {
+    id: "terminal",
+    title: "Terminal",
+    summary: "Classic Macintosh command line.",
+    details: ["Browse files, open apps, and run the matrix easter egg."],
+    text: "terminal cli shell matrix desktop app",
+  },
 ];
 
 const TOKEN_ALIASES: Record<string, string[]> = {
@@ -67,6 +142,13 @@ const TOKEN_ALIASES: Record<string, string[]> = {
   simplex: ["clinic", "dental", "nuxt", "vue", "commercial"],
   vue: ["nuxt", "commercial", "composition"],
   vue3: ["vue", "nuxt"],
+  desktop: ["finder", "apps", "terminal", "icon", "dither"],
+  finder: ["desktop", "apps", "folders"],
+  terminal: ["cli", "matrix", "shell"],
+  easter: ["egg", "hidden", "secret", "hypercard", "matrix"],
+  egg: ["easter", "hidden", "secret"],
+  hypercard: ["easter", "stack", "secret"],
+  matrix: ["terminal", "easter", "secret"],
 };
 
 export const sanitizeAssistantQuestion = (value: string) =>
@@ -239,6 +321,40 @@ const searchDocuments: SearchDocument[] = [
       },
     ],
   })),
+  ...DESKTOP_APPS.map<SearchDocument>((app) => ({
+    kind: "app",
+    id: app.id,
+    title: app.title,
+    summary: app.summary,
+    links: [],
+    details: app.details,
+    fields: [
+      { name: "title", text: app.title, weight: 8 },
+      { name: "summary", text: `${app.summary} ${app.text}`, weight: 5 },
+    ],
+  })),
+  ...EASTER_EGG_DEFINITIONS.map<SearchDocument>((egg) => ({
+    kind: "secret",
+    id: egg.id,
+    title: egg.label,
+    summary: `Hidden easter egg: ${egg.label}.`,
+    links: [],
+    details: [
+      "A secret on this Macintosh desktop. Progress is saved locally.",
+    ],
+    fields: [
+      {
+        name: "title",
+        text: `${egg.label} ${egg.id} easter egg hidden secret`,
+        weight: 8,
+      },
+      {
+        name: "summary",
+        text: "easter eggs hidden secrets hypercard time machine special last disk trash bomb terminal matrix",
+        weight: 4,
+      },
+    ],
+  })),
 ];
 
 const scoreField = (field: SearchField, exactQuery: string, tokens: string[]) => {
@@ -266,7 +382,7 @@ const searchPortfolio = (question: string): AssistantAnswer => {
   if (!expandedTokens.length) {
     return {
       language,
-      text: "Ask about the stack, commercial experience, a specific project, or a company.",
+      text: "Ask about the stack, commercial experience, a specific project, this desktop, or a hidden easter egg.",
       hits: [],
       suggestedQuestions: SUGGESTIONS,
     };
@@ -326,6 +442,12 @@ const searchPortfolio = (question: string): AssistantAnswer => {
 
     return acc;
   }, []);
+  const hasDesktopIntent = questionTokens.some((token) =>
+    ["desktop", "finder", "apps", "app"].includes(token),
+  );
+  const hasSecretIntent = questionTokens.some((token) =>
+    ["easter", "egg", "eggs", "secret", "secrets", "hidden"].includes(token),
+  );
   const hasProjectIntent = questionTokens.some((token) =>
     ["project", "projects"].includes(token),
   );
@@ -340,7 +462,11 @@ const searchPortfolio = (question: string): AssistantAnswer => {
       )
     : isFirebaseProjectQuery
       ? scoredHits.filter((hit) => hit.kind === "project")
-      : [];
+      : hasSecretIntent
+        ? scoredHits.filter((hit) => hit.kind === "secret")
+        : hasDesktopIntent
+          ? scoredHits.filter((hit) => hit.kind === "app")
+          : [];
   const hits = entityHits.length ? entityHits : scoredHits;
 
   return {
@@ -364,13 +490,21 @@ const formatHitList = (hits: PortfolioSearchHit[]) =>
 
 const composeLocalAnswer = (question: string, hits: PortfolioSearchHit[]) => {
   if (!hits.length) {
-    return "I did not find a close match in the portfolio data. Try asking about Vue, Nuxt, Firebase, Simplex, ecommerce, or commercial experience.";
+    return "I did not find a close match in the portfolio data. Try asking about Vue, Nuxt, Firebase, Simplex, this desktop, or easter eggs.";
   }
 
   const normalizedQuestion = normalize(question);
   const topHits = formatHitList(hits);
   const hasFirebase = normalizedQuestion.includes("firebase");
   const hasSimplex = normalizedQuestion.includes("simplex");
+  const hasDesktop =
+    normalizedQuestion.includes("desktop") ||
+    normalizedQuestion.includes("finder") ||
+    hits.some((hit) => hit.kind === "app");
+  const hasSecret =
+    normalizedQuestion.includes("easter") ||
+    normalizedQuestion.includes("secret") ||
+    hits.some((hit) => hit.kind === "secret");
   const hasCommercial =
     normalizedQuestion.includes("commercial") ||
     normalizedQuestion.includes("vue") ||
@@ -382,6 +516,14 @@ const composeLocalAnswer = (question: string, hits: PortfolioSearchHit[]) => {
 
   if (hasFirebase) {
     return `Firebase appears in the legacy React projects: Realtime Chat App and Kanban. They cover realtime data and auth flows, Redux Toolkit, and responsive app UI.\n${topHits}`;
+  }
+
+  if (hasSecret) {
+    return `There are hidden easter eggs on this Macintosh desktop, including HyperCard Stack, Time Machine HD, Special, LAST_DISK.img, Trash Bomb, and Terminal Matrix. Progress is saved locally.\n${topHits}`;
+  }
+
+  if (hasDesktop) {
+    return `This desktop includes Finder-style apps such as Icon Painter, Dither Studio, Dither Camera, Model Viewer, Badge Generator, Audio Player, Video Player, Space Invaders, Assistant, and Terminal.\n${topHits}`;
   }
 
   if (hasCommercial) {

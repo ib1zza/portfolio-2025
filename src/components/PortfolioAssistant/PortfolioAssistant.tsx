@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import type { FormEvent } from "react";
 
 import { portfolio } from "../../data/portfolio";
@@ -57,7 +58,11 @@ const saveHistoryItem = (question: string) => {
   return nextHistory;
 };
 
-export const PortfolioAssistant = memo(function PortfolioAssistant() {
+export const PortfolioAssistant = memo(function PortfolioAssistant({
+  windowId,
+}: {
+  windowId?: string;
+}) {
   const containerRef = useRef<HTMLElement | null>(null);
   const queryRef = useRef<HTMLDivElement | null>(null);
   const openWindow = useWindowManager((state) => state.openWindow);
@@ -93,6 +98,23 @@ export const PortfolioAssistant = memo(function PortfolioAssistant() {
       setStatus("error");
     }
   }, [language]);
+
+  const askMenu = useMemo(
+    () => [
+      {
+        title: "Ask",
+        submenu: suggestions.map((suggestion) => ({
+          title: suggestion,
+          action: () => {
+            void askQuestion(suggestion);
+          },
+        })),
+      },
+    ],
+    [askQuestion, suggestions],
+  );
+
+  useFocusedAppMenu(windowId, askMenu);
 
   const openProjectWindow = useCallback(
     (id: string, title: string) => {

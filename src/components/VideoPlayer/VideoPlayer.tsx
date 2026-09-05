@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { MacButton, MacSlider, PopupSelect } from "../UIKit";
 import { getAssetPath } from "../../utils/assets";
@@ -19,8 +20,8 @@ import { formatTime } from "./helpers";
 export const VideoPlayer = memo(function VideoPlayer({
   windowId,
   fileUrl,
+  isActive = true,
 }: VideoPlayerProps) {
-  void windowId;
   const [fileName, setFileName] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [isPlaying, setIsPlaying] = useState(false);
@@ -56,6 +57,7 @@ export const VideoPlayer = memo(function VideoPlayer({
       palette,
       matrixSize: Number(matrixSize) as 2 | 4 | 8,
     },
+    !isActive,
   );
 
   const fitCanvas = useCallback(() => {
@@ -160,6 +162,31 @@ export const VideoPlayer = memo(function VideoPlayer({
     setIsPlaying(false);
     setCurrentTime(0);
   }, []);
+
+  const controlsMenu = useMemo(
+    () => [
+      {
+        title: "Controls",
+        submenu: [
+          { title: isPlaying ? "Pause" : "Play", action: () => void handlePlayPause() },
+          { title: "Stop", action: handleStop },
+          {
+            title: "Loop",
+            action: () => setLoop((current) => !current),
+            checked: loop,
+          },
+          {
+            title: "Invert",
+            action: () => setInvert((current) => !current),
+            checked: invert,
+          },
+        ],
+      },
+    ],
+    [handlePlayPause, handleStop, invert, isPlaying, loop],
+  );
+
+  useFocusedAppMenu(windowId, controlsMenu);
 
   const handleSeek = useCallback((value: number) => {
     const video = videoRef.current;
