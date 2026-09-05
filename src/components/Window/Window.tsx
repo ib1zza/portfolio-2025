@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { memo, useCallback, useState, useRef, useEffect } from "react";
 import type {
   MouseEventHandler,

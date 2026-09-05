@@ -1,4 +1,4 @@
-import { motion, type PanInfo } from "framer-motion";
+import { motion, type PanInfo } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 

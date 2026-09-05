@@ -3,10 +3,6 @@
 
 **Action:** Cache the `Intl.DateTimeFormat` instance outside of the function or component and reuse it for formatting to improve performance.
 ## 2026-07-03 - Array includes Optimization 
-**Learning:** Nested  operations inside array methods (like  or ) cause O(N*M) complexity. 
-
-**Action:** Replace  lookups on arrays with  lookups on s or s for O(1) checks, or pre-compute indexes.
-## 2026-07-03 - Array includes Optimization 
 **Learning:** Nested `.includes()` operations inside array methods (like `.reduce` or `.filter`) cause O(N*M) complexity. 
 
 **Action:** Replace `.includes()` lookups on arrays with `.has()` lookups on `Set`s or `Map`s for O(1) checks, or pre-compute indexes.
@@ -19,15 +15,27 @@
 
 **Action:** Always check the underlying order and invariants of game state arrays when looking for O(N^2) loop optimizations.
 
-## 2023-10-27 - [Optimize array chain methods] **Learning:** [Combining .filter(), .sort() and .map() on small arrays into a single .reduce() pass with an inline insertion sort can yield measurable ~15% performance improvement.] **Action:** [Use single-pass reduce + insertion sort on small arrays (<15 elements) inside critical execution paths, like search scoring logic.]
-## 2025-02-26 - DOM Query Caching **Learning:** [Repeated DOM queries inside loops can cause significant performance bottlenecks.] **Action:** [Use document.querySelectorAll before the loop and cache the results in a Map for fast lookups, which showed a ~190x performance improvement.]
 ## 2023-10-27 - [Optimize array chain methods]
 **Learning:** [Combining .filter(), .sort() and .map() on small arrays into a single .reduce() pass with an inline insertion sort can yield measurable ~15% performance improvement.]
 **Action:** [Use single-pass reduce + insertion sort on small arrays (<15 elements) inside critical execution paths, like search scoring logic.]
+## 2025-02-26 - DOM Query Caching
+**Learning:** [Repeated DOM queries inside loops can cause significant performance bottlenecks.]
+**Action:** [Use document.querySelectorAll before the loop and cache the results in a Map for fast lookups, which showed a ~190x performance improvement.]
 ## 2025-02-18 - [Optimize Easter Egg Progress Migration]
-**Learning:** Store migration functions that map over elements using \`.some\` against static arrays cause unnecessary $O(N \times M)$ overhead.
-**Action:** Extract static arrays into \`Set\` instances outside the function scope for O(1) lookups during migration and hydration.
+**Learning:** Store migration functions that map over elements using `.some` against static arrays cause unnecessary $O(N \times M)$ overhead.
+**Action:** Extract static arrays into `Set` instances outside the function scope for O(1) lookups during migration and hydration.
 
 ## 2026-07-10 - DOM Query in Global Event Handler Optimization
 **Learning:** Repeated DOM queries like `.querySelector` inside global event handlers (like `pointerup` or `mousemove`) trigger unnecessary CPU overhead, specially if executing on every interaction.
 **Action:** Traverse the DOM directly via properties like `.firstElementChild` or cache elements in a Map or ref instead of running generic CSS selector queries in hot paths.
+## 2026-07-28 - Optimize array .includes() in .filter()
+**Learning:** Checking against an array using `.includes()` inside `.filter()` operations can create an implicit O(N*M) loop performance overhead.
+**Action:** Always pre-compute a `Set` outside the loop and use `.has()` inside `.filter()` blocks to change complexity to O(1).
+
+## 2025-02-24 - Timer Drift and Synchronization
+**Learning:** Clocks that rely on a long (e.g., 60-second) `setInterval` can drift significantly due to browser throttling in background tabs or computer sleep. This causes the UI clock to be out-of-sync with the real time.
+**Action:** Instead of `setInterval`, use a recursive `setTimeout` that dynamically recalculates the exact drift/time until the next update on every tick. Add a `visibilitychange` event listener to force a resync when the tab is re-focused.
+
+## 2026-10-10 - Unnecessary React Re-renders on frequent events
+**Learning:** Updating state variables bound to DOM inline styles via global mousemove/pointermove listeners causes React to trigger a full re-render on every tiny mouse movement, unnecessarily consuming CPU and drastically degrading responsiveness.
+**Action:** Update the DOM element directly using refs (`ref.current.style`) instead of React state for values changing at high frequencies (like cursor positions) to completely bypass the React render cycle.
