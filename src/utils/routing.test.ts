@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { getFileSystemItemIdFromPath, getItemPathFromId } from "./routing";
+import {
+  getFileSystemItemIdFromPath,
+  getItemPathFromId,
+  isStandaloneBadgePath,
+  isStandaloneRoutePath,
+  isStandaloneTestPath,
+} from "./routing";
 
 describe("Routing Utilities", () => {
   describe("getFileSystemItemIdFromPath", () => {
@@ -47,6 +53,26 @@ describe("Routing Utilities", () => {
 
     it("should default to lowercase ID if no mapping exists", () => {
       expect(getItemPathFromId("aboutReadme")).toBe("aboutreadme");
+    });
+  });
+
+  describe("standalone routes", () => {
+    it("treats only exact /badge as the share page", () => {
+      expect(isStandaloneBadgePath("/badge")).toBe(true);
+      expect(isStandaloneBadgePath("/badge/")).toBe(true);
+      expect(isStandaloneBadgePath("/badge-generator")).toBe(false);
+    });
+
+    it("treats only exact /test as the haptics page", () => {
+      expect(isStandaloneTestPath("/test")).toBe(true);
+      expect(isStandaloneTestPath("/test/")).toBe(true);
+      expect(isStandaloneTestPath("/terminal")).toBe(false);
+    });
+
+    it("groups standalone routes without matching app slugs", () => {
+      expect(isStandaloneRoutePath("/badge")).toBe(true);
+      expect(isStandaloneRoutePath("/test")).toBe(true);
+      expect(isStandaloneRoutePath("/badge-generator")).toBe(false);
     });
   });
 

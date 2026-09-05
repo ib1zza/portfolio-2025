@@ -76,6 +76,18 @@ export const getItemPathFromId = (id: string): string => {
   return id.toLowerCase();
 };
 
+const normalizeStandalonePath = (pathname: string) =>
+  pathname.replace(/\/+$/, "") || "/";
+
+export const isStandaloneBadgePath = (pathname: string) =>
+  normalizeStandalonePath(pathname) === "/badge";
+
+export const isStandaloneTestPath = (pathname: string) =>
+  normalizeStandalonePath(pathname) === "/test";
+
+export const isStandaloneRoutePath = (pathname: string) =>
+  isStandaloneBadgePath(pathname) || isStandaloneTestPath(pathname);
+
 export interface RouteMeta {
   title: string;
   description: string;

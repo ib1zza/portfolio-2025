@@ -18,7 +18,11 @@ import { EasterEggProvider } from "../../features/easter-eggs/EasterEggProvider"
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
 import { OpenedPattern } from "../Folder/FinderIcons/OpenedPattern";
-import { getFileSystemItemIdFromPath, getItemPathFromId } from "../../utils/routing";
+import {
+  getFileSystemItemIdFromPath,
+  getItemPathFromId,
+  isStandaloneRoutePath,
+} from "../../utils/routing";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const preloadedWindowContainer = lazyWithPreload(() =>
@@ -230,7 +234,7 @@ function DesktopContent() {
   // 1. URL to Window (On Mount)
   useEffect(() => {
     const path = initialPathRef.current;
-    if (path.startsWith("/badge") || path.startsWith("/test")) {
+    if (isStandaloneRoutePath(path)) {
       hasRoutedRef.current = true;
       return;
     }
@@ -292,7 +296,7 @@ function DesktopContent() {
     if (!hasRoutedRef.current) return;
 
     const currentPath = window.location.pathname;
-    if (currentPath.startsWith("/badge") || currentPath.startsWith("/test")) return;
+    if (isStandaloneRoutePath(currentPath)) return;
 
     if (focusedWindowId) {
       const targetPath = `/${getItemPathFromId(focusedWindowId)}`;
