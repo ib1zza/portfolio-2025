@@ -9,6 +9,8 @@ describe("Routing Utilities", () => {
       expect(getFileSystemItemIdFromPath("/projects")).toBe("projects");
       expect(getFileSystemItemIdFromPath("/icon-painter")).toBe("iconPainter");
       expect(getFileSystemItemIdFromPath("/assistant")).toBe("portfolioAssistant");
+      expect(getFileSystemItemIdFromPath("/terminal")).toBe("terminal");
+      expect(getFileSystemItemIdFromPath("/credits")).toBe("credits");
     });
 
     it("should handle slashes and casing", () => {
@@ -39,6 +41,8 @@ describe("Routing Utilities", () => {
       expect(getItemPathFromId("projects")).toBe("projects");
       expect(getItemPathFromId("iconPainter")).toBe("icon-painter");
       expect(getItemPathFromId("portfolioAssistant")).toBe("assistant");
+      expect(getItemPathFromId("terminal")).toBe("terminal");
+      expect(getItemPathFromId("credits")).toBe("credits");
     });
 
     it("should default to lowercase ID if no mapping exists", () => {

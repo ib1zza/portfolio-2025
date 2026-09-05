@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, describe, vi, beforeEach } from 'vitest';
 
 Object.defineProperty(window, 'matchMedia', {
@@ -101,6 +100,12 @@ describe('Topbar', () => {
     expect(screen.getByText('File')).toBeInTheDocument();
     expect(screen.getByText('Edit')).toBeInTheDocument();
     expect(screen.getByText('Special')).toBeInTheDocument();
+  });
+
+  test('lists Terminal in the Apple menu', () => {
+    render(<Topbar />);
+    fireEvent.pointerDown(screen.getByText('¤'));
+    expect(screen.getByText('Terminal')).toBeInTheDocument();
   });
 
   test('renders clock', () => {

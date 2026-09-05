@@ -140,6 +140,16 @@ export default defineConfig(({ command, mode }) => {
               description: "Ask Mac assistant about Mikhail's projects, experience, stack, and easter eggs in this retro terminal chat.",
               ogTitle: "AI Assistant — Interactive Mac Terminal",
             },
+            terminal: {
+              title: "Terminal — ib1zza",
+              description: "A retro Macintosh command-line interface for browsing this portfolio's files, folders, and built-in apps.",
+              ogTitle: "Terminal — Classic Macintosh CLI",
+            },
+            credits: {
+              title: "Credits — ib1zza",
+              description: "Credits, licenses, and asset attributions for Mikhail's Classic Macintosh portfolio.",
+              ogTitle: "Credits — Mikhail (ib1zza)",
+            },
             badge: {
               title: "Badge — ib1zza",
               description: "Create and customize your developer badge in this retro card generator.",

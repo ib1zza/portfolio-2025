@@ -17,6 +17,7 @@ vi.mock('framer-motion', () => ({
 
 const mockOpenWindow = vi.fn();
 const mockCloseWindow = vi.fn();
+const mockFocusWindow = vi.fn();
 const storeState: Record<string, unknown> = {
   windows: {},
   windowIds: [],
@@ -25,7 +26,7 @@ const storeState: Record<string, unknown> = {
   openFileIds: {},
   openWindow: mockOpenWindow,
   closeWindow: mockCloseWindow,
-  focusWindow: vi.fn(),
+  focusWindow: mockFocusWindow,
   closeAllWindows: vi.fn(),
   resetWindows: vi.fn(),
 };
@@ -209,5 +210,33 @@ describe('WindowOpenAnimationProvider', () => {
     });
 
     expect(mockOpenWindow).toHaveBeenCalled();
+  });
+
+  test('openWindowAnimated focuses an already-open window without animating', async () => {
+    storeState.windows = {
+      'test-win': {
+        id: 'test-win',
+        title: 'Test',
+        position: { x: 50, y: 50 },
+        size: { width: 600, height: 400 },
+        zIndex: 1,
+      },
+    };
+    storeState.openFileIds = { 'test-win': true };
+
+    render(
+      <WindowOpenAnimationProvider>
+        <TestConsumer />
+      </WindowOpenAnimationProvider>,
+    );
+
+    const btn = screen.getByTestId('open-btn');
+    await act(async () => {
+      btn.click();
+    });
+
+    expect(mockFocusWindow).toHaveBeenCalledWith('test-win');
+    expect(mockStartCursorOverride).not.toHaveBeenCalled();
+    expect(mockOpenWindow).not.toHaveBeenCalled();
   });
 });

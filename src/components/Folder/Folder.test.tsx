@@ -24,6 +24,10 @@ const mocks = vi.hoisted(() => {
     fileOpen,
     recordItemOpenRequest,
     recordTrashClick,
+    windowManagerState: {
+      openFileIds: {} as Record<string, true>,
+      focusedWindowId: undefined as string | undefined,
+    },
   };
 });
 
@@ -39,8 +43,8 @@ vi.mock('../../store/useWindowManager', () => ({
     selector({
       focusWindow: mocks.focusWindow,
       unfocusAll: mocks.unfocusAll,
-      openFileIds: {},
-      focusedWindowId: undefined,
+      openFileIds: mocks.windowManagerState.openFileIds,
+      focusedWindowId: mocks.windowManagerState.focusedWindowId,
     }),
 }));
 
@@ -71,6 +75,8 @@ import { Folder } from './Folder';
 describe('Folder', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.windowManagerState.openFileIds = {};
+    mocks.windowManagerState.focusedWindowId = undefined;
   });
 
   test('renders folder name', () => {
@@ -154,6 +160,30 @@ describe('Folder', () => {
     expect(mocks.setActive).toHaveBeenCalledWith('folder1');
     expect(mocks.recordItemOpenRequest).toHaveBeenCalledWith('folder1');
     expect(mocks.openWindowAnimated).toHaveBeenCalled();
+  });
+
+  test('click on an already-open item focuses its window', () => {
+    mocks.windowManagerState.openFileIds = { folder1: true };
+    render(
+      <Folder id="folder1" name="Folder 1" position={{ x: 0, y: 0 }} />,
+    );
+    const item = document.querySelector('[data-finder-item-id="folder1"]')!;
+    fireEvent.click(item);
+    expect(mocks.setActive).toHaveBeenCalledWith('folder1');
+    expect(mocks.focusWindow).toHaveBeenCalledWith('folder1');
+    expect(mocks.unfocusAll).not.toHaveBeenCalled();
+  });
+
+  test('double-click on an already-open item focuses instead of reopening', () => {
+    mocks.windowManagerState.openFileIds = { folder1: true };
+    render(
+      <Folder id="folder1" name="Folder 1" position={{ x: 0, y: 0 }} />,
+    );
+    const item = document.querySelector('[data-finder-item-id="folder1"]')!;
+    fireEvent.dblClick(item);
+    expect(mocks.focusWindow).toHaveBeenCalledWith('folder1');
+    expect(mocks.openWindowAnimated).not.toHaveBeenCalled();
+    expect(mocks.fileOpen).not.toHaveBeenCalled();
   });
 
   test('double-click on trash does not open', () => {

@@ -77,7 +77,13 @@ export function WindowOpenAnimationProvider({
       openerWindowId,
       windowOptions,
     }: OpenWindowAnimatedParams) => {
-      const windowHistory = useWindowManager.getState().windowHistory[id];
+      const windowManager = useWindowManager.getState();
+      if (windowManager.windows[id] || windowManager.openFileIds[id]) {
+        windowManager.focusWindow(id);
+        return;
+      }
+
+      const windowHistory = windowManager.windowHistory[id];
       const targetPosition = windowHistory?.position ?? position;
       const targetSize =
         windowHistory?.size ?? preferredSize ?? getDefaultWindowSize();

@@ -195,6 +195,10 @@ export function Topbar() {
                 action: () =>
                   openPortfolioWindow("portfolioAssistant", "Assistant"),
               },
+              {
+                title: "Terminal",
+                action: () => openPortfolioWindow("terminal", "Terminal"),
+              },
             ],
       },
       {
