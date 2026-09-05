@@ -38,8 +38,11 @@ const createAsciiAtlas = (charset: string, fontSize = 16): HTMLCanvasElement => 
 export function useThreeDither(
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
   videoRef: React.RefObject<HTMLVideoElement | null>,
-  options: DitherOptions
+  options: DitherOptions,
+  paused = false,
 ) {
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.OrthographicCamera | null>(null);
@@ -166,7 +169,8 @@ export function useThreeDither(
     // 8. Render Loop
     const startTime = performance.now();
     const render = () => {
-      if (video.readyState >= 2) {
+      const isHidden = document.visibilityState === "hidden" || pausedRef.current;
+      if (!isHidden && video.readyState >= 2) {
         if (options.animate) {
           material.uniforms.u_time.value = (performance.now() - startTime) / 1000.0;
         } else {

@@ -514,6 +514,53 @@ export class SoundManager {
     osc2.start(now + 0.04);
     osc2.stop(now + 0.12);
   }
+
+  private playBeep(
+    frequency: number,
+    duration: number,
+    type: OscillatorType = "square",
+    volume = 0.05,
+  ) {
+    if (!this.soundEnabled) return;
+    this.ensureAudioContext();
+    if (!this.audioCtx) return;
+
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  public playSpaceInvadersShoot() {
+    this.playBeep(760, 0.05, "square", 0.035);
+  }
+
+  public playSpaceInvadersHit() {
+    this.playBeep(180, 0.09, "square", 0.05);
+  }
+
+  public playSpaceInvadersPlayerHit() {
+    this.playBeep(90, 0.22, "sawtooth", 0.07);
+  }
+
+  public playSpaceInvadersGameOver() {
+    this.playBeep(140, 0.28, "square", 0.05);
+  }
+
+  public playSpaceInvadersWin() {
+    this.playBeep(520, 0.12, "square", 0.045);
+    this.playBeep(780, 0.16, "square", 0.04);
+  }
 }
 
 export const soundManager = new SoundManager();

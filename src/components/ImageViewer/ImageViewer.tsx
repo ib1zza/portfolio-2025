@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { getAssetPath } from "../../utils/assets";
 import { drawDitheredImage } from "../DitherStudio/ditherCanvas";
@@ -20,11 +21,28 @@ export const ImageViewer = memo(function ImageViewer({
   windowId,
   fileUrl,
 }: ImageViewerProps) {
-  void windowId;
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [fileName, setFileName] = useState("");
   const [status, setStatus] = useState("loading");
+  const [invert, setInvert] = useState(DEFAULT_INVERT);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewMenu = useMemo(
+    () => [
+      {
+        title: "View",
+        submenu: [
+          {
+            title: "Invert",
+            action: () => setInvert((current) => !current),
+            checked: invert,
+          },
+        ],
+      },
+    ],
+    [invert],
+  );
+
+  useFocusedAppMenu(windowId, viewMenu);
 
   useEffect(() => {
     if (!fileUrl) return;
@@ -53,10 +71,10 @@ export const ImageViewer = memo(function ImageViewer({
       DEFAULT_MODE,
       DEFAULT_THRESHOLD,
       DEFAULT_CONTRAST,
-      DEFAULT_INVERT,
+      invert,
       Number(DEFAULT_OUTPUT_SIZE),
     );
-  }, [image]);
+  }, [image, invert]);
 
   if (status === "loading") {
     return (

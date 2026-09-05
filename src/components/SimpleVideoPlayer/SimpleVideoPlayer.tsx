@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { MacButton, MacSlider } from "../UIKit";
 import { getAssetPath } from "../../utils/assets";
@@ -20,13 +21,14 @@ const formatTime = (seconds: number) => {
 interface SimpleVideoPlayerProps {
   windowId: string;
   fileUrl?: string;
+  isActive?: boolean;
 }
 
 export const SimpleVideoPlayer = memo(function SimpleVideoPlayer({
   windowId,
   fileUrl,
+  isActive = true,
 }: SimpleVideoPlayerProps) {
-  void windowId;
   const [fileName, setFileName] = useState("");
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -51,6 +53,7 @@ export const SimpleVideoPlayer = memo(function SimpleVideoPlayer({
       palette,
       matrixSize: DEFAULT_MATRIX_SIZE,
     },
+    !isActive,
   );
 
   const fitCanvas = useCallback(() => {
@@ -125,6 +128,26 @@ export const SimpleVideoPlayer = memo(function SimpleVideoPlayer({
     setIsPlaying(false);
     setCurrentTime(0);
   }, []);
+
+  const controlsMenu = useMemo(
+    () => [
+      {
+        title: "Controls",
+        submenu: [
+          { title: isPlaying ? "Pause" : "Play", action: () => void handlePlayPause() },
+          { title: "Stop", action: handleStop },
+          {
+            title: "Loop",
+            action: () => setLoop((current) => !current),
+            checked: loop,
+          },
+        ],
+      },
+    ],
+    [handlePlayPause, handleStop, isPlaying, loop],
+  );
+
+  useFocusedAppMenu(windowId, controlsMenu);
 
   const handleSeek = useCallback((value: number) => {
     const video = sourceVideoRef.current;

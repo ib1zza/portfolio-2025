@@ -279,8 +279,20 @@ describe("SoundManager", () => {
     manager.playBackspaceSound();
     manager.playOpenSound();
     manager.playCloseSound();
+    manager.playSpaceInvadersShoot();
+    manager.playSpaceInvadersHit();
+    manager.playSpaceInvadersPlayerHit();
+    manager.playSpaceInvadersGameOver();
+    manager.playSpaceInvadersWin();
 
     // AudioContext should not be instantiated for actual playback if disabled
     expect(constructorSpy).not.toHaveBeenCalled();
+  });
+
+  it("should play Space Invaders shoot sound", () => {
+    manager.playSpaceInvadersShoot();
+
+    expect(lastContextInstance).not.toBeNull();
+    expect(lastContextInstance!.createOscillator).toHaveBeenCalled();
   });
 });

@@ -28,15 +28,39 @@ import {
   ALIEN_TYPES,
   ALIEN_POINTS,
   UFO_SPRITE,
+  PLAYER_SPRITE,
+  PLAYER_CRATER_RADIUS,
+  ENEMY_CRATER_RADIUS,
 } from "./constants";
 import type { GameState, Player, Alien, Bullet, Bomb, UFOType } from "./types";
-import { createShieldPixels } from "./shields";
+import { rasterizeAlienSprite } from "./alienSprites";
+import {
+  ALIEN_STEP,
+  MAX_BOMBS,
+  PLAYER_FIRE_COOLDOWN,
+  TICK_MS,
+  countAliveAliens,
+  dropAliens,
+  getAlienStepDelay,
+  getMarchSteps,
+  isBottomAlien,
+  nextAliveAlienIndex,
+  wouldHitEdge,
+} from "./gameLogic";
+import { readHighScore, recordHighScore } from "./highScore";
+import { createShieldPixels, damageShield, findShieldHit } from "./shields";
+import { createSpriteCanvas } from "./pixelSprites";
+import { getAssetPath } from "../../utils/assets";
+import { soundManager } from "../../utils/soundManager";
 
-export const useSpaceInvadersGame = () => {
+export const useSpaceInvadersGame = (isActive = true) => {
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameStateRef = useRef<GameState>("menu");
   const [gameState, setGameState] = useState<GameState>("menu");
   const [hudScore, setHudScore] = useState(0);
+  const [hudHighScore, setHudHighScore] = useState(readHighScore);
   const [hudLives, setHudLives] = useState(3);
   const [hudLevel, setHudLevel] = useState(1);
 
@@ -57,18 +81,24 @@ export const useSpaceInvadersGame = () => {
   const livesRef = useRef(LIVES);
   const levelRef = useRef(1);
   const lastSyncScoreRef = useRef(-1);
+  const lastSyncHighScoreRef = useRef(-1);
   const lastSyncLivesRef = useRef(-1);
   const lastSyncLevelRef = useRef(-1);
+  const highScoreRef = useRef(readHighScore());
   const alienDirRef = useRef(1);
   const alienMoveCounterRef = useRef(0);
-  const alienMoveIntervalRef = useRef(20);
+  const alienScanRef = useRef(0);
+  const alienStepsThisPassRef = useRef(0);
+  const pendingReverseRef = useRef(false);
   const alienBottomReachedRef = useRef(false);
   const ufoTimerRef = useRef(0);
-  const alienAnimFrameRef = useRef(0);
+  const fireCooldownRef = useRef(0);
 
-  const alienImagesRef = useRef<(HTMLImageElement | null)[][]>(
+  const alienSpritesRef = useRef<(HTMLCanvasElement | null)[][]>(
     Array.from({ length: 3 }, () => [null, null]),
   );
+  const playerSpriteRef = useRef<HTMLCanvasElement | null>(null);
+  const ufoSpriteRef = useRef<HTMLCanvasElement | null>(null);
 
   const keysRef = useRef({
     left: false,
@@ -87,13 +117,19 @@ export const useSpaceInvadersGame = () => {
     ];
     paths.forEach((src, i) => {
       const img = new Image();
-      img.src = src;
+      img.decoding = "sync";
       const type = Math.floor(i / 2);
       const frame = i % 2;
-      const arr = alienImagesRef.current[type];
-      if (arr) arr[frame] = img;
-      else alienImagesRef.current[type] = [img, null];
+      img.onload = () => {
+        const sprites = alienSpritesRef.current[type] ?? [null, null];
+        sprites[frame] = rasterizeAlienSprite(img, ALIEN_WIDTH, ALIEN_HEIGHT);
+        alienSpritesRef.current[type] = sprites;
+      };
+      img.src = getAssetPath(src);
     });
+
+    playerSpriteRef.current = createSpriteCanvas(PLAYER_SPRITE);
+    ufoSpriteRef.current = createSpriteCanvas(UFO_SPRITE);
   }, []);
 
   const syncDOMState = useCallback(() => {
@@ -101,6 +137,10 @@ export const useSpaceInvadersGame = () => {
     if (scoreRef.current !== lastSyncScoreRef.current) {
       lastSyncScoreRef.current = scoreRef.current;
       setHudScore(scoreRef.current);
+    }
+    if (highScoreRef.current !== lastSyncHighScoreRef.current) {
+      lastSyncHighScoreRef.current = highScoreRef.current;
+      setHudHighScore(highScoreRef.current);
     }
     if (livesRef.current !== lastSyncLivesRef.current) {
       lastSyncLivesRef.current = livesRef.current;
@@ -112,44 +152,25 @@ export const useSpaceInvadersGame = () => {
     }
   }, []);
 
-  const drawSprite = useCallback(
-    (
-      ctx: CanvasRenderingContext2D,
-      sprite: string[],
-      x: number,
-      y: number,
-      w: number,
-      h: number,
-    ) => {
-      ctx.fillStyle = "black";
-      for (let row = 0; row < sprite.length; row++) {
-        const line = sprite[row];
-        for (let col = 0; col < line.length; col++) {
-          if (line[col] === "#") {
-            const px = x + Math.floor((col / line.length) * w);
-            const py = y + Math.floor((row / sprite.length) * h);
-            const pw = Math.ceil(((col + 1) / line.length) * w) - px;
-            const ph = Math.ceil(((row + 1) / sprite.length) * h) - py;
-            ctx.fillRect(px, py, Math.max(1, pw), Math.max(1, ph));
-          }
-        }
-      }
-    },
-    [],
-  );
+  const commitHighScore = useCallback(() => {
+    highScoreRef.current = recordHighScore(scoreRef.current, highScoreRef.current);
+  }, []);
 
   const initAliens = useCallback(() => {
     const aliens: Alien[] = [];
     const startX = Math.floor((CANVAS_WIDTH - ALIEN_COLS * (ALIEN_WIDTH + 4)) / 2);
     const startY = 20;
 
-    for (let row = 0; row < ALIEN_ROWS; row++) {
-      for (let col = 0; col < ALIEN_COLS; col++) {
+    for (let row = ALIEN_ROWS - 1; row >= 0; row -= 1) {
+      for (let col = 0; col < ALIEN_COLS; col += 1) {
         aliens.push({
           x: startX + col * (ALIEN_WIDTH + 4),
           y: startY + row * (ALIEN_HEIGHT + 4),
-          type: ALIEN_TYPES[row],
+          type: ALIEN_TYPES[row] ?? 2,
           alive: true,
+          row,
+          col,
+          frame: col % 2,
         });
       }
     }
@@ -198,11 +219,13 @@ export const useSpaceInvadersGame = () => {
     levelRef.current = 1;
     alienDirRef.current = 1;
     alienMoveCounterRef.current = 0;
-    alienMoveIntervalRef.current = 20;
+    alienScanRef.current = 0;
+    alienStepsThisPassRef.current = 0;
+    pendingReverseRef.current = false;
     alienBottomReachedRef.current = false;
-    alienAnimFrameRef.current = 0;
     ufoRef.current = { x: 0, y: 6, active: false, dir: 1 };
     ufoTimerRef.current = 0;
+    fireCooldownRef.current = 0;
     bulletsRef.current = [];
     bombsRef.current = [];
 
@@ -213,6 +236,19 @@ export const useSpaceInvadersGame = () => {
     syncDOMState();
   }, [initAliens, initShields, syncDOMState]);
 
+  const togglePause = useCallback(() => {
+    if (gameStateRef.current === "playing") {
+      gameStateRef.current = "paused";
+      syncDOMState();
+      return;
+    }
+
+    if (gameStateRef.current === "paused") {
+      gameStateRef.current = "playing";
+      syncDOMState();
+    }
+  }, [syncDOMState]);
+
   const resetLevel = useCallback(() => {
     playerRef.current = {
       x: (CANVAS_WIDTH - PLAYER_WIDTH) / 2,
@@ -222,10 +258,13 @@ export const useSpaceInvadersGame = () => {
     };
     alienDirRef.current = 1;
     alienMoveCounterRef.current = 0;
+    alienScanRef.current = 0;
+    alienStepsThisPassRef.current = 0;
+    pendingReverseRef.current = false;
     alienBottomReachedRef.current = false;
-    alienAnimFrameRef.current = 0;
     ufoRef.current = { x: 0, y: 6, active: false, dir: 1 };
     ufoTimerRef.current = 0;
+    fireCooldownRef.current = 0;
     bulletsRef.current = [];
     bombsRef.current = [];
 
@@ -252,11 +291,17 @@ export const useSpaceInvadersGame = () => {
       player.x = Math.min(CANVAS_WIDTH - player.w, player.x + PLAYER_SPEED);
     }
 
-    if (keysRef.current.fire && bullets.length < 1) {
+    if (fireCooldownRef.current > 0) {
+      fireCooldownRef.current -= 1;
+    }
+
+    if (keysRef.current.fire && bullets.length < 1 && fireCooldownRef.current === 0) {
       bullets.push({
         x: player.x + player.w / 2 - BULLET_WIDTH / 2,
         y: player.y - BULLET_HEIGHT,
       });
+      fireCooldownRef.current = PLAYER_FIRE_COOLDOWN;
+      soundManager.playSpaceInvadersShoot();
     }
 
     for (let i = bullets.length - 1; i >= 0; i--) {
@@ -266,85 +311,61 @@ export const useSpaceInvadersGame = () => {
       }
     }
 
-    alienMoveCounterRef.current++;
+    alienMoveCounterRef.current += 1;
+    const aliveCount = countAliveAliens(aliens);
+    const stepDelay = getAlienStepDelay(aliveCount, levelRef.current);
 
-    const moveSpeed = Math.max(4, alienMoveIntervalRef.current - levelRef.current * 2);
-
-    if (alienMoveCounterRef.current >= moveSpeed) {
+    if (aliveCount > 0 && alienMoveCounterRef.current >= stepDelay) {
       alienMoveCounterRef.current = 0;
-      alienAnimFrameRef.current = 1 - alienAnimFrameRef.current;
+      const steps = getMarchSteps(aliveCount, levelRef.current);
 
-      let hitEdge = false;
-      for (const alien of aliens) {
-        if (!alien.alive) continue;
+      for (let step = 0; step < steps; step += 1) {
         if (
-          (alienDirRef.current === 1 && alien.x + ALIEN_WIDTH >= CANVAS_WIDTH - 2) ||
-          (alienDirRef.current === -1 && alien.x <= 2)
+          pendingReverseRef.current &&
+          alienStepsThisPassRef.current >= aliveCount
         ) {
-          hitEdge = true;
-          break;
-        }
-      }
-
-      if (hitEdge) {
-        alienDirRef.current *= -1;
-        for (const alien of aliens) {
-          if (!alien.alive) continue;
-          alien.y += ALIEN_HEIGHT;
-          if (alien.y + ALIEN_HEIGHT >= player.y) {
+          pendingReverseRef.current = false;
+          alienStepsThisPassRef.current = 0;
+          alienScanRef.current = 0;
+          alienDirRef.current *= -1;
+          if (dropAliens(aliens, player.y)) {
             alienBottomReachedRef.current = true;
           }
+          break;
         }
-      } else {
-        for (const alien of aliens) {
-          if (!alien.alive) continue;
-          alien.x += alienDirRef.current * 4;
+
+        const index = nextAliveAlienIndex(aliens, alienScanRef.current);
+        const alien = index >= 0 ? aliens[index] : undefined;
+        if (!alien) break;
+
+        alien.x += alienDirRef.current * ALIEN_STEP;
+        alien.frame = 1 - alien.frame;
+        alienScanRef.current = (index + 1) % aliens.length;
+        alienStepsThisPassRef.current += 1;
+
+        if (wouldHitEdge(alien, alienDirRef.current)) {
+          pendingReverseRef.current = true;
+        }
+
+        if (
+          bombs.length < MAX_BOMBS &&
+          isBottomAlien(alien, aliens) &&
+          Math.random() < BASE_DROP_CHANCE + levelRef.current * 0.01
+        ) {
+          bombs.push({
+            x: alien.x + ALIEN_WIDTH / 2 - BOMB_WIDTH / 2,
+            y: alien.y + ALIEN_HEIGHT,
+          });
         }
       }
     }
 
     if (alienBottomReachedRef.current) {
       gameStateRef.current = "gameover";
+      commitHighScore();
+      soundManager.playSpaceInvadersGameOver();
       syncDOMState();
       return;
-    }
-
-    const aliveAliens = aliens.filter((a) => a.alive);
-    if (aliveAliens.length === 0) {
-      levelRef.current++;
-      if (levelRef.current > 9) {
-        gameStateRef.current = "victory";
-        syncDOMState();
-        return;
-      }
-      resetLevel();
-      return;
-    }
-
-    const bottomAliens: Alien[] = [];
-    const colsInGrid = ALIEN_COLS;
-    const firstX = aliens.length > 0 ? aliens[0].x : 0;
-    for (let ci = 0; ci < colsInGrid; ci++) {
-      let bottomAlien: Alien | null = null;
-      for (const alien of aliens) {
-        if (!alien.alive) continue;
-        const col = Math.round((alien.x - firstX) / (ALIEN_WIDTH + 4));
-        if (col === ci && (!bottomAlien || alien.y > bottomAlien.y)) {
-          bottomAlien = alien;
-        }
-      }
-      if (bottomAlien) {
-        bottomAliens.push(bottomAlien);
-      }
-    }
-
-    for (const alien of bottomAliens) {
-      if (Math.random() < BASE_DROP_CHANCE + levelRef.current * 0.001) {
-        bombs.push({
-          x: alien.x + ALIEN_WIDTH / 2 - BOMB_WIDTH / 2,
-          y: alien.y + ALIEN_HEIGHT,
-        });
-      }
     }
 
     for (let i = bombs.length - 1; i >= 0; i--) {
@@ -358,14 +379,9 @@ export const useSpaceInvadersGame = () => {
       const bullet = bullets[bi];
       let hit = false;
 
-      for (let ai = aliens.length - 1; ai >= 0; ai--) {
+      for (let ai = 0; ai < aliens.length; ai += 1) {
         const alien = aliens[ai];
-
-        // Early exit: Since we iterate backwards, we check bottom-most aliens first.
-        // If the bullet is below this alien, it is below all remaining aliens in the loop.
-        if (bullet.y > alien.y + ALIEN_HEIGHT) break;
-
-        if (!alien.alive) continue;
+        if (!alien?.alive) continue;
         if (
           bullet.x < alien.x + ALIEN_WIDTH &&
           bullet.x + BULLET_WIDTH > alien.x &&
@@ -374,6 +390,8 @@ export const useSpaceInvadersGame = () => {
         ) {
           alien.alive = false;
           scoreRef.current += ALIEN_POINTS[alien.type];
+          highScoreRef.current = recordHighScore(scoreRef.current, highScoreRef.current);
+          soundManager.playSpaceInvadersHit();
           hit = true;
           break;
         }
@@ -388,6 +406,8 @@ export const useSpaceInvadersGame = () => {
         ) {
           ufo.active = false;
           scoreRef.current += 100 + Math.floor(Math.random() * 201);
+          highScoreRef.current = recordHighScore(scoreRef.current, highScoreRef.current);
+          soundManager.playSpaceInvadersHit();
           hit = true;
         }
       }
@@ -398,37 +418,21 @@ export const useSpaceInvadersGame = () => {
           if (!shieldPixels) continue;
           const shieldX = (si + 1) * SHIELD_GAP + si * SHIELD_WIDTH;
 
-          if (
-            bullet.x + BULLET_WIDTH > shieldX &&
-            bullet.x < shieldX + SHIELD_WIDTH &&
-            bullet.y + BULLET_HEIGHT > SHIELD_Y &&
-            bullet.y < SHIELD_Y + SHIELD_HEIGHT
-          ) {
-            const localX = bullet.x + BULLET_WIDTH / 2 - shieldX;
-            const localY = bullet.y + BULLET_HEIGHT / 2 - SHIELD_Y;
-            for (let dy = -2; dy <= 2; dy++) {
-              for (let dx = -2; dx <= 2; dx++) {
-                const px = Math.floor(localX) + dx;
-                const py = Math.floor(localY) + dy;
-                if (
-                  py >= 0 &&
-                  py < SHIELD_HEIGHT &&
-                  px >= 0 &&
-                  px < SHIELD_WIDTH &&
-                  shieldPixels[py] &&
-                  shieldPixels[py][px]
-                ) {
-                  shieldPixels[py][px] = false;
-                  const canvas = shieldCanvasesRef.current[si];
-                  if (canvas) {
-                    const ctx = canvas.getContext("2d");
-                    if (ctx) {
-                      ctx.clearRect(px, py, 1, 1);
-                    }
-                  }
-                }
-              }
-            }
+          const impact = findShieldHit(
+            shieldPixels,
+            bullet.x - shieldX,
+            bullet.y - SHIELD_Y,
+            BULLET_WIDTH,
+            BULLET_HEIGHT,
+          );
+          if (impact) {
+            damageShield(
+              shieldPixels,
+              shieldCanvasesRef.current[si],
+              impact.x,
+              impact.y,
+              PLAYER_CRATER_RADIUS,
+            );
             hit = true;
           }
         }
@@ -452,8 +456,11 @@ export const useSpaceInvadersGame = () => {
         livesRef.current--;
         hit = true;
         bombs.splice(bi, 1);
+        soundManager.playSpaceInvadersPlayerHit();
         if (livesRef.current <= 0) {
           gameStateRef.current = "gameover";
+          commitHighScore();
+          soundManager.playSpaceInvadersGameOver();
           syncDOMState();
           return;
         } else {
@@ -469,37 +476,21 @@ export const useSpaceInvadersGame = () => {
         if (!shieldPixels) continue;
         const shieldX = (si + 1) * SHIELD_GAP + si * SHIELD_WIDTH;
 
-        if (
-          bomb.x + BOMB_WIDTH > shieldX &&
-          bomb.x < shieldX + SHIELD_WIDTH &&
-          bomb.y + BOMB_HEIGHT > SHIELD_Y &&
-          bomb.y < SHIELD_Y + SHIELD_HEIGHT
-        ) {
-          const localX = bomb.x + BOMB_WIDTH / 2 - shieldX;
-          const localY = bomb.y + BOMB_HEIGHT / 2 - SHIELD_Y;
-          for (let dy = -2; dy <= 2; dy++) {
-            for (let dx = -2; dx <= 2; dx++) {
-              const px = Math.floor(localX) + dx;
-              const py = Math.floor(localY) + dy;
-              if (
-                py >= 0 &&
-                py < SHIELD_HEIGHT &&
-                px >= 0 &&
-                px < SHIELD_WIDTH &&
-                shieldPixels[py] &&
-                shieldPixels[py][px]
-              ) {
-                shieldPixels[py][px] = false;
-                const canvas = shieldCanvasesRef.current[si];
-                if (canvas) {
-                  const ctx = canvas.getContext("2d");
-                  if (ctx) {
-                    ctx.clearRect(px, py, 1, 1);
-                  }
-                }
-              }
-            }
-          }
+        const impact = findShieldHit(
+          shieldPixels,
+          bomb.x - shieldX,
+          bomb.y - SHIELD_Y,
+          BOMB_WIDTH,
+          BOMB_HEIGHT,
+        );
+        if (impact) {
+          damageShield(
+            shieldPixels,
+            shieldCanvasesRef.current[si],
+            impact.x,
+            impact.y,
+            ENEMY_CRATER_RADIUS,
+          );
           hit = true;
           break;
         }
@@ -510,8 +501,21 @@ export const useSpaceInvadersGame = () => {
       }
     }
 
+    if (countAliveAliens(aliens) === 0) {
+      levelRef.current += 1;
+      if (levelRef.current > 9) {
+        gameStateRef.current = "victory";
+        commitHighScore();
+        soundManager.playSpaceInvadersWin();
+        syncDOMState();
+        return;
+      }
+      resetLevel();
+      return;
+    }
+
     ufoTimerRef.current++;
-    if (!ufo.active && ufoTimerRef.current > 300 + Math.random() * 200) {
+    if (!ufo.active && ufoTimerRef.current > 520 + Math.random() * 280) {
       ufo.active = true;
       ufo.dir = Math.random() < 0.5 ? 1 : -1;
       ufo.x = ufo.dir === 1 ? -UFO_WIDTH : CANVAS_WIDTH;
@@ -529,7 +533,7 @@ export const useSpaceInvadersGame = () => {
     }
 
     syncDOMState();
-  }, [resetLevel, syncDOMState]);
+  }, [commitHighScore, resetLevel, syncDOMState]);
 
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D) => {
@@ -541,15 +545,20 @@ export const useSpaceInvadersGame = () => {
 
       const player = playerRef.current;
 
-      ctx.fillStyle = "black";
-      ctx.fillRect(player.x, player.y, player.w, player.h);
+      if (playerSpriteRef.current) {
+        ctx.drawImage(
+          playerSpriteRef.current,
+          Math.round(player.x),
+          Math.round(player.y),
+        );
+      }
 
       for (const alien of aliensRef.current) {
         if (!alien.alive) continue;
-        const imgs = alienImagesRef.current[alien.type];
-        const img = imgs[alienAnimFrameRef.current];
-        if (img?.complete) {
-          ctx.drawImage(img, alien.x, alien.y, ALIEN_WIDTH, ALIEN_HEIGHT);
+        const sprites = alienSpritesRef.current[alien.type];
+        const sprite = sprites?.[alien.frame];
+        if (sprite) {
+          ctx.drawImage(sprite, Math.round(alien.x), Math.round(alien.y));
         }
       }
 
@@ -574,11 +583,15 @@ export const useSpaceInvadersGame = () => {
       }
 
       const ufo = ufoRef.current;
-      if (ufo.active) {
-        drawSprite(ctx, UFO_SPRITE, ufo.x, ufo.y, UFO_WIDTH, UFO_HEIGHT);
+      if (ufo.active && ufoSpriteRef.current) {
+        ctx.drawImage(
+          ufoSpriteRef.current,
+          Math.round(ufo.x),
+          Math.round(ufo.y),
+        );
       }
     },
-    [drawSprite],
+    [],
   );
 
   useEffect(() => {
@@ -588,12 +601,27 @@ export const useSpaceInvadersGame = () => {
     if (!ctx) return;
 
     ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingQuality = "low";
 
     let animId: number;
+    let lastTime = performance.now();
+    let accumulator = 0;
 
-    const loop = () => {
-      update();
-      draw(ctx);
+    const loop = (now: number) => {
+      const elapsed = Math.min(now - lastTime, 100);
+      lastTime = now;
+
+      if (isActiveRef.current && document.visibilityState !== "hidden") {
+        accumulator += elapsed;
+        while (accumulator >= TICK_MS) {
+          update();
+          accumulator -= TICK_MS;
+        }
+        draw(ctx);
+      } else {
+        accumulator = 0;
+      }
+
       animId = requestAnimationFrame(loop);
     };
 
@@ -624,13 +652,7 @@ export const useSpaceInvadersGame = () => {
 
       if (e.code === "KeyP") {
         e.preventDefault();
-        if (gameStateRef.current === "playing") {
-          gameStateRef.current = "paused";
-          syncDOMState();
-        } else if (gameStateRef.current === "paused") {
-          gameStateRef.current = "playing";
-          syncDOMState();
-        }
+        togglePause();
         return;
       }
 
@@ -669,7 +691,7 @@ export const useSpaceInvadersGame = () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [startGame, syncDOMState]);
+  }, [startGame, syncDOMState, togglePause]);
 
   const handleTouchStartLeft = useCallback((e: React.TouchEvent) => {
     e.preventDefault();
@@ -716,9 +738,11 @@ export const useSpaceInvadersGame = () => {
     canvasRef,
     gameState,
     hudScore,
+    hudHighScore,
     hudLives,
     hudLevel,
     startGame,
+    togglePause,
     handleTouchStartLeft,
     handleTouchEndLeft,
     handleTouchStartRight,

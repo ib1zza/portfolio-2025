@@ -10,6 +10,8 @@ import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { useEasterEggProgress } from "../../features/easter-eggs/useEasterEggProgress";
 import { useMenuStore } from "../../store/useMenuStore";
 import { soundManager } from "../../utils/soundManager";
+import SpeakerSvg from "../../assets/icons/speaker.svg?react";
+import SpeakerMutedSvg from "../../assets/icons/speaker-muted.svg?react";
 import s from "./Topbar.module.scss";
 
 import type { TabData } from "./types";
@@ -26,35 +28,8 @@ const isTouchLikePointer = (event: MouseEvent | PointerEvent) =>
   "pointerType" in event &&
   (event.pointerType === "touch" || event.pointerType === "pen");
 
-const SpeakerIcon = ({ enabled }: { enabled: boolean }) => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    style={{ display: "block" }}
-  >
-    <path
-      d="M2 5h3l4-3v12l-4-3H2V5z"
-      fill="currentColor"
-      stroke="none"
-    />
-    {enabled ? (
-      <>
-        <path d="M12 5c.8 1.5.8 4.5 0 6" />
-        <path d="M14 3c1.5 2.5 1.5 7.5 0 10" />
-      </>
-    ) : (
-      <>
-        <path d="M11.5 6.5l3 3M14.5 6.5l-3 3" />
-      </>
-    )}
-  </svg>
-);
+const SpeakerIcon = ({ enabled }: { enabled: boolean }) =>
+  enabled ? <SpeakerSvg /> : <SpeakerMutedSvg />;
 
 export function Topbar() {
   const [activeMenuIndex, setActiveMenuIndex] = useState<number | null>(null);

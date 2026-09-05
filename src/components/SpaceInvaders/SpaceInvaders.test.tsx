@@ -60,6 +60,12 @@ describe('SpaceInvaders', () => {
   test('shows start instruction', () => {
     render(<SpaceInvaders windowId="test-win" />);
     expect(screen.getByText(/Press ENTER to start/i)).toBeInTheDocument();
+    expect(screen.getByText(/P TO PAUSE/i)).toBeInTheDocument();
+  });
+
+  test('shows high score in the HUD', () => {
+    render(<SpaceInvaders windowId="test-win" />);
+    expect(screen.getByText(/HI: 0/)).toBeInTheDocument();
   });
 
   test('has correct canvas dimensions', () => {

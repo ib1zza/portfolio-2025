@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 
@@ -203,6 +204,18 @@ export const BadgeGenerator = memo(function BadgeGenerator({
   const copyBadgeUrl = useCallback(async () => {
     await navigator.clipboard?.writeText(badgeUrl);
   }, [badgeUrl]);
+
+  const fileMenu = useMemo(
+    () => [
+      { title: "Export PNG", action: () => void exportPng() },
+      { title: "Share...", action: () => setIsShareOpen(true) },
+      { title: "Copy Link", action: () => void copyBadgeUrl() },
+      null,
+    ],
+    [copyBadgeUrl, exportPng],
+  );
+
+  useFocusedAppMenu(windowId, [], fileMenu);
 
   const updateContact = useCallback(
     (index: number, field: keyof BadgeContact, value: string) => {

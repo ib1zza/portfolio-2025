@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { useFileSystem, type DocumentBlock } from "../../store/useFileSystem";
 import { useWindowManager } from "../../store/useWindowManager";
@@ -298,6 +299,21 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         break;
     }
   }, [currentFolderId, fileSystemItems, openWindow, haptics, markFound]);
+
+  const commandsMenu = useMemo(
+    () => [
+      {
+        title: "Commands",
+        submenu: [
+          { title: "Clear", action: () => executeCommand("clear") },
+          { title: "Matrix", action: () => executeCommand("matrix") },
+        ],
+      },
+    ],
+    [executeCommand],
+  );
+
+  useFocusedAppMenu(windowId, commandsMenu);
 
   // Key handlers
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {

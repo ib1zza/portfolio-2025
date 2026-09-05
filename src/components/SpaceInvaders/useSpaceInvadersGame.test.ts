@@ -49,6 +49,7 @@ describe('useSpaceInvadersGame', () => {
     
     expect(result.current.gameState).toBe('menu');
     expect(result.current.hudScore).toBe(0);
+    expect(result.current.hudHighScore).toBe(0);
     expect(result.current.hudLives).toBe(3);
     expect(result.current.hudLevel).toBe(1);
   });

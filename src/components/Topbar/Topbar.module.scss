@@ -134,6 +134,14 @@
     background: $black;
     color: $white;
   }
+
+  svg {
+    display: block;
+    width: ui(9px);
+    height: ui(9px);
+    image-rendering: pixelated;
+    shape-rendering: crispEdges;
+  }
 }
 
 .clock {

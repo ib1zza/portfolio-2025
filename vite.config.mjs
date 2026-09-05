@@ -44,13 +44,20 @@ export default defineConfig(({ command, mode }) => {
               purpose: "any maskable",
             },
           ],
-          start_url: ".",
+          start_url: base,
+          description:
+            "Interactive 1-bit Macintosh System 6/7 portfolio by Mikhail (ib1zza).",
+          categories: ["portfolio", "entertainment"],
           theme_color: "#ffffff",
           background_color: "#ffffff",
           display: "standalone",
         },
         workbox: {
-          globPatterns: ["assets/**/*.{js,css,woff2,svg,png,webp,ico}", "models/**/*.glb"],
+          globPatterns: [
+            "assets/**/*.{js,css,woff2,svg,png,webp,ico}",
+            "models/**/*.glb",
+            "projects/**/*.{webp,png}",
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/va\.vercel-scripts\.com\/.*/i,

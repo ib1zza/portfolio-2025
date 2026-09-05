@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { useThreeDither } from "../../hooks/useThreeDither";
 import { MacButton, PopupSelect } from "../UIKit";
 import s from "./DitherCamera.module.scss";
@@ -26,10 +27,11 @@ const MATRIX_OPTIONS = [
 
 export const DitherCamera = memo(function DitherCamera({
   windowId,
+  isActive = true,
 }: {
   windowId?: string;
+  isActive?: boolean;
 }) {
-  void windowId;
 
   // Camera settings
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -126,13 +128,18 @@ export const DitherCamera = memo(function DitherCamera({
   }, []);
 
   // Run native dither shader with preserveDrawingBuffer enabled
-  useThreeDither(canvasRef, videoRef, {
-    mode: ditherMode,
-    resolution: Number(resolution),
-    palette,
-    matrixSize: Number(matrixSize) as 2 | 4 | 8,
-    preserveDrawingBuffer: true,
-  });
+  useThreeDither(
+    canvasRef,
+    videoRef,
+    {
+      mode: ditherMode,
+      resolution: Number(resolution),
+      palette,
+      matrixSize: Number(matrixSize) as 2 | 4 | 8,
+      preserveDrawingBuffer: true,
+    },
+    !isActive,
+  );
 
   const handleDeviceChange = useCallback((val: string) => {
     setSelectedDeviceId(val);
@@ -152,6 +159,25 @@ export const DitherCamera = memo(function DitherCamera({
     link.download = `dither-capture-${Date.now()}.png`;
     link.click();
   }, []);
+
+  const cameraMenu = useMemo(
+    () => [
+      {
+        title: "Camera",
+        submenu: [
+          { title: "Take Snapshot", action: takeSnapshot },
+          {
+            title: "Invert",
+            action: handleInvertToggle,
+            checked: invert,
+          },
+        ],
+      },
+    ],
+    [handleInvertToggle, invert, takeSnapshot],
+  );
+
+  useFocusedAppMenu(windowId, cameraMenu);
 
   // Listen for volume buttons keydown on mobile (best-effort browser interception)
   useEffect(() => {
