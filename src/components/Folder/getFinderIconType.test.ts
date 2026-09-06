@@ -26,4 +26,16 @@ describe("getFinderIconType", () => {
 
     expect(getFinderIconType(trash, { trash })).toBe("trash");
   });
+
+  it("uses the disk-time-machine icon for timeMachineHd", () => {
+    const timeMachine: FileSystemItem = {
+      id: "timeMachineHd",
+      name: "Time Machine HD",
+      type: "system",
+      parentId: "root",
+      systemType: "disk",
+    };
+
+    expect(getFinderIconType(timeMachine)).toBe("disk-time-machine");
+  });
 });

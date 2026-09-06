@@ -17,6 +17,7 @@ import ScrapbookSvg from "../../assets/icons/scrapbook.svg?react";
 import { EmptyTrashIcon } from "./FinderIcons/EmptyTrashIcon";
 import { TrashIcon } from "./FinderIcons/TrashIcon";
 import { DiskIcon } from "./FinderIcons/DiskIcon";
+import { TimeMachineDiskIcon } from "./FinderIcons/TimeMachineDiskIcon";
 import { FileAudioIcon } from "./FinderIcons/FileAudioIcon";
 import { FileVideoIcon } from "./FinderIcons/FileVideoIcon";
 import { FileImageIcon } from "./FinderIcons/FileImageIcon";
@@ -31,6 +32,7 @@ import { SavedIcon } from "./FinderIcons/SavedIcon";
 export type FinderIconType =
   | "folder"
   | "disk"
+  | "disk-time-machine"
   | "file"
   | "file-audio"
   | "file-video"
@@ -111,6 +113,10 @@ export const FinderIcon = memo(function FinderIcon({
 
   if (type === "trash-empty") {
     return <EmptyTrashIcon />;
+  }
+
+  if (type === "disk-time-machine") {
+    return <TimeMachineDiskIcon />;
   }
 
   if (type === "disk") {

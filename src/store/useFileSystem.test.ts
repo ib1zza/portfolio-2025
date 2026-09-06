@@ -319,6 +319,20 @@ describe('useFileSystem', () => {
     expect(state.items.about.parentId).toBe('root');
     expect(state.trashedItemIds).toEqual([]);
   });
+
+  it('positions timeMachineHd on the right side with other system disks when revealed', () => {
+    const { addExtraRootItem } = useFileSystem.getState();
+    addExtraRootItem('timeMachineHd');
+
+    const state = useFileSystem.getState();
+    const mediaHd = state.items.mediaHd;
+    const timeMachineHd = state.items.timeMachineHd;
+
+    expect(timeMachineHd).toBeDefined();
+    expect(mediaHd).toBeDefined();
+    expect(timeMachineHd.position?.x).toBe(mediaHd.position?.x);
+    expect(timeMachineHd.position!.y).toBeGreaterThan(mediaHd.position!.y);
+  });
 });
 
 describe('getChildItems (standalone)', () => {

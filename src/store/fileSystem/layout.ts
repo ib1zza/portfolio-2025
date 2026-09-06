@@ -127,7 +127,7 @@ export const getViewportMetrics = () => {
 // ─── ID helpers ───────────────────────────────────────────────────────────────
 
 export const isAutoLayoutRootItemId = (id: string) =>
-  ROOT_LAYOUT_ITEM_IDS.has(id) || id.startsWith("saved-icon-");
+  ROOT_LAYOUT_ITEM_IDS.has(id) || id.startsWith("saved-icon-") || id === "timeMachineHd";
 
 // ─── Desktop grid ─────────────────────────────────────────────────────────────
 
@@ -257,12 +257,15 @@ export const getCleanRootPosition = (
   const aliasIndex = ROOT_ALIAS_ITEM_IDS.indexOf(item.id);
   if (aliasIndex >= 0) return getAliasPosition(aliasIndex);
 
-  const systemIndex = ROOT_SYSTEM_ITEM_IDS.indexOf(item.id);
-  if (systemIndex >= 0) return getSystemDiskPosition(systemIndex);
+  if (item.type === "system") {
+    const systemSiblings = siblings.filter((s) => s.type === "system");
+    const systemIndex = systemSiblings.findIndex((s) => s.id === item.id);
+    return getSystemDiskPosition(systemIndex >= 0 ? systemIndex : 0);
+  }
 
   // credits, extra items, saved icons, generated media
   const otherSiblings = siblings.filter(
-    (s) => !ROOT_DYNAMIC_LAYOUT_EXCLUDED_IDS.has(s.id),
+    (s) => !ROOT_DYNAMIC_LAYOUT_EXCLUDED_IDS.has(s.id) && s.type !== "system",
   );
   const otherIndex = otherSiblings.findIndex((s) => s.id === item.id);
 
