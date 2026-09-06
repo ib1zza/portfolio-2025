@@ -99,5 +99,6 @@ describe('App', () => {
       },
       { timeout: 3000 },
     );
+    expect(screen.getByRole('main', { name: 'Macintosh desktop' })).toBeInTheDocument();
   });
 });

@@ -10,8 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ib1zza" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
   <link rel="preload" href="%BASE_URL%fonts/chikarego2.woff2" as="font" type="font/woff2" crossorigin />
 
@@ -131,9 +130,8 @@
 </head>
 
 <body>
-  <div id="root">
-    <!-- SEO fallback for crawlers & JS-disabled environments -->
-    <main style="padding: 20px; font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; display: none;">
+  <noscript>
+    <main style="padding: 20px; font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto;">
       <h1>Mikhail (ib1zza) — Frontend Engineer & Creative Developer Portfolio</h1>
       <p>An interactive retro Macintosh desktop experience showcasing web applications, 3D graphics, and custom design tools built with React &amp; Three.js.</p>
       <h2>About Me</h2>
@@ -152,7 +150,8 @@
         <li><a href="https://t.me/ib1zza">Telegram</a></li>
       </ul>
     </main>
-  </div>
+  </noscript>
+  <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
