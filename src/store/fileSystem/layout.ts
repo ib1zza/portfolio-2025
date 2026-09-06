@@ -84,9 +84,6 @@ export const ROOT_ALIAS_ITEM_IDS: readonly string[] = [
 
 export const ROOT_FILE_ITEM_IDS: readonly string[] = ["credits"];
 export const ROOT_SYSTEM_ITEM_IDS: readonly string[] = [
-  "outletHd",
-  "grokhotovHd",
-  "apexHd",
   "mediaHd",
 ];
 
@@ -219,13 +216,19 @@ const getSystemDiskPosition = (index: number) => {
   const iconWidth = scaleUiValue(DESKTOP_TRASH.width);
   const right = scaleUiValue(DESKTOP_TRASH.right);
   const startY = scaleUiValue(DESKTOP_GRID.startY);
+  const stepX = scaleUiValue(DESKTOP_GRID.stepX);
   const stepY = scaleUiValue(DESKTOP_GRID.stepY);
   const trash = getTrashPosition();
   const maxY = Math.max(startY, trash.y - stepY);
 
+  const availableHeight = Math.max(stepY, maxY - startY);
+  const disksPerColumn = Math.max(1, Math.floor(availableHeight / stepY) + 1);
+  const col = Math.floor(index / disksPerColumn);
+  const row = index % disksPerColumn;
+
   return {
-    x: Math.max(0, Math.round(width - right - iconWidth)),
-    y: Math.min(startY + index * stepY, maxY),
+    x: Math.max(0, Math.round(width - right - iconWidth - col * stepX)),
+    y: Math.min(startY + row * stepY, maxY),
   };
 };
 

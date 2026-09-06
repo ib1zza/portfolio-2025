@@ -161,15 +161,87 @@ export const formatWorkDiskReadme = (
   diskName: string,
   period: string,
   role: string,
-): DocumentBlock[] => [
-  { type: "title", text: diskName },
-  { type: "meta", label: "Period", value: period },
-  { type: "meta", label: "Role", value: role },
-  {
-    type: "paragraph",
-    text: "This volume stays mounted. Aliases open the same case study as Projects — nothing is copied.",
-  },
-];
+  diskId?: string,
+): DocumentBlock[] => {
+  if (diskId === "grokhotovHd" || diskName === "GROKHOTOV") {
+    return [
+      { type: "title", text: diskName },
+      { type: "meta", label: "Period", value: period },
+      { type: "meta", label: "Role", value: role },
+      {
+        type: "paragraph",
+        text: "This was my first on-site office experience, working with a fantastic team that was always a pleasure to collaborate with.",
+      },
+      {
+        type: "paragraph",
+        text: "During my time at the office, I grew substantially both in technical expertise and soft skills. We teamed up closely with designers to brainstorm and deliver the best visual and interaction solutions for our projects.",
+      },
+      {
+        type: "paragraph",
+        text: "My primary project was Simplex, which I worked on from the repository's initial setup all the way through release and ongoing support. In addition, I contributed to several other studio projects and websites:",
+      },
+      {
+        type: "list",
+        items: [
+          "Simplex (primary project, from initial setup to support)",
+          "Big Data House",
+          "Cosmostom",
+          "Dreamteam & Dreamteam WebApp",
+          "Grokhotov.ru",
+          "IQ Care",
+          "Pavel Pola",
+          "VLCode (vlcode.ru)",
+        ],
+      },
+    ];
+  }
+
+  if (diskId === "apexHd" || diskName === "ApexNovaTech") {
+    return [
+      { type: "title", text: diskName },
+      { type: "meta", label: "Period", value: period },
+      { type: "meta", label: "Role", value: role },
+      {
+        type: "paragraph",
+        text: "This was my first commercial experience in web development, working remotely as a Junior Frontend Developer.",
+      },
+      {
+        type: "paragraph",
+        text: "During my time with the team, we built two main projects: a corporate company website and a dating platform.",
+      },
+      {
+        type: "paragraph",
+        text: "My responsibilities were typical for an early-career engineer: getting comfortable with team workflows and collaboration tools, implementing UI layouts, developing frontend logic, and coordinating with teammates during regular team syncs and standups.",
+      },
+    ];
+  }
+
+  if (diskId === "outletHd" || diskName === "3D Outlet") {
+    return [
+      { type: "title", text: diskName },
+      { type: "meta", label: "Period", value: period },
+      { type: "meta", label: "Role", value: role },
+      {
+        type: "paragraph",
+        text: "Working remotely as the Lead Frontend Developer, I own the client-side architecture and technical vision for the region's leading ecommerce storefront specializing in 3D printers, scanners, and additive manufacturing supplies. Having joined at the project's inception, I helped shape its technical foundation from day one.",
+      },
+      {
+        type: "paragraph",
+        text: "I lead a team of two frontend engineers, orchestrating architectural choices, sprint task delegation, code reviews, and release readiness. I work closely in cross-functional syncs with product stakeholders, design, QA, and the backend lead to ensure seamless API integrations and reliable checkout flows.",
+      },
+      {
+        type: "paragraph",
+        text: "I also champion the pragmatic adoption of modern AI-assisted workflows across our frontend development to accelerate productivity, coupled with strict code review practices and proactive risk management to preserve architectural integrity and production stability.",
+      },
+    ];
+  }
+
+  return [
+    { type: "title", text: diskName },
+    { type: "meta", label: "Period", value: period },
+    { type: "meta", label: "Role", value: role },
+  ];
+};
 
 export const formatWorkDiskRole = (
   company: string,

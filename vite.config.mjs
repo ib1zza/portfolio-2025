@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   const base =
-    process.env.VITE_BASE_PATH ?? (mode === "github" ? "/portfolio-2025/" : "/");
+    process.env.VITE_BASE_PATH ?? (mode === "github" ? "/" : "/");
   const publicAssetBase = command === "serve" || base === "/" ? base : "../";
 
   return {
@@ -73,7 +73,7 @@ export default defineConfig(({ command, mode }) => {
       {
         name: "generate-seo-files",
         closeBundle() {
-          const siteUrl = process.env.VITE_SITE_URL || "https://ib1zza.com";
+          const siteUrl = process.env.VITE_SITE_URL || "https://ib1zza.me";
           const outDir = path.resolve(__dirname, "dist");
 
           const ROUTE_METADATA = {

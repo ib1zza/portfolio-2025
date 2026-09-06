@@ -59,11 +59,14 @@ describe('useFileSystem', () => {
     expect(state.items.root.type === 'folder' && state.items.root.children.includes('applications')).toBe(true);
   });
 
-  it('mounts work disks and System Folder extensions', () => {
+  it('mounts work folders in About Me and System Folder extensions', () => {
     const state = useFileSystem.getState();
-    expect(state.items.outletHd?.type).toBe('system');
-    expect(state.items.grokhotovHd?.type).toBe('system');
-    expect(state.items.apexHd?.type).toBe('system');
+    expect(state.items.outletHd?.type).toBe('folder');
+    expect(state.items.outletHd?.parentId).toBe('about');
+    expect(state.items.grokhotovHd?.type).toBe('folder');
+    expect(state.items.grokhotovHd?.parentId).toBe('about');
+    expect(state.items.apexHd?.type).toBe('folder');
+    expect(state.items.apexHd?.parentId).toBe('about');
     expect(state.items.systemFolder?.type).toBe('folder');
     expect(state.items.extensions?.type).toBe('folder');
 
