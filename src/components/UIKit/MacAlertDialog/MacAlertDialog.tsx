@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { memo, useEffect, type ReactNode } from "react";
 
 import { Z_INDEX } from "../../../constants/zIndex";
@@ -9,9 +10,11 @@ interface MacAlertDialogProps {
   children?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
+  leadingLabel?: string;
   hideCancel?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  onLeading?: () => void;
 }
 
 export const MacAlertDialog = memo(function MacAlertDialog({
@@ -19,9 +22,11 @@ export const MacAlertDialog = memo(function MacAlertDialog({
   children,
   confirmLabel = "OK",
   cancelLabel = "Cancel",
+  leadingLabel,
   hideCancel = false,
   onConfirm,
   onCancel,
+  onLeading,
 }: MacAlertDialogProps) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -59,7 +64,12 @@ export const MacAlertDialog = memo(function MacAlertDialog({
 
         <div className={s.body}>{children}</div>
 
-        <footer className={s.buttons}>
+        <footer className={clsx(s.buttons, leadingLabel && s.split)}>
+          {leadingLabel && onLeading ? (
+            <MacButton className={s.leadingButton} type="button" onClick={onLeading}>
+              {leadingLabel}
+            </MacButton>
+          ) : null}
           {hideCancel ? null : (
             <MacButton type="button" onClick={onCancel}>
               {cancelLabel}

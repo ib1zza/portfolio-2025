@@ -616,6 +616,10 @@ export function Topbar() {
             <Submenu
               items={[
                 {
+                  title: "Welcome…",
+                  action: () => openDialog("welcome"),
+                },
+                {
                   title: "Show Balloons",
                   action: toggleBalloons,
                   checked: balloonsEnabled,

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type SystemDialog = "about-mac" | "shut-down" | "print" | null;
+export type SystemDialog = "about-mac" | "shut-down" | "print" | "welcome" | null;
 
 interface SystemDialogsStore {
   dialog: SystemDialog;

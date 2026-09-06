@@ -27,11 +27,12 @@ Non-persistent. Focused apps push File/Edit overrides and `customTabs`. Cleared 
 
 ### `useSystemDialogs`
 
-About This Macintosh, Shut Down, Print, and the post-shutdown screen.
+About This Macintosh, Shut Down, Print, first-visit Welcome, and the post-shutdown screen.
 
 ### Other stores
 
 - `useBalloonHelp` — enabled flag + hovered item
+- `useOnboarding` — first-visit Welcome `seen` flag
 - `useScrapbook` — clipping list
 - `useDesktopDrop` — Finder drag targeting
 
@@ -101,6 +102,7 @@ interface AppItem extends BaseItem {
 | `portfolio-2025-sound` | — | Volume, mute, alert (migrates `portfolio-2025-sound-enabled`) |
 | `portfolio-2025-scrapbook` | — | Scrapbook clips |
 | `portfolio-2025-balloon-help` | 1 | Balloon help on/off |
+| `portfolio-2025-onboarding` | 1 | Welcome dialog `seen` |
 | `portfolio-2025-easter-egg-progress` | — | Found egg ids |
 | `portfolio-2025-assistant-history` | — | Assistant chat |
 | `portfolio-2025-space-invaders-high-score` | — | High score |

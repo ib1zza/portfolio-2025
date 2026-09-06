@@ -182,10 +182,8 @@ const workDiskItems = WORK_DISKS.reduce<Record<string, FileSystemItem>>(
     items[disk.id] = {
       id: disk.id,
       name: disk.name,
-      type: "system",
-      parentId: "root",
-      position: { x: 0, y: 0 },
-      systemType: "disk",
+      type: "folder",
+      parentId: "about",
       children: [
         readmeId,
         ...aliasIds,
@@ -202,6 +200,7 @@ const workDiskItems = WORK_DISKS.reduce<Record<string, FileSystemItem>>(
         disk.name,
         experience?.period ?? "",
         experience?.role ?? "",
+        disk.id,
       ),
     };
 
@@ -354,7 +353,11 @@ export const createInitialItems = (
       type: "folder",
       parentId: "root",
       position: { x: 0, y: 0 },
-      children: ["aboutReadme", "mikhailCv"],
+      children: [
+        "aboutReadme",
+        "mikhailCv",
+        ...WORK_DISKS.map((disk) => disk.id),
+      ],
     },
     aboutReadme: {
       id: "aboutReadme",

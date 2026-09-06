@@ -24,6 +24,7 @@ export const getFinderIconType = (
   }
 
   if (resolved.type === "link") return resolved.icon;
+  if (resolved.id === "timeMachineHd") return "disk-time-machine";
   if (resolved.type === "system") return "disk";
   if (resolved.id === "trash") {
     const trash = items.trash;

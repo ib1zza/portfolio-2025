@@ -1,5 +1,6 @@
 import { memo } from "react";
 
+import { WelcomeDialog } from "../../features/onboarding/WelcomeDialog";
 import { useSystemDialogs } from "../../store/useSystemDialogs";
 import { useWindowManager } from "../../store/useWindowManager";
 import { AboutThisMacintosh } from "./AboutThisMacintosh";
@@ -39,6 +40,18 @@ export const SystemDialogHost = memo(function SystemDialogHost() {
 
   if (dialog === "print") {
     return <PrintDialog onCancel={closeDialog} />;
+  }
+
+  if (dialog === "welcome") {
+    return (
+      <WelcomeDialog
+        onExplore={closeDialog}
+        onOpenCv={() => {
+          closeDialog();
+          openWindow("mikhailCv", "Mikhail.cv", "mikhailCv");
+        }}
+      />
+    );
   }
 
   return null;

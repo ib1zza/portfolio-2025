@@ -138,6 +138,7 @@ describe('Topbar', () => {
   test('opens Show Balloons from the help button', () => {
     render(<Topbar />);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByText('Welcome…')).toBeInTheDocument();
     expect(screen.getByText('Show Balloons')).toBeInTheDocument();
   });
 

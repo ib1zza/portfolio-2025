@@ -1,0 +1,81 @@
+.welcome {
+  display: grid;
+  grid-template-columns: ui(40px) minmax(0, 1fr);
+  gap: ui(12px);
+  align-items: start;
+  min-width: 0;
+
+  @include mobile-touch {
+    grid-template-columns: minmax(0, 1fr);
+    gap: ui(8px);
+  }
+}
+
+.happyMac {
+  width: ui(32px);
+  height: ui(32px);
+  image-rendering: pixelated;
+}
+
+.copy {
+  display: grid;
+  gap: ui(10px);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.settings {
+  display: grid;
+  gap: ui(8px);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: ui(8px);
+  align-items: center;
+  min-width: 0;
+
+  @include mobile-touch {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+}
+
+.volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: ui(8px);
+  align-items: center;
+  min-width: 0;
+}
+
+.slider {
+  width: 100%;
+  cursor: pointer;
+}
+
+.value {
+  min-width: ui(12px);
+  text-align: right;
+}
+
+.hint,
+.tease {
+  margin: 0;
+}
+
+.hint {
+  opacity: 0.8;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: ui(8px);
+  min-width: 0;
+}
+
+.state {
+  min-width: ui(22px);
+}

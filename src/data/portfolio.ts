@@ -165,10 +165,12 @@ export const portfolio = {
       period: "Mar 2026 - Present",
       role: "Lead Frontend developer",
       highlights: [
-        "Lead frontend development of the Nuxt 4 ecommerce storefront.",
-        "Own catalog, product, cart, checkout, warranty, and wholesale UI.",
-        "Ship checkout integrations, multi-market storefronts, and SSR/SSG cache work.",
-        "Guide Vue admin/CMS pieces for warranties, sales metrics, and product tables.",
+        "Lead frontend architecture and technical vision from project inception.",
+        "Manage and mentor two frontend developers, delegating tasks and reviewing code.",
+        "Collaborate closely with business stakeholders, product designer, QA, and backend lead.",
+        "Ship checkout integrations, multi-market storefronts, and SSR/SSG caching performance.",
+        "Adopt pragmatic AI-assisted workflows with risk management and strict code standards.",
+        "Deliver Vue admin/CMS tools for warranties, sales analytics, and catalog management.",
       ],
     },
     {
@@ -177,10 +179,10 @@ export const portfolio = {
       period: "Sep 2025 - Mar 2026",
       role: "Nuxt developer",
       highlights: [
-        "Build interactive interfaces with Vue 3, Composition API, and Nuxt 4.",
-        "Implement complex UI components, Swiper interactions, custom transitions, and scroll animations.",
-        "Improve Lighthouse metrics through SSR, lazy loading, dynamic imports, and asset optimization.",
-        "Work on reusable UI kits, commercial pages, code review, and production delivery.",
+        "First on-site office experience, collaborating closely with designers and teammates.",
+        "Developed Simplex from initial repository setup to production launch and support.",
+        "Contributed to multiple studio client sites (Big Data House, Cosmostom, Dreamteam, IQ Care, Pavel Pola, VLCode).",
+        "Built interactive Vue 3/Nuxt 4 components, Swiper animations, and optimized Lighthouse performance.",
       ],
     },
     {
@@ -189,10 +191,10 @@ export const portfolio = {
       period: "Jan 2025 - Aug 2025",
       role: "React + TypeScript developer",
       highlights: [
-        "Implemented profile and recommendations UI.",
-        "Built interface animations with Motion.",
-        "Worked closely with UX/UI designers and backend developers on API integration.",
-        "Refactored legacy code and participated in code review.",
+        "First commercial experience, working remotely as a Junior Frontend Developer.",
+        "Built UI layouts and frontend logic for a corporate website and a dating platform.",
+        "Engaged in daily team collaboration, regular standups, and developer tooling workflows.",
+        "Implemented interface animations and integrated REST APIs with backend teams.",
       ],
     },
   ] satisfies ExperienceItem[],
@@ -299,8 +301,9 @@ export const portfolio = {
         "Maska",
       ],
       summary:
-        "Production website for Simplex Clinic: services, doctors, case portfolio, vacancies, and appointment-oriented flows on Nuxt 4 and Vue 3.",
+        "Production website for Simplex Clinic: full-lifecycle frontend development from initial repository creation to post-release maintenance on Nuxt 4 and Vue 3.",
       responsibilities: [
+        "Participated from initial repository creation through production launch and ongoing support.",
         "Built and shipped inner pages: services, service slugs, doctors, portfolio cases, vacancies, documents, and contacts.",
         "Implemented interactive service symptom maps, FAQ blocks, and treatment-stage layouts wired to backend content.",
         "Worked on Swiper galleries (portfolio stories, tech slider, doctor showcases) including fade, autoplay, and category resets.",
@@ -316,7 +319,7 @@ export const portfolio = {
         "Responsive header, documents, and contacts pages.",
       ],
       highlights: [
-        "Large share of post-release UI, slider, and page work on an existing Nuxt clinic site.",
+        "Core project at GROKHOTOV STUDIO: full lifecycle from repo initialization to post-release support.",
         "Interactive symptom maps and portfolio sliders, not only static landing blocks.",
         "Shared media components and accessibility labels across main commercial pages.",
         "Load and scroll work on home, portfolio, and services after launch.",
@@ -346,11 +349,11 @@ export const portfolio = {
       ],
       caseStudy: {
         problem:
-          "The clinic already had a Nuxt site that needed production pages, interactive service tools, and media-heavy portfolio/doctor flows — not a greenfield rewrite.",
+          "The clinic needed a full-featured modern website from scratch covering complex medical service catalogs, doctor profiles, interactive symptom maps, and patient acquisition flows.",
         solution:
-          "I owned a large part of the frontend after launch: service and doctor pages, Swiper cases, symptom maps, shared image/video components, forms, and page-load work.",
+          "I was involved from the repository's initial setup through production launch and maintenance, building core pages, interactive symptom maps, media-rich Swiper showcases, shared image/video components, and page-load optimizations.",
         result:
-          "The live site covers services, doctors, portfolio, and hiring flows with reusable media blocks and interactive sections.",
+          "The live site covers services, doctors, portfolio, and hiring flows with reusable media blocks, interactive sections, and ongoing support.",
       },
       model: {
         kind: "tooth",
@@ -463,14 +466,17 @@ export const portfolio = {
         "Storybook",
       ],
       summary:
-        "Production ecommerce for a 3D-printer store: catalog, product bundles, cart, checkout, warranties, and multi-market storefront on Nuxt 4.",
+        "Production ecommerce for the region's leading 3D-printer and supplies retailer: high-load catalog, product bundles, cart, checkout, warranties, and multi-market storefront on Nuxt 4.",
       responsibilities: [
-        "Owned a large share of the Nuxt storefront: catalog, product pages, cart, checkout, wholesale, and account-adjacent UI.",
+        "Lead frontend development from project inception, owning all client-side architecture and technical decisions.",
+        "Manage and mentor two frontend developers, conducting code reviews and coordinating sprint task execution.",
+        "Collaborate closely across teams with business stakeholders, product designer, QA, and backend engineers.",
         "Built catalog bundles, product-type filters, rich content on bundle pages, and price-filter / sort behavior.",
         "Implemented checkout delivery flows, including Ozon PVZ map/list, pickup quotes, and Yandex Split widgets.",
         "Worked on warranties (product-page flow, serial validation, gift filament with printers) and related cart edge cases.",
+        "Integrated pragmatic AI-assisted development workflows while controlling risks through strict code review and validation.",
         "Tuned SSR/SSG caching headers, catalog SWR, and browser cache behavior for storefront routes.",
-        "Also shipped Vue admin/CMS pieces: warranty lists, dashboard sales metrics/export, and adaptive product tables.",
+        "Shipped Vue admin/CMS tools: warranty lists, dashboard sales metrics/export, and adaptive product tables.",
       ],
       features: [
         "Catalog with filters, sorting, and product bundles.",
@@ -480,10 +486,11 @@ export const portfolio = {
         "RU / BY / KZ storefront variants.",
       ],
       highlights: [
-        "Majority of recent storefront commits: catalog, cart, checkout, and warranties.",
-        "Checkout integrations (Ozon PVZ, Yandex Split) and multi-market setup.",
+        "Lead Frontend role on the region's top 3D printing ecommerce platform, involved from day one.",
+        "Technical leadership over a 2-person frontend team, code reviews, and architectural roadmap.",
+        "End-to-end delivery of complex commerce flows: bundles, multi-market PVZ checkout, warranties, and admin dashboard.",
+        "Pragmatic adoption of AI developer tooling with strong risk mitigation and production code standards.",
         "SSR/SSG route caching and catalog performance work.",
-        "Matching admin work for warranties and sales reports.",
       ],
       macWebSnapshots: [{ src: "/projects/3d-outlet/macweb-home.png" }],
       images: [
@@ -510,11 +517,11 @@ export const portfolio = {
       ],
       caseStudy: {
         problem:
-          "The store needed a production Nuxt shop for printers, filament, and accessories — catalog complexity, delivery options, and warranty flows on top of an existing codebase.",
+          "The region's leading 3D printing retailer needed a scalable, high-performance ecommerce platform from the ground up — handling rich product catalogs, complex bundles, multi-market delivery flows, and internal management tools.",
         solution:
-          "I worked across catalog, bundles, cart, checkout (pickup maps, Split), warranties, wholesale, and caching, plus related Vue admin screens.",
+          "Leading the frontend team from inception, I architected the Nuxt 4 platform, established core coding standards, coordinated with business and backend teams, and guided two developers across key storefront and admin features.",
         result:
-          "The public storefront and admin cover the live commerce journey from catalog to pickup checkout, with multi-market routes.",
+          "A high-performing, resilient storefront and back-office ecosystem powering live commerce, checkout integrations, warranty handling, and multi-market expansion.",
       },
       model: {
         kind: "printer",

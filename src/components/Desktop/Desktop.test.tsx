@@ -114,6 +114,8 @@ vi.mock('../../features/easter-eggs/useEasterEggProgress', () => ({
     selector({ markFound: vi.fn(), found: {}, foundEggIds: [] }),
 }));
 
+import { useOnboarding } from '../../features/onboarding/useOnboarding';
+import { useSystemDialogs } from '../../store/useSystemDialogs';
 import { Desktop } from './Desktop';
 
 function renderDesktop() {
@@ -123,6 +125,8 @@ function renderDesktop() {
 describe('Desktop', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useOnboarding.setState({ seen: true });
+    useSystemDialogs.setState({ dialog: null, isShutDown: false });
     hoisted.fsState.activeItemId = null;
     hoisted.fsState.items = {
       root: {
@@ -227,6 +231,17 @@ describe('Desktop', () => {
     expect(hoisted.fsState.setActive).toHaveBeenCalledWith('item2');
 
     spy.mockRestore();
+  });
+
+  test('opens welcome on first visit at root', () => {
+    useOnboarding.setState({ seen: false });
+    renderDesktop();
+    expect(useSystemDialogs.getState().dialog).toBe('welcome');
+  });
+
+  test('does not open welcome after it was seen', () => {
+    renderDesktop();
+    expect(useSystemDialogs.getState().dialog).toBeNull();
   });
 
 });

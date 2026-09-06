@@ -176,7 +176,7 @@ const HelloSketch = () => {
 };
 
 const Loader: React.FC = () => (
-  <div className={s.loaderOverlay}>
+  <div className={s.loaderOverlay} data-boot-loader="">
     <div className={s.loaderContent}>
       <HelloSketch />
     </div>

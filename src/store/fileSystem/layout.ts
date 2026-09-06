@@ -84,9 +84,6 @@ export const ROOT_ALIAS_ITEM_IDS: readonly string[] = [
 
 export const ROOT_FILE_ITEM_IDS: readonly string[] = ["credits"];
 export const ROOT_SYSTEM_ITEM_IDS: readonly string[] = [
-  "outletHd",
-  "grokhotovHd",
-  "apexHd",
   "mediaHd",
 ];
 
@@ -127,7 +124,7 @@ export const getViewportMetrics = () => {
 // ─── ID helpers ───────────────────────────────────────────────────────────────
 
 export const isAutoLayoutRootItemId = (id: string) =>
-  ROOT_LAYOUT_ITEM_IDS.has(id) || id.startsWith("saved-icon-");
+  ROOT_LAYOUT_ITEM_IDS.has(id) || id.startsWith("saved-icon-") || id === "timeMachineHd";
 
 // ─── Desktop grid ─────────────────────────────────────────────────────────────
 
@@ -219,13 +216,19 @@ const getSystemDiskPosition = (index: number) => {
   const iconWidth = scaleUiValue(DESKTOP_TRASH.width);
   const right = scaleUiValue(DESKTOP_TRASH.right);
   const startY = scaleUiValue(DESKTOP_GRID.startY);
+  const stepX = scaleUiValue(DESKTOP_GRID.stepX);
   const stepY = scaleUiValue(DESKTOP_GRID.stepY);
   const trash = getTrashPosition();
   const maxY = Math.max(startY, trash.y - stepY);
 
+  const availableHeight = Math.max(stepY, maxY - startY);
+  const disksPerColumn = Math.max(1, Math.floor(availableHeight / stepY) + 1);
+  const col = Math.floor(index / disksPerColumn);
+  const row = index % disksPerColumn;
+
   return {
-    x: Math.max(0, Math.round(width - right - iconWidth)),
-    y: Math.min(startY + index * stepY, maxY),
+    x: Math.max(0, Math.round(width - right - iconWidth - col * stepX)),
+    y: Math.min(startY + row * stepY, maxY),
   };
 };
 
@@ -257,12 +260,15 @@ export const getCleanRootPosition = (
   const aliasIndex = ROOT_ALIAS_ITEM_IDS.indexOf(item.id);
   if (aliasIndex >= 0) return getAliasPosition(aliasIndex);
 
-  const systemIndex = ROOT_SYSTEM_ITEM_IDS.indexOf(item.id);
-  if (systemIndex >= 0) return getSystemDiskPosition(systemIndex);
+  if (item.type === "system") {
+    const systemSiblings = siblings.filter((s) => s.type === "system");
+    const systemIndex = systemSiblings.findIndex((s) => s.id === item.id);
+    return getSystemDiskPosition(systemIndex >= 0 ? systemIndex : 0);
+  }
 
   // credits, extra items, saved icons, generated media
   const otherSiblings = siblings.filter(
-    (s) => !ROOT_DYNAMIC_LAYOUT_EXCLUDED_IDS.has(s.id),
+    (s) => !ROOT_DYNAMIC_LAYOUT_EXCLUDED_IDS.has(s.id) && s.type !== "system",
   );
   const otherIndex = otherSiblings.findIndex((s) => s.id === item.id);
 

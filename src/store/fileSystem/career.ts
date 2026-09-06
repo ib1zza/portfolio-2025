@@ -10,19 +10,19 @@ export interface WorkDiskSpec {
 export const WORK_DISKS: readonly WorkDiskSpec[] = [
   {
     id: "outletHd",
-    name: "3D Outlet HD",
+    name: "3D Outlet",
     experienceId: "3d-outlet-work",
     projectIds: ["3d-outlet"],
   },
   {
     id: "grokhotovHd",
-    name: "GROKHOTOV HD",
+    name: "GROKHOTOV",
     experienceId: "grokhotov-studio",
     projectIds: ["simplex"],
   },
   {
     id: "apexHd",
-    name: "ApexNovaTech HD",
+    name: "ApexNovaTech",
     experienceId: "apex-nova-tech",
     projectIds: [],
   },
