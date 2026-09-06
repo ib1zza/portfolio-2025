@@ -1,0 +1,48 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10030;
+  display: grid;
+  place-items: center;
+  background: $black;
+  color: $white;
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  gap: ui(14px);
+  max-width: ui(360px);
+  padding: ui(16px);
+  text-align: center;
+}
+
+.happyMac {
+  width: ui(32px);
+  height: ui(32px);
+  image-rendering: pixelated;
+  filter: invert(1);
+}
+
+.safe {
+  @include textTitle(ui(16px), ui(20px));
+  margin: 0;
+}
+
+.role {
+  @include textMain(ui(12px), ui(16px));
+  margin: 0;
+}
+
+.links {
+  display: grid;
+  gap: ui(6px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    color: $white;
+    text-decoration: underline;
+  }
+}

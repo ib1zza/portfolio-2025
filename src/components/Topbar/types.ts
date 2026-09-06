@@ -18,4 +18,5 @@ export interface SubmenuProps {
   items: Array<SubmenuItemData | null>;
   onItemClick: (action: () => void) => void;
   setRef: (el: HTMLDivElement | null) => void;
+  align?: "start" | "end";
 }

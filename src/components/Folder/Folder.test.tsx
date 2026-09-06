@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => {
   const setActive = vi.fn();
   const moveItem = vi.fn();
   const deleteSavedIconItem = vi.fn();
+  const moveToTrash = vi.fn();
+  const restoreFromTrash = vi.fn();
   const getItemById = vi.fn();
   const fileOpen = vi.fn();
   const recordItemOpenRequest = vi.fn();
@@ -20,6 +22,8 @@ const mocks = vi.hoisted(() => {
     setActive,
     moveItem,
     deleteSavedIconItem,
+    moveToTrash,
+    restoreFromTrash,
     getItemById,
     fileOpen,
     recordItemOpenRequest,
@@ -48,16 +52,24 @@ vi.mock('../../store/useWindowManager', () => ({
     }),
 }));
 
-vi.mock('../../store/useFileSystem', () => ({
-  useFileSystem: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      setActive: mocks.setActive,
-      activeItemId: null,
-      moveItem: mocks.moveItem,
-      deleteSavedIconItem: mocks.deleteSavedIconItem,
-      getItemById: mocks.getItemById,
-    }),
-}));
+vi.mock('../../store/useFileSystem', () => {
+  const state = {
+    setActive: mocks.setActive,
+    activeItemId: null,
+    moveItem: mocks.moveItem,
+    deleteSavedIconItem: mocks.deleteSavedIconItem,
+    moveToTrash: mocks.moveToTrash,
+    restoreFromTrash: mocks.restoreFromTrash,
+    getItemById: mocks.getItemById,
+    items: {} as Record<string, unknown>,
+  };
+  const hook = (selector: (s: typeof state) => unknown) => selector(state);
+  return {
+    useFileSystem: Object.assign(hook, { getState: () => state }),
+    canTrashItem: (item?: { type?: string; savedIconId?: string; id?: string }) =>
+      item?.type === 'app' && Boolean(item.savedIconId),
+  };
+});
 
 vi.mock('../../hooks/useHaptics', () => ({
   useHaptics: () => ({ fileOpen: mocks.fileOpen }),
@@ -186,12 +198,19 @@ describe('Folder', () => {
     expect(mocks.fileOpen).not.toHaveBeenCalled();
   });
 
-  test('double-click on trash does not open', () => {
+  test('double-click on trash opens the Trash window', () => {
+    mocks.getItemById.mockReturnValue({
+      id: 'trash',
+      type: 'folder',
+      name: 'Trash',
+      children: [],
+    });
     render(
       <Folder id="trash" name="Trash" icon="trash" position={{ x: 0, y: 0 }} />,
     );
     const item = document.querySelector('[data-finder-item-id="trash"]')!;
     fireEvent.dblClick(item);
-    expect(mocks.fileOpen).not.toHaveBeenCalled();
+    expect(mocks.fileOpen).toHaveBeenCalled();
+    expect(mocks.openWindowAnimated).toHaveBeenCalled();
   });
 });

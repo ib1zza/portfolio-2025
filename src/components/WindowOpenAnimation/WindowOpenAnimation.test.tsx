@@ -1,5 +1,5 @@
 import { render, screen, act } from '@testing-library/react';
-import { expect, test, describe, vi, beforeEach } from 'vitest';
+import { expect, test, describe, vi, beforeEach, afterEach } from 'vitest';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -44,6 +44,8 @@ vi.mock('../../store/useWindowManager', () => ({
 
 vi.mock('../../constants/windowLayout', () => ({
   getDefaultWindowPosition: () => ({ x: 50, y: 50 }),
+  getCascadedWindowPosition: (reference?: { x: number; y: number } | null) =>
+    reference ? { x: reference.x + 20, y: reference.y + 20 } : { x: 50, y: 50 },
   getDefaultWindowSize: () => ({ width: 600, height: 400 }),
   getWindowOpenStartWidth: () => 40,
   getWindowTargetBounds: (pos: { x: number; y: number }, size: { width: number; height: number }) => ({
@@ -209,7 +211,68 @@ describe('WindowOpenAnimationProvider', () => {
       vi.runAllTimers();
     });
 
-    expect(mockOpenWindow).toHaveBeenCalled();
+    expect(mockOpenWindow).toHaveBeenCalledWith(
+      'test-win',
+      'Test',
+      null,
+      { x: 200, y: 300 },
+      { width: 500, height: 400 },
+      undefined,
+      undefined,
+    );
+  });
+
+  test('openWindowAnimated cascades a second window down and right', async () => {
+    storeState.windows = {
+      'folder-a': {
+        id: 'folder-a',
+        title: 'Folder A',
+        position: { x: 50, y: 50 },
+        size: { width: 400, height: 300 },
+        zIndex: 1,
+      },
+    };
+    storeState.windowIds = ['folder-a'];
+
+    function SecondConsumer() {
+      const { openWindowAnimated } = useWindowOpenAnimation();
+      return (
+        <button
+          data-testid="open-second"
+          onClick={() =>
+            openWindowAnimated({
+              id: 'folder-b',
+              title: 'Folder B',
+            })
+          }
+        >
+          Open Second
+        </button>
+      );
+    }
+
+    render(
+      <WindowOpenAnimationProvider>
+        <SecondConsumer />
+      </WindowOpenAnimationProvider>,
+    );
+
+    await act(async () => {
+      screen.getByTestId('open-second').click();
+    });
+    await act(async () => {
+      vi.runAllTimers();
+    });
+
+    expect(mockOpenWindow).toHaveBeenCalledWith(
+      'folder-b',
+      'Folder B',
+      null,
+      { x: 70, y: 70 },
+      { width: 600, height: 400 },
+      undefined,
+      undefined,
+    );
   });
 
   test('openWindowAnimated focuses an already-open window without animating', async () => {

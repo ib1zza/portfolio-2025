@@ -1,17 +1,79 @@
+export type AlertSoundId = "chime" | "click" | "floppy" | "trash";
+
+const LEGACY_ENABLED_KEY = "portfolio-2025-sound-enabled";
+const SETTINGS_KEY = "portfolio-2025-sound";
+
+interface SoundSettings {
+  enabled: boolean;
+  volume: number;
+  alertSound: AlertSoundId;
+}
+
+const DEFAULT_SETTINGS: SoundSettings = {
+  enabled: true,
+  volume: 1,
+  alertSound: "chime",
+};
+
+const ALERT_SOUNDS: AlertSoundId[] = ["chime", "click", "floppy", "trash"];
+
+const clampVolume = (value: number) => Math.min(1, Math.max(0, value));
+
+const readSettings = (): SoundSettings => {
+  if (typeof window === "undefined") return { ...DEFAULT_SETTINGS };
+
+  try {
+    const stored = window.localStorage.getItem(SETTINGS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored) as Partial<SoundSettings> & {
+        data?: Partial<SoundSettings>;
+        version?: number;
+      };
+      const data = parsed.data ?? parsed;
+      return {
+        enabled:
+          typeof data.enabled === "boolean"
+            ? data.enabled
+            : DEFAULT_SETTINGS.enabled,
+        volume:
+          typeof data.volume === "number"
+            ? clampVolume(data.volume)
+            : DEFAULT_SETTINGS.volume,
+        alertSound: ALERT_SOUNDS.includes(data.alertSound as AlertSoundId)
+          ? (data.alertSound as AlertSoundId)
+          : DEFAULT_SETTINGS.alertSound,
+      };
+    }
+  } catch {
+    // fall through to the legacy boolean key
+  }
+
+  const legacy = window.localStorage.getItem(LEGACY_ENABLED_KEY);
+  return {
+    ...DEFAULT_SETTINGS,
+    enabled: legacy === null ? true : legacy === "true",
+  };
+};
+
 export class SoundManager {
   private audioCtx: AudioContext | null = null;
+  private outputGain: GainNode | null = null;
   private soundEnabled = true;
+  private volume = 1;
+  private alertSound: AlertSoundId = "chime";
   private hasInitialized = false;
   private noiseBuffer: AudioBuffer | null = null;
   private lastFloppyPlayTime = 0;
   private lastScrollPlayTime = 0;
+  private listeners = new Set<() => void>();
+  private snapshot: SoundSettings = { ...DEFAULT_SETTINGS };
 
   constructor() {
-    if (typeof window !== "undefined") {
-      const stored = window.localStorage.getItem("portfolio-2025-sound-enabled");
-      // Default to true if not set, otherwise check if it's explicitly "true"
-      this.soundEnabled = stored === null ? true : stored === "true";
-    }
+    const settings = readSettings();
+    this.soundEnabled = settings.enabled;
+    this.volume = settings.volume;
+    this.alertSound = settings.alertSound;
+    this.snapshot = settings;
   }
 
   /**
@@ -97,6 +159,87 @@ export class SoundManager {
         data[i] = Math.random() * 2 - 1;
       }
     }
+
+    if (this.audioCtx && !this.outputGain) {
+      this.outputGain = this.audioCtx.createGain();
+      this.outputGain.gain.value = this.volume;
+      this.outputGain.connect(this.audioCtx.destination);
+    }
+  }
+
+  private getOutput() {
+    this.ensureAudioContext();
+    return this.outputGain ?? this.audioCtx?.destination ?? undefined;
+  }
+
+  private persist() {
+    this.snapshot = {
+      enabled: this.soundEnabled,
+      volume: this.volume,
+      alertSound: this.alertSound,
+    };
+
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(LEGACY_ENABLED_KEY, String(this.soundEnabled));
+      window.localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({ version: 1, data: this.snapshot }),
+      );
+    }
+
+    this.listeners.forEach((listener) => listener());
+  }
+
+  public subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  public getSnapshot(): SoundSettings {
+    return this.snapshot;
+  }
+
+  public getVolume() {
+    return this.volume;
+  }
+
+  public getAlertSound() {
+    return this.alertSound;
+  }
+
+  public setVolume(volume: number) {
+    this.volume = clampVolume(volume);
+    if (this.outputGain) {
+      this.outputGain.gain.value = this.volume;
+    }
+    this.persist();
+  }
+
+  public setAlertSound(alertSound: AlertSoundId) {
+    this.alertSound = alertSound;
+    this.persist();
+  }
+
+  public playAlertSound() {
+    this.ensureAudioContext();
+    if (this.audioCtx?.state === "suspended") {
+      this.audioCtx.resume().catch(() => {});
+    }
+
+    const previous = this.soundEnabled;
+    this.soundEnabled = true;
+    this.lastFloppyPlayTime = 0;
+
+    try {
+      if (this.alertSound === "click") this.playClickSound();
+      else if (this.alertSound === "floppy") this.playFloppyWriteSound();
+      else if (this.alertSound === "trash") this.playTrashEmptySound();
+      else this.playStartupChime();
+    } finally {
+      this.soundEnabled = previous;
+    }
   }
 
   /**
@@ -111,9 +254,7 @@ export class SoundManager {
    */
   public setSoundEnabled(enabled: boolean) {
     this.soundEnabled = enabled;
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("portfolio-2025-sound-enabled", String(enabled));
-    }
+    this.persist();
 
     // Try to initialize/resume context if turning sound on
     if (enabled) {
@@ -159,13 +300,13 @@ export class SoundManager {
 
     // Connections:
     // masterGain -> destination (dry)
-    masterGain.connect(ctx.destination);
+    masterGain.connect(this.getOutput() as AudioNode);
     // masterGain -> delay -> feedback -> delay (feedback loop)
     masterGain.connect(delay);
     delay.connect(feedback);
     feedback.connect(delay);
     // feedback -> destination (wet)
-    feedback.connect(ctx.destination);
+    feedback.connect(this.getOutput() as AudioNode);
 
     // Synthesize notes
     freqs.forEach((freq) => {
@@ -241,7 +382,7 @@ export class SoundManager {
     humGain.gain.linearRampToValueAtTime(0, now + 0.22);
 
     humOsc.connect(humGain);
-    humGain.connect(ctx.destination);
+    humGain.connect(this.getOutput() as AudioNode);
 
     humOsc.start(now);
     humOsc.stop(now + 0.22);
@@ -268,7 +409,7 @@ export class SoundManager {
 
       noiseSource.connect(bandpass);
       bandpass.connect(clickGain);
-      clickGain.connect(ctx.destination);
+      clickGain.connect(this.getOutput() as AudioNode);
 
       noiseSource.start(clickTime);
       noiseSource.stop(clickTime + 0.015);
@@ -302,7 +443,7 @@ export class SoundManager {
 
     osc1.connect(clickGain);
     osc2.connect(clickGain);
-    clickGain.connect(ctx.destination);
+    clickGain.connect(this.getOutput() as AudioNode);
 
     osc1.start(now);
     osc2.start(now);
@@ -346,7 +487,7 @@ export class SoundManager {
 
       noiseSource.connect(bandpass);
       bandpass.connect(burstGain);
-      burstGain.connect(ctx.destination);
+      burstGain.connect(this.getOutput() as AudioNode);
 
       noiseSource.start(burstTime);
       noiseSource.stop(burstTime + burstDuration);
@@ -374,7 +515,7 @@ export class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.012);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getOutput() as AudioNode);
 
     osc.start(now);
     osc.stop(now + 0.012);
@@ -406,7 +547,7 @@ export class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.005);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getOutput() as AudioNode);
 
     osc.start(now);
     osc.stop(now + 0.005);
@@ -433,7 +574,7 @@ export class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getOutput() as AudioNode);
 
     osc.start(now);
     osc.stop(now + 0.015);
@@ -459,7 +600,7 @@ export class SoundManager {
     gain1.gain.linearRampToValueAtTime(0.04, now + 0.002);
     gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
     osc1.connect(gain1);
-    gain1.connect(ctx.destination);
+    gain1.connect(this.getOutput() as AudioNode);
     osc1.start(now);
     osc1.stop(now + 0.06);
 
@@ -472,7 +613,7 @@ export class SoundManager {
     gain2.gain.linearRampToValueAtTime(0.04, now + 0.042);
     gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
     osc2.connect(gain2);
-    gain2.connect(ctx.destination);
+    gain2.connect(this.getOutput() as AudioNode);
     osc2.start(now + 0.04);
     osc2.stop(now + 0.12);
   }
@@ -497,7 +638,7 @@ export class SoundManager {
     gain1.gain.linearRampToValueAtTime(0.04, now + 0.002);
     gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
     osc1.connect(gain1);
-    gain1.connect(ctx.destination);
+    gain1.connect(this.getOutput() as AudioNode);
     osc1.start(now);
     osc1.stop(now + 0.06);
 
@@ -510,7 +651,7 @@ export class SoundManager {
     gain2.gain.linearRampToValueAtTime(0.04, now + 0.042);
     gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
     osc2.connect(gain2);
-    gain2.connect(ctx.destination);
+    gain2.connect(this.getOutput() as AudioNode);
     osc2.start(now + 0.04);
     osc2.stop(now + 0.12);
   }
@@ -536,7 +677,7 @@ export class SoundManager {
     gain.gain.linearRampToValueAtTime(volume, now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getOutput() as AudioNode);
     osc.start(now);
     osc.stop(now + duration);
   }

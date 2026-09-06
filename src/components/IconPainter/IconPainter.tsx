@@ -8,6 +8,7 @@ import { useMenuStore } from "../../store/useMenuStore";
 import { useWindowManager } from "../../store/useWindowManager";
 import { writeVersionedStorage } from "../../utils/storage";
 import { readSavedIcon, saveIconToDesktop } from "./iconPainterDesktop";
+import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
 import s from "./IconPainter.module.scss";
 
 import type { Tool, ExportFormat, SaveMode, PreviewSize, IconPainterProps } from "./types";
@@ -232,6 +233,14 @@ export const IconPainter = memo(function IconPainter({
     link.click();
   }, []);
 
+  const copyPainterToScrapbook = useCallback(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    drawPixels(canvas, pixelsRef.current, 16);
+    void copyToScrapbook(canvas, "icon-painter.png");
+  }, []);
+
   const exportSvg = useCallback(() => {
     const rects = pixelsRef.current
       .map((pixel, index) =>
@@ -367,6 +376,10 @@ export const IconPainter = memo(function IconPainter({
         { title: "Save", action: () => setPendingSaveMode("overwrite") },
         { title: "Save As...", action: () => setPendingSaveMode("copy") },
         { title: "Export...", action: exportCurrent },
+        {
+          title: "Copy to Scrapbook",
+          action: copyPainterToScrapbook,
+        },
         null,
       ],
       [
@@ -386,6 +399,7 @@ export const IconPainter = memo(function IconPainter({
     invertPixels,
     setPendingSaveMode,
     exportCurrent,
+    copyPainterToScrapbook,
     undo,
     redo,
     undoStack.length,

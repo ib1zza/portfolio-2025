@@ -72,6 +72,11 @@ describe('FinderIcon', () => {
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
+  test('renders empty trash icon', () => {
+    const container = renderIcon('trash-empty');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
   test('renders disk icon', () => {
     const container = renderIcon('disk');
     expect(container.querySelector('svg')).toBeInTheDocument();
@@ -114,6 +119,26 @@ describe('FinderIcon', () => {
 
   test('renders github icon', () => {
     const container = renderIcon('github');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  test('renders app-macWeb icon', () => {
+    const container = renderIcon('app-macWeb');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  test('renders app-resEdit icon', () => {
+    const container = renderIcon('app-resEdit');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  test('renders app-puzzle icon', () => {
+    const container = renderIcon('app-puzzle');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  test('renders app-scrapbook icon', () => {
+    const container = renderIcon('app-scrapbook');
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 

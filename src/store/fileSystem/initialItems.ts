@@ -8,12 +8,18 @@ import type { Position } from "./types";
 import {
   ROOT_LAYOUT_ITEM_IDS,
   ROOT_FOLDER_ITEM_IDS,
-  ROOT_APP_ITEM_IDS,
+  APPLICATION_ITEM_IDS,
+  ROOT_ALIAS_ITEM_IDS,
   ROOT_FILE_ITEM_IDS,
   ROOT_SYSTEM_ITEM_IDS,
   getTrashPosition,
   recalculateRootPositions,
 } from "./layout";
+import {
+  isGeneratedMediaItemId,
+  readGeneratedFiles,
+  type GeneratedFileRecord,
+} from "./generatedFiles";
 import {
   aboutContent,
   educationContent,
@@ -23,8 +29,23 @@ import {
   futureProjectsContent,
   readmeFrom2035Content,
   lastDiskContent,
+  formatProject,
+  formatExtension,
+  formatWorkDiskReadme,
+  formatWorkDiskRole,
 } from "./content";
-import { formatProject } from "./content";
+import { cvContent } from "./cvContent";
+import {
+  WORK_DISKS,
+  getExperience,
+  workDiskAliasId,
+  workDiskReadmeId,
+  workDiskRoleId,
+} from "./career";
+import {
+  extensionFileName,
+  extensionItemId,
+} from "./skills";
 
 // ─── ID helpers ───────────────────────────────────────────────────────────────
 
@@ -42,21 +63,35 @@ export const isGeneratedFileItemId = (id: string) =>
 export const getExtraRootItemIds = (children: string[]) =>
   children.filter(
     (childId) =>
-      !ROOT_LAYOUT_ITEM_IDS.has(childId) && !isGeneratedFileItemId(childId),
+      !ROOT_LAYOUT_ITEM_IDS.has(childId) &&
+      !isGeneratedFileItemId(childId) &&
+      !isGeneratedMediaItemId(childId),
   );
 
 export const getRootChildren = (
   generatedFileIds: string[] = [],
   extraItemIds: string[] = [],
+  generatedMediaIds: string[] = [],
 ) => [
   ...ROOT_FOLDER_ITEM_IDS,
-  ...ROOT_APP_ITEM_IDS,
+  ...ROOT_ALIAS_ITEM_IDS,
   ...ROOT_FILE_ITEM_IDS,
   ...ROOT_SYSTEM_ITEM_IDS,
   ...extraItemIds,
   ...generatedFileIds,
+  ...generatedMediaIds,
   "trash",
 ];
+
+const toGeneratedFileItem = (record: GeneratedFileRecord): FileSystemItem => ({
+  id: record.id,
+  name: record.name,
+  type: "file",
+  parentId: record.parentId,
+  content: "",
+  fileUrl: record.fileUrl,
+  openWithApp: record.openWithApp,
+});
 
 // ─── Portfolio-derived items ───────────────────────────────────────────────────
 
@@ -135,6 +170,91 @@ const projectItems = portfolio.projects.reduce<Record<string, FileSystemItem>>(
   {},
 );
 
+const workDiskItems = WORK_DISKS.reduce<Record<string, FileSystemItem>>(
+  (items, disk) => {
+    const experience = getExperience(disk.experienceId);
+    const readmeId = workDiskReadmeId(disk.id);
+    const roleId = workDiskRoleId(disk.id);
+    const aliasIds = disk.projectIds.map((projectId) =>
+      workDiskAliasId(disk.id, projectId),
+    );
+
+    items[disk.id] = {
+      id: disk.id,
+      name: disk.name,
+      type: "system",
+      parentId: "root",
+      position: { x: 0, y: 0 },
+      systemType: "disk",
+      children: [
+        readmeId,
+        ...aliasIds,
+        ...(disk.projectIds.length === 0 ? [roleId] : []),
+      ],
+    };
+
+    items[readmeId] = {
+      id: readmeId,
+      name: "Read Me",
+      type: "file",
+      parentId: disk.id,
+      content: formatWorkDiskReadme(
+        disk.name,
+        experience?.period ?? "",
+        experience?.role ?? "",
+      ),
+    };
+
+    if (disk.projectIds.length === 0 && experience) {
+      items[roleId] = {
+        id: roleId,
+        name: "Role.txt",
+        type: "file",
+        parentId: disk.id,
+        content: formatWorkDiskRole(
+          experience.company,
+          experience.role,
+          experience.period,
+          experience.highlights,
+        ),
+      };
+    }
+
+    for (const projectId of disk.projectIds) {
+      const project = portfolio.projects.find((item) => item.id === projectId);
+      const aliasId = workDiskAliasId(disk.id, projectId);
+
+      items[aliasId] = {
+        id: aliasId,
+        name: project?.title ?? projectId,
+        type: "alias",
+        parentId: disk.id,
+        targetId: `project-${projectId}`,
+      };
+    }
+
+    return items;
+  },
+  {},
+);
+
+const extensionItems = portfolio.skills.reduce<Record<string, FileSystemItem>>(
+  (items, skill) => {
+    const id = extensionItemId(skill);
+
+    items[id] = {
+      id,
+      name: extensionFileName(skill),
+      type: "file",
+      parentId: "extensions",
+      content: formatExtension(skill),
+    };
+
+    return items;
+  },
+  {},
+);
+
 // ─── Saved icon items ─────────────────────────────────────────────────────────
 
 const buildSavedIconItem = (icon: SavedDesktopIcon): FileSystemItem => ({
@@ -149,8 +269,52 @@ const buildSavedIconItem = (icon: SavedDesktopIcon): FileSystemItem => ({
 
 // ─── createInitialItems ───────────────────────────────────────────────────────
 
+export const applyTrashedItemIds = (
+  items: Record<string, FileSystemItem>,
+  trashedItemIds: string[],
+): Record<string, FileSystemItem> => {
+  const trash = items.trash;
+  if (trash?.type !== "folder" || trashedItemIds.length === 0) {
+    return items;
+  }
+
+  const next: Record<string, FileSystemItem> = { ...items };
+  const trashChildren = new Set(trash.children);
+
+  for (const id of trashedItemIds) {
+    const item = next[id];
+    if (!item || item.id === "trash") continue;
+
+    const parent = item.parentId ? next[item.parentId] : undefined;
+    if (
+      parent &&
+      parent.id !== "trash" &&
+      (parent.type === "folder" || parent.type === "system")
+    ) {
+      next[parent.id] = {
+        ...parent,
+        children: parent.children.filter((childId) => childId !== id),
+      };
+    }
+
+    next[id] = { ...item, parentId: "trash" };
+    trashChildren.add(id);
+  }
+
+  const nextTrash = next.trash;
+  if (nextTrash?.type === "folder") {
+    next.trash = {
+      ...nextTrash,
+      children: [...trashChildren],
+    };
+  }
+
+  return next;
+};
+
 export const createInitialItems = (
   itemPositions: Record<string, Position> = {},
+  trashedItemIds: string[] = [],
 ): Record<string, FileSystemItem> => {
   const savedIcons = readSavedIcons();
   const savedIconIds = savedIcons.map((icon) => savedIconItemId(icon.id));
@@ -158,13 +322,21 @@ export const createInitialItems = (
     savedIcons.map((icon) => [savedIconItemId(icon.id), buildSavedIconItem(icon)]),
   );
 
+  const generatedMedia = readGeneratedFiles();
+  const generatedMediaItems = Object.fromEntries(
+    generatedMedia.map((record) => [record.id, toGeneratedFileItem(record)]),
+  );
+  const rootGeneratedMediaIds = generatedMedia
+    .filter((record) => record.parentId === "root")
+    .map((record) => record.id);
+
   const items: Record<string, FileSystemItem> = {
     root: {
       id: "root",
       name: "Desktop",
       type: "folder",
       parentId: null,
-      children: getRootChildren(savedIconIds),
+      children: getRootChildren(savedIconIds, [], rootGeneratedMediaIds),
     },
     projects: {
       id: "projects",
@@ -182,7 +354,7 @@ export const createInitialItems = (
       type: "folder",
       parentId: "root",
       position: { x: 0, y: 0 },
-      children: ["aboutReadme"],
+      children: ["aboutReadme", "mikhailCv"],
     },
     aboutReadme: {
       id: "aboutReadme",
@@ -190,6 +362,13 @@ export const createInitialItems = (
       type: "file",
       parentId: "about",
       content: aboutContent,
+    },
+    mikhailCv: {
+      id: "mikhailCv",
+      name: "Mikhail.cv",
+      type: "file",
+      parentId: "about",
+      content: cvContent,
     },
     education: {
       id: "education",
@@ -227,85 +406,136 @@ export const createInitialItems = (
       parentId: "contact",
       content: contactsContent,
     },
+    applications: {
+      id: "applications",
+      name: "Applications",
+      type: "folder",
+      parentId: "root",
+      position: { x: 0, y: 0 },
+      children: [...APPLICATION_ITEM_IDS],
+    },
+    systemFolder: {
+      id: "systemFolder",
+      name: "System Folder",
+      type: "folder",
+      parentId: "root",
+      position: { x: 0, y: 0 },
+      children: ["extensions"],
+    },
+    extensions: {
+      id: "extensions",
+      name: "Extensions",
+      type: "folder",
+      parentId: "systemFolder",
+      children: portfolio.skills.map((skill) => extensionItemId(skill)),
+    },
     iconPainter: {
       id: "iconPainter",
       name: "Icon Painter",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "icon-painter",
     },
     ditherStudio: {
       id: "ditherStudio",
       name: "Dither Studio",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "dither-studio",
     },
     modelViewer: {
       id: "modelViewer",
       name: "Model Viewer",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "model-viewer",
     },
     badgeGenerator: {
       id: "badgeGenerator",
       name: "Badge Generator",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "badge-generator",
     },
     audioPlayer: {
       id: "audioPlayer",
       name: "Audio Player",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "audio-player",
     },
     videoPlayer: {
       id: "videoPlayer",
       name: "Video Player",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "video-player",
     },
     spaceInvaders: {
       id: "spaceInvaders",
       name: "Space Invaders",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "space-invaders",
     },
     portfolioAssistant: {
       id: "portfolioAssistant",
       name: "Assistant",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "portfolio-assistant",
     },
     terminal: {
       id: "terminal",
       name: "Terminal",
       type: "app",
-      parentId: "root",
-      position: { x: 0, y: 0 },
+      parentId: "applications",
       app: "terminal",
     },
     ditherCamera: {
       id: "ditherCamera",
       name: "Dither Camera",
       type: "app",
+      parentId: "applications",
+      app: "dither-camera",
+    },
+    macWeb: {
+      id: "macWeb",
+      name: "MacWeb",
+      type: "app",
+      parentId: "applications",
+      app: "macweb",
+    },
+    resEdit: {
+      id: "resEdit",
+      name: "ResEdit",
+      type: "app",
+      parentId: "applications",
+      app: "resedit",
+    },
+    "alias-ditherStudio": {
+      id: "alias-ditherStudio",
+      name: "Dither Studio",
+      type: "alias",
       parentId: "root",
       position: { x: 0, y: 0 },
-      app: "dither-camera",
+      targetId: "ditherStudio",
+    },
+    "alias-assistant": {
+      id: "alias-assistant",
+      name: "Assistant",
+      type: "alias",
+      parentId: "root",
+      position: { x: 0, y: 0 },
+      targetId: "portfolioAssistant",
+    },
+    "alias-cv": {
+      id: "alias-cv",
+      name: "Mikhail.cv",
+      type: "alias",
+      parentId: "root",
+      position: { x: 0, y: 0 },
+      targetId: "mikhailCv",
     },
     credits: {
       id: "credits",
@@ -364,7 +594,7 @@ export const createInitialItems = (
     },
     mediaHd: {
       id: "mediaHd",
-      name: "Media",
+      name: "Media HD",
       type: "system",
       parentId: "root",
       position: { x: 0, y: 0 },
@@ -445,6 +675,34 @@ export const createInitialItems = (
       position: { x: 0, y: 0 },
       app: "hypercard-stack",
     },
+    chooser: {
+      id: "chooser",
+      name: "Chooser",
+      type: "app",
+      parentId: "applications",
+      app: "chooser",
+    },
+    puzzle: {
+      id: "puzzle",
+      name: "Puzzle",
+      type: "app",
+      parentId: "applications",
+      app: "puzzle",
+    },
+    scrapbook: {
+      id: "scrapbook",
+      name: "Scrapbook",
+      type: "app",
+      parentId: "applications",
+      app: "scrapbook",
+    },
+    sound: {
+      id: "sound",
+      name: "Sound",
+      type: "app",
+      parentId: "applications",
+      app: "sound",
+    },
     trash: {
       id: "trash",
       name: "Trash",
@@ -454,10 +712,29 @@ export const createInitialItems = (
       children: [],
     },
     ...savedIconItems,
+    ...generatedMediaItems,
     ...contactShortcutItems,
     ...sectionItems,
     ...projectItems,
+    ...workDiskItems,
+    ...extensionItems,
   };
 
-  return recalculateRootPositions(items, itemPositions);
+  for (const record of generatedMedia) {
+    if (record.parentId === "root") continue;
+
+    const parent = items[record.parentId];
+    if (parent?.type !== "folder" && parent?.type !== "system") continue;
+    if (parent.children.includes(record.id)) continue;
+
+    items[record.parentId] = {
+      ...parent,
+      children: [...parent.children, record.id],
+    };
+  }
+
+  return recalculateRootPositions(
+    applyTrashedItemIds(items, trashedItemIds),
+    itemPositions,
+  );
 };

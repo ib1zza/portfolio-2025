@@ -3,7 +3,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createThrottledLocalStorage } from "../utils/storage";
 import {
-  getDefaultWindowPosition,
+  fitWindowToViewport,
+  getCascadedWindowPosition,
   getDefaultWindowSize,
 } from "../constants/windowLayout";
 import type { Position } from "./useFileSystem";
@@ -26,7 +27,10 @@ interface WindowManagerStore {
   windows: Record<string, WindowInstance>;
   windowIds: string[];
   openFileIds: Record<string, true>;
-  windowHistory: Record<string, Pick<WindowInstance, "position" | "size">>;
+  windowHistory: Record<
+    string,
+    Partial<Pick<WindowInstance, "position" | "size">>
+  >;
   focusedWindowId?: string;
   openWindow: (
     id: string,
@@ -67,41 +71,64 @@ export const useWindowManager = create<WindowManagerStore>()(
         id,
         title,
         parentId = null,
-        position = getDefaultWindowPosition(),
+        position,
         preferredSize,
         openerWindowId,
         windowOptions,
       ) => {
-        const zIndex = get().windowIds.length + 1;
-        const savedBounds = get().windowHistory[id];
+        const state = get();
+        const existingWindow = state.windows[id];
+        const zIndex = state.windowIds.length + 1;
+        const savedBounds = state.windowHistory[id];
+        const lastOpenId = state.windowIds[state.windowIds.length - 1];
+        const requestedPosition =
+          existingWindow?.position ??
+          savedBounds?.position ??
+          position ??
+          getCascadedWindowPosition(
+            lastOpenId ? state.windows[lastOpenId]?.position : undefined,
+          );
+        const requestedSize =
+          existingWindow?.size ??
+          savedBounds?.size ??
+          preferredSize ??
+          getDefaultWindowSize();
+        const fittedBounds = existingWindow
+          ? { ...requestedPosition, ...requestedSize }
+          : fitWindowToViewport(requestedPosition, requestedSize);
 
         // Play open sound if the window was not already open
-        const wasOpen = get().windowIds.includes(id);
+        const wasOpen = state.windowIds.includes(id);
         if (!wasOpen) {
           soundManager.playOpenSound();
         }
-        set((state) => ({
+        set((current) => ({
           windows: {
-            ...state.windows,
+            ...current.windows,
             [id]: {
               id,
               title,
               parentId,
               openerWindowId,
               fileId: id,
-              resizable: windowOptions?.resizable ?? true,
-              windowVariant: windowOptions?.windowVariant ?? "default",
-              position: savedBounds?.position ?? position,
-              size:
-                savedBounds?.size ?? preferredSize ?? getDefaultWindowSize(),
+              resizable: windowOptions?.resizable ?? existingWindow?.resizable ?? true,
+              windowVariant:
+                windowOptions?.windowVariant ??
+                existingWindow?.windowVariant ??
+                "default",
+              position: { x: fittedBounds.x, y: fittedBounds.y },
+              size: {
+                width: fittedBounds.width,
+                height: fittedBounds.height,
+              },
               zIndex,
             },
           },
-          windowIds: state.windowIds.includes(id)
-            ? state.windowIds
-            : [...state.windowIds, id],
+          windowIds: current.windowIds.includes(id)
+            ? current.windowIds
+            : [...current.windowIds, id],
           openFileIds: {
-            ...state.openFileIds,
+            ...current.openFileIds,
             [id]: true,
           },
           focusedWindowId: id,
@@ -161,7 +188,7 @@ export const useWindowManager = create<WindowManagerStore>()(
             windowHistory: {
               ...state.windowHistory,
               [id]: {
-                position: nextWindow.position,
+                position: state.windowHistory[id]?.position,
                 size: nextWindow.size,
               },
             },
@@ -262,7 +289,7 @@ export const useWindowManager = create<WindowManagerStore>()(
     }),
     {
       name: "portfolio-2025-window-manager",
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => createThrottledLocalStorage()),
       migrate: (persistedState, version) => {
         const state = persistedState as Partial<WindowManagerStore> | undefined;
@@ -271,8 +298,20 @@ export const useWindowManager = create<WindowManagerStore>()(
           return { windowHistory: {} } as Partial<WindowManagerStore>;
         }
 
+        const history = state?.windowHistory ?? {};
+        if (version < 3) {
+          return {
+            windowHistory: Object.fromEntries(
+              Object.entries(history).map(([id, bounds]) => [
+                id,
+                bounds?.size ? { size: bounds.size } : {},
+              ]),
+            ),
+          } as Partial<WindowManagerStore>;
+        }
+
         return {
-          windowHistory: state?.windowHistory ?? {},
+          windowHistory: history,
         } as Partial<WindowManagerStore>;
       },
       partialize: (state) => ({ windowHistory: state.windowHistory }),

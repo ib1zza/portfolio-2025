@@ -172,3 +172,14 @@
 .hidden {
   display: none !important;
 }
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: $white;
+  pointer-events: none;
+  @include textTitle(ui(64px), ui(64px));
+}

@@ -6,18 +6,33 @@ Object.defineProperty(window, 'matchMedia', {
   value: vi.fn().mockReturnValue({ matches: false }),
 });
 
-const mockOpenWindow = vi.fn();
-const mockCloseAllWindows = vi.fn();
-const mockResetWindows = vi.fn();
-const mockFocusWindow = vi.fn();
-const mockCloseWindow = vi.fn();
-const mockSetActive = vi.fn();
-const mockCleanUpChildren = vi.fn();
-const mockResetLayout = vi.fn();
-const mockRemoveActive = vi.fn();
-const mockCloseWindowAnimated = vi.fn();
-const mockMarkFound = vi.fn();
-const mockRunSpecialAction = vi.fn();
+const {
+  mockOpenWindow,
+  mockCloseAllWindows,
+  mockResetWindows,
+  mockFocusWindow,
+  mockCloseWindow,
+  mockSetActive,
+  mockCleanUpChildren,
+  mockResetLayout,
+  mockRemoveActive,
+  mockCloseWindowAnimated,
+  mockMarkFound,
+  mockRunSpecialAction,
+} = vi.hoisted(() => ({
+  mockOpenWindow: vi.fn(),
+  mockCloseAllWindows: vi.fn(),
+  mockResetWindows: vi.fn(),
+  mockFocusWindow: vi.fn(),
+  mockCloseWindow: vi.fn(),
+  mockSetActive: vi.fn(),
+  mockCleanUpChildren: vi.fn(),
+  mockResetLayout: vi.fn(),
+  mockRemoveActive: vi.fn(),
+  mockCloseWindowAnimated: vi.fn(),
+  mockMarkFound: vi.fn(),
+  mockRunSpecialAction: vi.fn(),
+}));
 
 vi.mock('../../store/useWindowManager', () => ({
   useWindowManager: (selector: (state: Record<string, unknown>) => unknown) =>
@@ -39,17 +54,20 @@ vi.mock('../../store/useWindowManager', () => ({
     }),
 }));
 
-vi.mock('../../store/useFileSystem', () => ({
-  useFileSystem: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({
-      items: {},
-      setActive: mockSetActive,
-      cleanUpChildren: mockCleanUpChildren,
-      resetLayout: mockResetLayout,
-      removeActive: mockRemoveActive,
-      upsertSavedIconItem: vi.fn(),
-    }),
-}));
+vi.mock('../../store/useFileSystem', () => {
+  const state = {
+    items: {},
+    setActive: mockSetActive,
+    cleanUpChildren: mockCleanUpChildren,
+    resetLayout: mockResetLayout,
+    removeActive: mockRemoveActive,
+    upsertSavedIconItem: vi.fn(),
+  };
+  const hook = (selector: (s: typeof state) => unknown) => selector(state);
+  return {
+    useFileSystem: Object.assign(hook, { getState: () => state }),
+  };
+});
 
 vi.mock('../WindowOpenAnimation', () => ({
   useWindowOpenAnimation: () => ({
@@ -102,10 +120,59 @@ describe('Topbar', () => {
     expect(screen.getByText('Special')).toBeInTheDocument();
   });
 
-  test('lists Terminal in the Apple menu', () => {
+  test('lists Terminal, Chooser, Puzzle and Shut Down in the Apple menu', () => {
     render(<Topbar />);
     fireEvent.pointerDown(screen.getByText('¤'));
     expect(screen.getByText('Terminal')).toBeInTheDocument();
+    expect(screen.getByText('MacWeb')).toBeInTheDocument();
+    expect(screen.getByText('ResEdit')).toBeInTheDocument();
+    expect(screen.getByText('Chooser')).toBeInTheDocument();
+    expect(screen.getByText('Puzzle')).toBeInTheDocument();
+    expect(screen.getByText('Scrapbook')).toBeInTheDocument();
+    expect(screen.getByText('Sound')).toBeInTheDocument();
+    expect(screen.getByText('About This Macintosh...')).toBeInTheDocument();
+    expect(screen.getByText('Shut Down...')).toBeInTheDocument();
+    expect(screen.queryByText('Show Balloons')).not.toBeInTheDocument();
+  });
+
+  test('opens Show Balloons from the help button', () => {
+    render(<Topbar />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.getByText('Show Balloons')).toBeInTheDocument();
+  });
+
+  test('marks the balloons help control as mobile-hidden', () => {
+    render(<Topbar />);
+    const help = screen.getByRole('button', { name: 'Help' });
+    expect(help.parentElement?.className).toMatch(/mobileHidden/);
+  });
+
+  test('hides the sound toggle on mobile and keeps Sound in the Apple menu', () => {
+    render(<Topbar />);
+    expect(
+      screen.getByRole('button', { name: /Mute Sound|Unmute Sound/ }).parentElement
+        ?.className,
+    ).toMatch(/mobileHidden/);
+
+    fireEvent.pointerDown(screen.getByText('¤'));
+    expect(screen.getByText('Sound')).toBeInTheDocument();
+  });
+
+  test('shows only the first custom menu tab on mobile', () => {
+    useMenuStore.setState({
+      customTabs: [
+        { title: 'Tools', submenu: [{ title: 'Pencil', action: vi.fn() }] },
+        { title: 'Image', submenu: [{ title: 'Clear Canvas', action: vi.fn() }] },
+      ],
+    });
+
+    render(<Topbar />);
+    expect(screen.getByText('Tools').parentElement?.className).not.toMatch(
+      /mobileHidden/,
+    );
+    expect(screen.getByText('Image').parentElement?.className).toMatch(
+      /mobileHidden/,
+    );
   });
 
   test('renders clock', () => {

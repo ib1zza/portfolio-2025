@@ -1,5 +1,11 @@
 import { expect, test, describe, vi, beforeEach, afterEach } from 'vitest';
-import { STORAGE_KEY, STORAGE_VERSION, sanitizeStoredPositions, readStoredPositions } from './storage';
+import {
+  STORAGE_VERSION,
+  sanitizeStoredPositions,
+  sanitizeStoredTrashedItemIds,
+  readStoredPositions,
+  readStoredTrashedItemIds,
+} from './storage';
 
 describe('fileSystem/storage', () => {
   beforeEach(() => {
@@ -56,6 +62,26 @@ describe('fileSystem/storage', () => {
     test('returns empty object on JSON parse error', () => {
       vi.mocked(window.localStorage.getItem).mockReturnValue('invalid-json');
       expect(readStoredPositions()).toEqual({});
+    });
+  });
+
+  describe('trashed item ids', () => {
+    test('drops ids stored before version 5', () => {
+      expect(sanitizeStoredTrashedItemIds(['saved-icon-1'], 4)).toEqual([]);
+    });
+
+    test('reads persisted trash ids', () => {
+      vi.mocked(window.localStorage.getItem).mockReturnValue(
+        JSON.stringify({
+          version: STORAGE_VERSION,
+          state: { trashedItemIds: ['saved-icon-1', 2, 'generated-file-1'] },
+        }),
+      );
+
+      expect(readStoredTrashedItemIds()).toEqual([
+        'saved-icon-1',
+        'generated-file-1',
+      ]);
     });
   });
 });

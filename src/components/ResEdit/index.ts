@@ -1,0 +1,1 @@
+export { ResEdit } from "./ResEdit";

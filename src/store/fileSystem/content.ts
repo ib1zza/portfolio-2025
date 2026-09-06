@@ -3,6 +3,7 @@ import {
   type PortfolioProject,
 } from "../../data/portfolio";
 import type { DocumentBlock } from "./types";
+import { projectsUsingSkill } from "./skills";
 
 export const formatProject = (project: PortfolioProject) =>
   [
@@ -32,24 +33,14 @@ export const formatProject = (project: PortfolioProject) =>
     { type: "paragraph", text: project.summary },
     ...(project.caseStudy
       ? [
-          { type: "heading" as const, text: "Case Study" },
-          {
-            type: "meta" as const,
-            label: "Problem",
-            value: project.caseStudy.problem,
-          },
-          {
-            type: "meta" as const,
-            label: "Solution",
-            value: project.caseStudy.solution,
-          },
+          { type: "heading" as const, text: "Problem" },
+          { type: "paragraph" as const, text: project.caseStudy.problem },
+          { type: "heading" as const, text: "Solution" },
+          { type: "paragraph" as const, text: project.caseStudy.solution },
           ...(project.caseStudy.result
             ? [
-                {
-                  type: "meta" as const,
-                  label: "Result",
-                  value: project.caseStudy.result,
-                },
+                { type: "heading" as const, text: "Result" },
+                { type: "paragraph" as const, text: project.caseStudy.result },
               ]
             : []),
         ]
@@ -92,10 +83,15 @@ export const formatProject = (project: PortfolioProject) =>
     ...(project.accessNote
       ? [{ type: "paragraph" as const, text: project.accessNote }]
       : []),
-    ...(project.images ?? []).map((image) => ({
-      type: "image" as const,
-      ...image,
-    })),
+    ...(project.images?.length
+      ? [
+          { type: "heading" as const, text: "Screens" },
+          ...project.images.map((image) => ({
+            type: "image" as const,
+            ...image,
+          })),
+        ]
+      : []),
     ...(project.links.length
       ? [
           { type: "heading" as const, text: "Links" },
@@ -115,7 +111,10 @@ export const aboutContent = [
   { type: "heading", text: "Achievements" },
   { type: "list", items: portfolio.achievements },
   { type: "heading", text: "Skills" },
-  { type: "paragraph", text: portfolio.skills.join(", ") },
+  {
+    type: "paragraph",
+    text: "Installed in System Folder -> Extensions. Open Nuxt.ext to see the projects that ship it.",
+  },
   { type: "heading", text: "Experience" },
   ...portfolio.experience.flatMap<DocumentBlock>((item) => [
     {
@@ -126,6 +125,65 @@ export const aboutContent = [
     { type: "list", items: item.highlights },
   ]),
 ] satisfies DocumentBlock[];
+
+export const formatExtension = (skill: string): DocumentBlock[] => {
+  const projects = projectsUsingSkill(skill);
+
+  return [
+    { type: "title", text: `${skill}.ext` },
+    { type: "meta", label: "Kind", value: "INIT / Extension" },
+    {
+      type: "meta",
+      label: "Status",
+      value: projects.length > 0 ? "Installed" : "Installed — unused in cases",
+    },
+    { type: "paragraph", text: `${skill} is installed on this Macintosh.` },
+    ...(projects.length > 0
+      ? [
+          { type: "heading" as const, text: "Used in" },
+          {
+            type: "list" as const,
+            items: projects.map(
+              (project) => `${project.title} (${project.year}) — ${project.role}`,
+            ),
+          },
+        ]
+      : [
+          {
+            type: "paragraph" as const,
+            text: "No case study on this disk lists this extension in its stack yet.",
+          },
+        ]),
+  ];
+};
+
+export const formatWorkDiskReadme = (
+  diskName: string,
+  period: string,
+  role: string,
+): DocumentBlock[] => [
+  { type: "title", text: diskName },
+  { type: "meta", label: "Period", value: period },
+  { type: "meta", label: "Role", value: role },
+  {
+    type: "paragraph",
+    text: "This volume stays mounted. Aliases open the same case study as Projects — nothing is copied.",
+  },
+];
+
+export const formatWorkDiskRole = (
+  company: string,
+  role: string,
+  period: string,
+  highlights: string[],
+): DocumentBlock[] => [
+  { type: "title", text: "Role.txt" },
+  { type: "meta", label: "Company", value: company },
+  { type: "meta", label: "Role", value: role },
+  { type: "meta", label: "Period", value: period },
+  { type: "heading", text: "Highlights" },
+  { type: "list", items: highlights },
+];
 
 export const educationContent = [
   { type: "title", text: "Education" },

@@ -22,6 +22,7 @@ import {
 } from "./badgeCard";
 import s from "./BadgeGenerator.module.scss";
 import { ShareDialog } from "./ShareDialog";
+import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
 import { getAppWindowSize } from "../../constants/windowLayout";
 import { isMobilePointerMode } from "../../constants/responsive";
 import TrashSmallSvg from "../../assets/icons/trash-small.svg?react";
@@ -197,6 +198,11 @@ export const BadgeGenerator = memo(function BadgeGenerator({
     link.click();
   }, [badgeInput]);
 
+  const copyBadgeToScrapbook = useCallback(async () => {
+    const canvas = await renderBadgeCanvas(badgeInput);
+    await copyToScrapbook(canvas, "portfolio-badge.png");
+  }, [badgeInput]);
+
   const openBadgeUrl = useCallback(() => {
     window.open(badgeUrl, "_blank", "noopener,noreferrer");
   }, [badgeUrl]);
@@ -208,11 +214,12 @@ export const BadgeGenerator = memo(function BadgeGenerator({
   const fileMenu = useMemo(
     () => [
       { title: "Export PNG", action: () => void exportPng() },
+      { title: "Copy to Scrapbook", action: () => void copyBadgeToScrapbook() },
       { title: "Share...", action: () => setIsShareOpen(true) },
       { title: "Copy Link", action: () => void copyBadgeUrl() },
       null,
     ],
-    [copyBadgeUrl, exportPng],
+    [copyBadgeToScrapbook, copyBadgeUrl, exportPng],
   );
 
   useFocusedAppMenu(windowId, [], fileMenu);

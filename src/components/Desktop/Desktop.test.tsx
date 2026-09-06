@@ -175,7 +175,7 @@ describe('Desktop', () => {
     expect(hoisted.recOpen).toHaveBeenCalledWith('folder1');
   });
 
-  test('Enter key with trash item sets active', () => {
+  test('Enter key opens the Trash window', () => {
     hoisted.fsState.activeItemId = 'trash';
     hoisted.fsState.items = {
       root: hoisted.fsState.items.root,
@@ -183,7 +183,8 @@ describe('Desktop', () => {
     };
     renderDesktop();
     fireEvent.keyDown(document, { key: 'Enter' });
-    expect(hoisted.fsState.setActive).toHaveBeenCalledWith('trash');
+    expect(hoisted.recOpen).toHaveBeenCalledWith('trash');
+    expect(hoisted.openWinAnimated).toHaveBeenCalled();
   });
 
   test('Enter key without active item does nothing', () => {

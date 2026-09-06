@@ -15,7 +15,13 @@ export type WindowAppId =
   | "image-viewer"
   | "video-viewer"
   | "terminal"
-  | "dither-camera";
+  | "dither-camera"
+  | "chooser"
+  | "puzzle"
+  | "scrapbook"
+  | "sound"
+  | "macweb"
+  | "resedit";
 
 // ─── Base sizes (plain numbers, unscaled) ────────────────────────────────
 
@@ -27,6 +33,8 @@ const SIZE = {
   openStartWidth: 28,
 
   defaultPosition: { x: 200, y: 100 },
+  cascadeOffset: 22,
+  cascadeMinVisible: 80,
   defaultSize: { width: 400, height: 300 },
   minSize: { width: 300, height: 132 },
 
@@ -37,6 +45,7 @@ const SIZE = {
   audioPlayerSize: { width: 600, height: 450 },
   badgeGeneratorSize: { width: 710, height: 390 },
   largeAppSize: { width: 580, height: 420 },
+  imageViewerSize: { width: 680, height: 420 },
   videoPlayerSize: { width: 600, height: 450 },
   portfolioAssistantSize: { width: 580, height: 440 },
   hyperCardSize: { width: 360, height: 270 },
@@ -44,6 +53,12 @@ const SIZE = {
   projectModelSize: { width: 900, height: 440 },
   documentNoteSize: { width: 360, height: 260 },
   terminalSize: { width: 560, height: 360 },
+  chooserSize: { width: 360, height: 270 },
+  puzzleSize: { width: 360, height: 400 },
+  scrapbookSize: { width: 380, height: 320 },
+  soundSize: { width: 320, height: 240 },
+  macwebSize: { width: 640, height: 420 },
+  reseditSize: { width: 580, height: 380 },
 } as const;
 
 // ─── App → window size map ──────────────────────────────────────────────
@@ -59,10 +74,16 @@ const APP_WINDOW_SIZES: Record<WindowAppId, { width: number; height: number }> =
     "space-invaders": SIZE.gameSize,
     "portfolio-assistant": SIZE.portfolioAssistantSize,
     "hypercard-stack": SIZE.hyperCardSize,
-    "image-viewer": SIZE.largeAppSize,
+    "image-viewer": SIZE.imageViewerSize,
     "video-viewer": SIZE.videoPlayerSize,
     "terminal": SIZE.terminalSize,
     "dither-camera": SIZE.videoPlayerSize,
+    chooser: SIZE.chooserSize,
+    puzzle: SIZE.puzzleSize,
+    scrapbook: SIZE.scrapbookSize,
+    sound: SIZE.soundSize,
+    macweb: SIZE.macwebSize,
+    resedit: SIZE.reseditSize,
   };
 
 // ─── Mobile ──────────────────────────────────────────────────────────────
@@ -104,6 +125,33 @@ export const getDefaultWindowPosition = () => ({
   y: scaleUiValue(SIZE.defaultPosition.y),
 });
 
+export const getWindowCascadeOffset = () => scaleUiValue(SIZE.cascadeOffset);
+
+export const getCascadedWindowPosition = (
+  referencePosition?: { x: number; y: number } | null,
+) => {
+  const origin = getDefaultWindowPosition();
+  if (!referencePosition) return origin;
+
+  const offset = getWindowCascadeOffset();
+  const next = {
+    x: referencePosition.x + offset,
+    y: referencePosition.y + offset,
+  };
+
+  if (typeof window === "undefined") return next;
+
+  const minVisible = scaleUiValue(SIZE.cascadeMinVisible);
+  if (
+    next.x > window.innerWidth - minVisible ||
+    next.y > window.innerHeight - minVisible
+  ) {
+    return origin;
+  }
+
+  return next;
+};
+
 export const getDefaultWindowSize = () => scaleUiSize(SIZE.defaultSize);
 
 export const getWindowMinSize = () => scaleUiSize(SIZE.minSize);
@@ -131,8 +179,37 @@ export const getProjectModelWindowSize = () => ({
 
 export const getMobileWindowBounds = () => readMobileWindowBoundsFromCss();
 
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
+export const fitWindowToViewport = (
+  position: WindowInstance["position"],
+  size: WindowInstance["size"],
+) => {
+  if (typeof window === "undefined") {
+    return { ...position, ...size };
+  }
+
+  const topbarHeight = getTopbarHeight();
+  const maxWidth = Math.max(0, window.innerWidth);
+  const maxHeight = Math.max(0, window.innerHeight - topbarHeight);
+  const width = Math.min(size.width, maxWidth);
+  const height = Math.min(size.height, maxHeight);
+
+  return {
+    x: clamp(position.x, 0, Math.max(0, window.innerWidth - width)),
+    y: clamp(
+      position.y,
+      topbarHeight,
+      Math.max(topbarHeight, window.innerHeight - height),
+    ),
+    width,
+    height,
+  };
+};
+
 export const getWindowTargetBounds = (
   position: WindowInstance["position"],
   size: WindowInstance["size"],
 ) =>
-  isMobileWindowMode() ? getMobileWindowBounds() : { ...position, ...size };
+  isMobileWindowMode() ? getMobileWindowBounds() : fitWindowToViewport(position, size);

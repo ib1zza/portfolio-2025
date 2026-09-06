@@ -116,7 +116,15 @@
   height: var(--line-size);
 }
 
-.soundToggle {
+.status {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  margin-left: auto;
+}
+
+.soundToggle,
+.helpToggle {
   background: transparent;
   border: none;
   color: $black;
@@ -126,22 +134,48 @@
   justify-content: center;
   padding-inline: ui(10px);
   height: 100%;
-  margin-left: auto;
   outline: none;
   touch-action: manipulation;
 
-  &:active {
+  &:active,
+  &.active {
     background: $black;
     color: $white;
   }
 
   svg {
     display: block;
-    width: ui(9px);
-    height: ui(9px);
     image-rendering: pixelated;
     shape-rendering: crispEdges;
   }
+}
+
+.soundToggle svg {
+  width: ui(16px);
+  height: ui(16px);
+}
+
+.helpToggle {
+  svg {
+    width: ui(16px);
+    height: ui(16px);
+  }
+
+  &.active,
+  &:active {
+    path[fill="white"] {
+      fill: $black;
+    }
+
+    path[fill="black"] {
+      fill: $white;
+    }
+  }
+}
+
+.submenuEnd {
+  left: auto;
+  right: 0;
 }
 
 .clock {

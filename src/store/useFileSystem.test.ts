@@ -31,6 +31,60 @@ describe('useFileSystem', () => {
     vi.clearAllMocks();
   });
 
+  it('initializes with Applications folder and desktop aliases', () => {
+    const state = useFileSystem.getState();
+    expect(state.items.applications?.type).toBe('folder');
+    expect(state.items.iconPainter?.parentId).toBe('applications');
+    expect(state.items['alias-ditherStudio']?.type).toBe('alias');
+    expect(state.items['alias-assistant']?.type).toBe('alias');
+    expect(state.items['alias-cv']?.type).toBe('alias');
+    expect(state.items.mikhailCv?.parentId).toBe('about');
+    expect(state.items.chooser?.type).toBe('app');
+    expect(state.items.puzzle?.type).toBe('app');
+    expect(state.items.puzzle?.parentId).toBe('applications');
+    expect(
+      state.items.applications?.type === 'folder' &&
+        state.items.applications.children.includes('puzzle'),
+    ).toBe(true);
+    expect(state.items.scrapbook?.type).toBe('app');
+    expect(state.items.scrapbook?.parentId).toBe('applications');
+    expect(
+      state.items.applications?.type === 'folder' &&
+        state.items.applications.children.includes('scrapbook'),
+    ).toBe(true);
+    expect(state.items.sound?.type).toBe('app');
+    expect(state.items.macWeb?.parentId).toBe('applications');
+    expect(state.items.resEdit?.parentId).toBe('applications');
+    expect(state.items.root.type === 'folder' && state.items.root.children.includes('iconPainter')).toBe(false);
+    expect(state.items.root.type === 'folder' && state.items.root.children.includes('applications')).toBe(true);
+  });
+
+  it('mounts work disks and System Folder extensions', () => {
+    const state = useFileSystem.getState();
+    expect(state.items.outletHd?.type).toBe('system');
+    expect(state.items.grokhotovHd?.type).toBe('system');
+    expect(state.items.apexHd?.type).toBe('system');
+    expect(state.items.systemFolder?.type).toBe('folder');
+    expect(state.items.extensions?.type).toBe('folder');
+
+    const simplexAlias = state.items['alias-grokhotovHd-simplex'];
+    expect(simplexAlias?.type).toBe('alias');
+    if (simplexAlias?.type === 'alias') {
+      expect(simplexAlias.targetId).toBe('project-simplex');
+    }
+
+    const outletAlias = state.items['alias-outletHd-3d-outlet'];
+    expect(outletAlias?.type).toBe('alias');
+    if (outletAlias?.type === 'alias') {
+      expect(outletAlias.targetId).toBe('project-3d-outlet');
+    }
+    expect(state.items['alias-grokhotovHd-3d-outlet']).toBeUndefined();
+
+    expect(state.items.apexHdRole?.type).toBe('file');
+    expect(state.items['ext-nuxt']?.name).toBe('Nuxt.ext');
+    expect(state.items['file-simplex-readme']?.type).toBe('file');
+  });
+
   it('initializes with root folder and core items', () => {
     const state = useFileSystem.getState();
     const root = state.items.root;
@@ -156,6 +210,114 @@ describe('useFileSystem', () => {
 
     const cleanedChildren = useFileSystem.getState().getChildren(null);
     expect(cleanedChildren.length).toBe(initialChildren.length);
+  });
+
+  it('addGeneratedFile puts a media file on the desktop', () => {
+    const { addGeneratedFile, deleteGeneratedFile } = useFileSystem.getState();
+    addGeneratedFile({
+      id: 'generated-file-test',
+      name: 'dither.png',
+      parentId: 'root',
+      fileUrl: 'blob:test',
+      openWithApp: 'dither-studio',
+      createdAt: Date.now(),
+    });
+
+    const state = useFileSystem.getState();
+    expect(state.items['generated-file-test']?.type).toBe('file');
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('generated-file-test'),
+    ).toBe(true);
+
+    deleteGeneratedFile('generated-file-test');
+    expect(useFileSystem.getState().items['generated-file-test']).toBeUndefined();
+  });
+
+  it('addGeneratedFile can land a visitor strip in Contact', () => {
+    const { addGeneratedFile, deleteGeneratedFile } = useFileSystem.getState();
+    addGeneratedFile({
+      id: 'generated-file-visitor',
+      name: 'visitor-2026.png',
+      parentId: 'contact',
+      fileUrl: 'data:image/png;base64,aa',
+      openWithApp: 'image-viewer',
+      createdAt: Date.now(),
+    });
+
+    const state = useFileSystem.getState();
+    const contact = state.items.contact;
+    expect(state.items['generated-file-visitor']?.parentId).toBe('contact');
+    expect(
+      contact?.type === 'folder' &&
+        contact.children.includes('generated-file-visitor'),
+    ).toBe(true);
+
+    deleteGeneratedFile('generated-file-visitor');
+  });
+
+  it('moves a generated file to trash and restores it to the desktop', () => {
+    const { addGeneratedFile, moveToTrash, restoreFromTrash, deleteGeneratedFile } =
+      useFileSystem.getState();
+    addGeneratedFile({
+      id: 'generated-file-trash-me',
+      name: 'dither.png',
+      parentId: 'root',
+      fileUrl: 'blob:test',
+      openWithApp: 'dither-studio',
+      createdAt: Date.now(),
+    });
+
+    moveToTrash('generated-file-trash-me');
+
+    let state = useFileSystem.getState();
+    const trash = state.items.trash;
+    expect(state.items['generated-file-trash-me']?.parentId).toBe('trash');
+    expect(trash?.type === 'folder' && trash.children.includes('generated-file-trash-me')).toBe(true);
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('generated-file-trash-me'),
+    ).toBe(false);
+    expect(state.trashedItemIds).toContain('generated-file-trash-me');
+
+    restoreFromTrash('generated-file-trash-me', { x: 40, y: 80 });
+
+    state = useFileSystem.getState();
+    expect(state.items['generated-file-trash-me']?.parentId).toBe('root');
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('generated-file-trash-me'),
+    ).toBe(true);
+    expect(state.trashedItemIds).not.toContain('generated-file-trash-me');
+
+    deleteGeneratedFile('generated-file-trash-me');
+  });
+
+  it('empties trash by permanently deleting generated files', () => {
+    const { addGeneratedFile, moveToTrash, emptyTrash } = useFileSystem.getState();
+    addGeneratedFile({
+      id: 'generated-file-empty-me',
+      name: 'snap.png',
+      parentId: 'root',
+      fileUrl: 'blob:empty',
+      createdAt: Date.now(),
+    });
+    moveToTrash('generated-file-empty-me');
+    emptyTrash();
+
+    const state = useFileSystem.getState();
+    expect(state.items['generated-file-empty-me']).toBeUndefined();
+    expect(state.items.trash?.type === 'folder' && state.items.trash.children).toEqual([]);
+    expect(state.trashedItemIds).toEqual([]);
+  });
+
+  it('does not trash built-in desktop folders', () => {
+    const { moveToTrash } = useFileSystem.getState();
+    moveToTrash('about');
+
+    const state = useFileSystem.getState();
+    expect(state.items.about.parentId).toBe('root');
+    expect(state.trashedItemIds).toEqual([]);
   });
 });
 

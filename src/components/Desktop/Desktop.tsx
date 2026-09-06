@@ -1,21 +1,23 @@
 import s from "./Desktop.module.scss";
 import { Topbar } from "../Topbar";
 import { getChildItems, useFileSystem } from "../../store/useFileSystem";
+import {
+  getItemWindowOpenConfig,
+  resolveFileSystemItem,
+} from "../../store/fileSystem/resolveItem";
+import { getFinderIconType } from "../Folder/getFinderIconType";
 import { useWindowManager } from "../../store/useWindowManager";
 import Folder from "../Folder";
 import { Suspense, useCallback, useEffect, useRef, type MouseEventHandler } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { WindowOpenAnimationProvider } from "../WindowOpenAnimation";
-import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import {
-  getDocumentNoteWindowSize,
-  getAppWindowSize,
-  getProjectModelWindowSize,
-  type WindowAppId,
-} from "../../constants/windowLayout";
-import type { FinderIconType } from "../Folder/FinderIcon";
+  WindowOpenAnimationProvider,
+  useWindowOpenAnimation,
+} from "../WindowOpenAnimation";
 import { EasterEggProvider } from "../../features/easter-eggs/EasterEggProvider";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
+import { BalloonHelp } from "../../features/balloon-help/BalloonHelp";
+import { SystemDialogHost } from "../SystemDialogs/SystemDialogHost";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
 import { OpenedPattern } from "../Folder/FinderIcons/OpenedPattern";
 import {
@@ -194,6 +196,7 @@ function DesktopContent() {
   const desktopItems = useFileSystem(
     useShallow((state) => getChildItems(state.items, "root")),
   );
+  const itemsMap = useFileSystem((state) => state.items);
   const windowIds = useWindowManager((state) => state.windowIds);
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
   const focusedWindowFileId = useWindowManager((state) =>
@@ -214,7 +217,8 @@ function DesktopContent() {
           item.type === "system" ||
           item.type === "file" ||
           item.type === "link" ||
-          item.type === "app",
+          item.type === "app" ||
+          item.type === "alias",
       );
     }),
   );
@@ -252,39 +256,20 @@ function DesktopContent() {
       return;
     }
 
-    const hasProjectModel =
-      item.type === "file" &&
-      Array.isArray(item.content) &&
-      item.content.some((block) => block.type === "projectModel");
-    const isCenteredNote =
-      item.type === "file" && item.documentStyle === "centered-note";
-    const isEggLog =
-      item.type === "file" && item.documentStyle === "easter-eggs-log";
-    const preferredSize =
-      item.type === "app"
-        ? getAppWindowSize(item.app as WindowAppId)
-        : isCenteredNote || isEggLog
-          ? getDocumentNoteWindowSize()
-        : hasProjectModel
-          ? getProjectModelWindowSize()
-          : undefined;
-    const windowOptions = isCenteredNote
-      ? { resizable: false, windowVariant: "note" as const }
-      : isEggLog
-        ? { resizable: true, windowVariant: "note" as const }
-        : undefined;
+    const resolved = resolveFileSystemItem(items, item);
+    const { preferredSize, windowOptions } = getItemWindowOpenConfig(resolved);
 
     const timer = setTimeout(() => {
       openWindowAnimated({
-        id: item.id,
-        title: item.name,
-        parentId: item.id,
+        id: resolved.id,
+        title: resolved.name,
+        parentId: resolved.id,
         sourceRect: undefined,
         preferredSize,
         openerWindowId: undefined,
         windowOptions,
       });
-      setActive(item.id);
+      setActive(resolved.id);
       hasRoutedRef.current = true;
     }, 200);
 
@@ -350,20 +335,17 @@ function DesktopContent() {
   const openActiveItem = useCallback(() => {
     if (!activeItemId) return;
 
-    const item = useFileSystem.getState().items[activeItemId];
+    const items = useFileSystem.getState().items;
+    const item = items[activeItemId];
     if (
       !item ||
       (item.type !== "folder" &&
         item.type !== "system" &&
         item.type !== "file" &&
         item.type !== "link" &&
-        item.type !== "app")
+        item.type !== "app" &&
+        item.type !== "alias")
     ) {
-      return;
-    }
-
-    if (item.id === "trash") {
-      setActive(item.id);
       return;
     }
 
@@ -373,27 +355,8 @@ function DesktopContent() {
       return;
     }
 
-    const hasProjectModel =
-      item.type === "file" &&
-      Array.isArray(item.content) &&
-      item.content.some((block) => block.type === "projectModel");
-    const isCenteredNote =
-      item.type === "file" && item.documentStyle === "centered-note";
-    const isEggLog =
-      item.type === "file" && item.documentStyle === "easter-eggs-log";
-    const preferredSize =
-      item.type === "app"
-        ? getAppWindowSize(item.app as WindowAppId)
-        : isCenteredNote || isEggLog
-          ? getDocumentNoteWindowSize()
-        : hasProjectModel
-          ? getProjectModelWindowSize()
-          : undefined;
-    const windowOptions = isCenteredNote
-      ? { resizable: false, windowVariant: "note" as const }
-      : isEggLog
-        ? { resizable: true, windowVariant: "note" as const }
-      : undefined;
+    const resolved = resolveFileSystemItem(items, item);
+    const { preferredSize, windowOptions } = getItemWindowOpenConfig(resolved);
 
     const sourceElement = document.querySelector<HTMLElement>(
       `[data-finder-item-id="${CSS.escape(item.id)}"]`,
@@ -401,9 +364,9 @@ function DesktopContent() {
 
     recordItemOpenRequest(item.id);
     openWindowAnimated({
-      id: item.id,
-      title: item.name,
-      parentId: item.id,
+      id: resolved.id,
+      title: resolved.name,
+      parentId: resolved.id,
       sourceRect: sourceElement?.getBoundingClientRect(),
       preferredSize,
       openerWindowId: focusedWindowId,
@@ -466,7 +429,12 @@ function DesktopContent() {
   }, [navigateActiveItem, openActiveItem, removeActive, unfocusAll, focusedWindowId]);
 
   return (
-    <div className={s.desktop} ref={desktopRef} onClick={handleBgClick}>
+    <div
+      className={s.desktop}
+      ref={desktopRef}
+      data-desktop=""
+      onClick={handleBgClick}
+    >
       <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }}>
         <OpenedPattern id="opened-pattern" />
       </svg>
@@ -477,27 +445,17 @@ function DesktopContent() {
         item.type === "folder" ||
         item.type === "system" ||
         item.type === "app" ||
-        item.type === "file" ? (
+        item.type === "file" ||
+        item.type === "alias" ? (
           <Folder
             key={item.id}
             id={item.id}
             name={item.name}
             position={item.position!}
             constraintRef={desktopRef}
-            icon={
-              item.type === "app"
-                ? item.savedIconId
-                  ? "saved-icon"
-                  : (("app-" + item.id) as FinderIconType)
-                : item.type === "file"
-                  ? "file"
-                  : item.type === "system"
-                    ? "disk"
-                  : item.id === "trash"
-                    ? "trash"
-                    : "folder"
-            }
+            icon={getFinderIconType(item, itemsMap)}
             savedIconId={item.type === "app" ? item.savedIconId : undefined}
+            isAlias={item.type === "alias"}
           />
         ) : null,
       )}
@@ -513,6 +471,8 @@ function DesktopContent() {
           </Suspense>
         );
       })}
+      <BalloonHelp />
+      <SystemDialogHost />
     </div>
   );
 }

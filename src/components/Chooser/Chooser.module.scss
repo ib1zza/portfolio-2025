@@ -1,0 +1,51 @@
+.chooser {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  min-height: ui(200px);
+  background: $white;
+}
+
+.caption {
+  margin: 0;
+  padding: ui(6px) ui(8px);
+  border-bottom: $border;
+  @include textMain(ui(12px), ui(16px));
+}
+
+.list {
+  margin: 0;
+  padding: ui(6px);
+  list-style: none;
+  overflow: auto;
+}
+
+.list button {
+  display: grid;
+  grid-template-columns: ui(32px) minmax(0, 1fr);
+  align-items: center;
+  gap: ui(8px);
+  width: 100%;
+  margin: 0;
+  padding: ui(4px);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  @include textMain(ui(12px), ui(16px));
+}
+
+.selected {
+  background: $black;
+  color: $white;
+
+  svg {
+    filter: invert(1);
+  }
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: ui(8px);
+  border-top: $border;
+}

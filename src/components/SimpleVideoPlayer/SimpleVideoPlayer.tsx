@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
+import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 
 import { MacButton, MacSlider } from "../UIKit";
 import { getAssetPath } from "../../utils/assets";
@@ -107,6 +108,15 @@ export const SimpleVideoPlayer = memo(function SimpleVideoPlayer({
     const resolvedUrl = getAssetPath(fileUrl);
     loadFromUrl(resolvedUrl, fileUrl.split("/").pop() ?? "video");
   }, [fileUrl, loadFromUrl]);
+
+  const handleFinderDrop = useCallback(
+    (url: string, name: string) => {
+      loadFromUrl(getAssetPath(url), name);
+    },
+    [loadFromUrl],
+  );
+
+  useFinderMediaDrop(windowId, ["video"], handleFinderDrop);
 
   const handlePlayPause = useCallback(async () => {
     const video = sourceVideoRef.current;

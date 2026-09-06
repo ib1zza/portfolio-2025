@@ -1,0 +1,30 @@
+.about {
+  display: grid;
+  grid-template-columns: ui(40px) minmax(0, 1fr);
+  gap: ui(12px);
+  align-items: start;
+}
+
+.happyMac {
+  width: ui(32px);
+  height: ui(32px);
+  image-rendering: pixelated;
+}
+
+.copy {
+  display: grid;
+  gap: ui(6px);
+}
+
+.system {
+  font-weight: bold;
+}
+
+.apps {
+  margin: ui(4px) 0 0;
+  padding-left: ui(16px);
+}
+
+.idle {
+  opacity: 0.8;
+}

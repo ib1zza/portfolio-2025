@@ -1,19 +1,27 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 
-import { MacButton, MacPromptDialog, MacSlider, PopupSelect } from "../UIKit";
+import { MacButton, MacPromptDialog, PopupSelect } from "../UIKit";
 import { drawDitheredImage } from "./ditherCanvas";
 import { downloadText, getSvgFromCanvas } from "./ditherExport";
+import { getAssetPath } from "../../utils/assets";
+import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
+import {
+  formatPhotoDitherCatalogSnippet,
+  photoDitherKeys,
+  resolvePhotoDitherSettings,
+  savePhotoDitherOverride,
+} from "../../features/dither/photoDitherSettings";
+import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 import { saveIconToDesktop } from "../IconPainter/iconPainterDesktop";
 import { useFileSystem } from "../../store/useFileSystem";
 import { useMenuStore } from "../../store/useMenuStore";
 import { useWindowManager } from "../../store/useWindowManager";
+import { DitherSettingsControls } from "./DitherSettingsControls";
 import {
-  DITHER_MODES,
+  DEFAULT_PHOTO_DITHER_SETTINGS,
   EXPORT_FORMATS,
-  OUTPUT_SIZES,
-  type DitherMode,
   type ExportFormat,
-  type OutputSize,
+  type PhotoDitherSettings,
 } from "./ditherTypes";
 import s from "./DitherStudio.module.scss";
 
@@ -32,18 +40,24 @@ export const DitherStudio = memo(function DitherStudio({
   const clearAppMenu = useMenuStore((state) => state.clearAppMenu);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [fileName, setFileName] = useState("No image");
-  void fileName;
-  const [mode, setMode] = useState<DitherMode>("bayer");
-  const [threshold, setThreshold] = useState(128);
-  const [contrast, setContrast] = useState(0);
-  const [invert, setInvert] = useState(false);
-  const [outputSize, setOutputSize] = useState<OutputSize>("256");
+  const [settingsKey, setSettingsKey] = useState("");
+  const [settings, setSettings] = useState<PhotoDitherSettings>(
+    DEFAULT_PHOTO_DITHER_SETTINGS,
+  );
   const [exportFormat, setExportFormat] = useState<ExportFormat>("png");
   const [isSaveIconDialogOpen, setIsSaveIconDialogOpen] = useState(false);
   const [status, setStatus] = useState("ready");
   void status;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const { mode, threshold, contrast, invert, outputSize } = settings;
+
+  const applySettingsForSource = useCallback((url?: string, name?: string) => {
+    const keys = photoDitherKeys(url, name);
+    setSettingsKey(url || name || "");
+    setSettings(resolvePhotoDitherSettings(keys));
+  }, []);
 
   useEffect(() => {
     drawDitheredImage(
@@ -66,11 +80,26 @@ export const DitherStudio = memo(function DitherStudio({
     nextImage.onload = () => {
       setImage(nextImage);
       setFileName(file.name);
+      applySettingsForSource(undefined, file.name);
       setStatus("image loaded");
       URL.revokeObjectURL(url);
     };
     nextImage.src = url;
-  }, []);
+  }, [applySettingsForSource]);
+
+  const loadFromUrl = useCallback((url: string, name: string) => {
+    const nextImage = new Image();
+
+    nextImage.onload = () => {
+      setImage(nextImage);
+      setFileName(name);
+      applySettingsForSource(url, name);
+      setStatus("image loaded");
+    };
+    nextImage.src = getAssetPath(url);
+  }, [applySettingsForSource]);
+
+  useFinderMediaDrop(windowId, ["image"], loadFromUrl);
 
   const exportPng = useCallback(() => {
     const link = document.createElement("a");
@@ -125,6 +154,12 @@ export const DitherStudio = memo(function DitherStudio({
     setStatus("copied png");
   }, [exportFormat]);
 
+  const copyToScrapbookCurrent = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !image) return;
+    void copyToScrapbook(canvas, fileName.endsWith(".png") ? fileName : "dither-studio.png");
+  }, [fileName, image]);
+
   const saveIcon = useCallback(
     (name: string) => {
       if (!image) return;
@@ -163,8 +198,28 @@ export const DitherStudio = memo(function DitherStudio({
   const clearImage = useCallback(() => {
     setImage(null);
     setFileName("No image");
+    setSettingsKey("");
+    setSettings(DEFAULT_PHOTO_DITHER_SETTINGS);
     setStatus("ready");
   }, []);
+
+  const persistSettings = useCallback(() => {
+    const key = settingsKey || fileName;
+    if (!key || key === "No image") return;
+
+    savePhotoDitherOverride(key, settings);
+    setStatus("saved dither settings");
+  }, [fileName, settings, settingsKey]);
+
+  const copySettings = useCallback(async () => {
+    const key = settingsKey || fileName;
+    if (!key || key === "No image" || !navigator.clipboard) return;
+
+    await navigator.clipboard.writeText(
+      formatPhotoDitherCatalogSnippet(key, settings),
+    );
+    setStatus("copied dither settings");
+  }, [fileName, settings, settingsKey]);
 
   const handleDrop = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
@@ -184,7 +239,11 @@ export const DitherStudio = memo(function DitherStudio({
           submenu: [
             {
               title: "Invert",
-              action: () => setInvert((value) => !value),
+              action: () =>
+                setSettings((current) => ({
+                  ...current,
+                  invert: !current.invert,
+                })),
               checked: invert,
             },
           ],
@@ -199,6 +258,21 @@ export const DitherStudio = memo(function DitherStudio({
         { title: "Export PNG", action: exportPng, disabled: !image },
         { title: "Export SVG", action: exportSvg, disabled: !image },
         { title: "Copy", action: copyCurrent, disabled: !image },
+        {
+          title: "Copy Settings",
+          action: copySettings,
+          disabled: !image,
+        },
+        {
+          title: "Save Settings",
+          action: persistSettings,
+          disabled: !image,
+        },
+        {
+          title: "Copy to Scrapbook",
+          action: copyToScrapbookCurrent,
+          disabled: !image,
+        },
       ],
       [{ title: "Clear Image", action: clearImage, disabled: !image }],
     );
@@ -212,6 +286,9 @@ export const DitherStudio = memo(function DitherStudio({
     exportPng,
     exportSvg,
     copyCurrent,
+    copySettings,
+    persistSettings,
+    copyToScrapbookCurrent,
     clearImage,
     setAppMenu,
     clearAppMenu,
@@ -250,55 +327,7 @@ export const DitherStudio = memo(function DitherStudio({
       </section>
 
       <section className={s.controlPanel}>
-        <div className={s.selects}>
-          <PopupSelect
-            label="Mode:"
-            value={mode}
-            options={DITHER_MODES}
-            onChange={setMode}
-          />
-          <PopupSelect
-            label="Size:"
-            value={outputSize}
-            options={OUTPUT_SIZES}
-            onChange={setOutputSize}
-          />
-        </div>
-
-        <label className={s.sliderLabel}>
-          <span>Threshold:</span>
-          <MacSlider
-            className={s.thresholdProgress}
-            aria-label="Threshold"
-            value={threshold}
-            min={0}
-            max={255}
-            onChange={setThreshold}
-          />
-          <span>{threshold}</span>
-        </label>
-
-        <label className={s.sliderLabel}>
-          <span>Contrast:</span>
-          <MacSlider
-            className={s.thresholdProgress}
-            aria-label="Contrast"
-            value={contrast}
-            min={-100}
-            max={100}
-            onChange={setContrast}
-          />
-          <span>{contrast}</span>
-        </label>
-
-        <div className={s.actions}>
-          <MacButton
-            isPressed={invert}
-            onClick={() => setInvert((value) => !value)}
-          >
-            invert
-          </MacButton>
-        </div>
+        <DitherSettingsControls settings={settings} onChange={setSettings} />
 
         <div className={s.exportSection}>
           <div className={s.separator} />
@@ -325,6 +354,14 @@ export const DitherStudio = memo(function DitherStudio({
               disabled={!image}
             >
               save as icon
+            </MacButton>
+          </div>
+          <div className={s.exportRow}>
+            <MacButton onClick={persistSettings} disabled={!image}>
+              save settings
+            </MacButton>
+            <MacButton onClick={copySettings} disabled={!image}>
+              copy settings
             </MacButton>
           </div>
         </div>

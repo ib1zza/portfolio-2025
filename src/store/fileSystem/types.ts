@@ -9,7 +9,7 @@ export interface Position {
 export interface BaseItem {
   id: string;
   name: string;
-  type: "folder" | "file" | "link" | "app" | "system";
+  type: "folder" | "file" | "link" | "app" | "system" | "alias";
   parentId?: string | null;
   position?: Position;
   active?: boolean;
@@ -50,6 +50,11 @@ export interface LinkItem extends BaseItem {
   icon: "vk" | "telegram" | "email" | "github";
 }
 
+export interface AliasItem extends BaseItem {
+  type: "alias";
+  targetId: string;
+}
+
 export interface AppItem extends BaseItem {
   type: "app";
   app:
@@ -65,7 +70,13 @@ export interface AppItem extends BaseItem {
     | "image-viewer"
     | "video-viewer"
     | "terminal"
-    | "dither-camera";
+    | "dither-camera"
+    | "chooser"
+    | "puzzle"
+    | "scrapbook"
+    | "sound"
+    | "macweb"
+    | "resedit";
   savedIconId?: string;
 }
 
@@ -74,7 +85,8 @@ export type FileSystemItem =
   | FileItem
   | LinkItem
   | AppItem
-  | SystemItem;
+  | SystemItem
+  | AliasItem;
 
 export const getChildItems = (
   items: Record<string, FileSystemItem>,

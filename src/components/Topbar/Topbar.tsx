@@ -4,14 +4,22 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 
 import { isMobilePointerMode } from "../../constants/responsive";
 import { useFileSystem } from "../../store/useFileSystem";
+import {
+  getItemWindowOpenConfig,
+  resolveFileSystemItem,
+} from "../../store/fileSystem/resolveItem";
 import { useWindowManager } from "../../store/useWindowManager";
 import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { useEasterEggProgress } from "../../features/easter-eggs/useEasterEggProgress";
 import { useMenuStore } from "../../store/useMenuStore";
+import { useSystemDialogs } from "../../store/useSystemDialogs";
+import { useBalloonHelp } from "../../features/balloon-help/useBalloonHelp";
+import { useSoundManagerState } from "../../hooks/useSoundManagerState";
 import { soundManager } from "../../utils/soundManager";
 import SpeakerSvg from "../../assets/icons/speaker.svg?react";
 import SpeakerMutedSvg from "../../assets/icons/speaker-muted.svg?react";
+import HelpSvg from "../../assets/icons/help.svg?react";
 import s from "./Topbar.module.scss";
 
 import type { TabData } from "./types";
@@ -32,19 +40,20 @@ const SpeakerIcon = ({ enabled }: { enabled: boolean }) =>
   enabled ? <SpeakerSvg /> : <SpeakerMutedSvg />;
 
 export function Topbar() {
-  const [activeMenuIndex, setActiveMenuIndex] = useState<number | null>(null);
+  const [activeMenuIndex, setActiveMenuIndex] = useState<
+    number | "help" | null
+  >(null);
   const [isMousePressed, setIsMousePressed] = useState(false);
   const [isAppleSpecialMenuActive, setIsAppleSpecialMenuActive] =
     useState(false);
   const [clock, setClock] = useState(formatClock);
-  const [soundEnabled, setSoundEnabled] = useState(() => soundManager.isSoundEnabled());
+  const soundEnabled = useSoundManagerState().enabled;
 
   const toggleSound = useCallback(() => {
-    const nextVal = !soundManager.isSoundEnabled();
-    soundManager.setSoundEnabled(nextVal);
-    setSoundEnabled(nextVal);
+    soundManager.setSoundEnabled(!soundManager.isSoundEnabled());
   }, []);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const helpTabRef = useRef<HTMLDivElement | null>(null);
   const submenuRef = useRef<HTMLDivElement | null>(null);
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
   const focusedFileId = useWindowManager((state) =>
@@ -66,6 +75,11 @@ export function Topbar() {
   );
   const cleanUpChildren = useFileSystem((state) => state.cleanUpChildren);
   const resetLayout = useFileSystem((state) => state.resetLayout);
+  const emptyTrash = useFileSystem((state) => state.emptyTrash);
+  const trashCount = useFileSystem((state) => {
+    const trash = state.items.trash;
+    return trash?.type === "folder" ? trash.children.length : 0;
+  });
   const {
     canRevealLastDisk,
     isShiftHeld,
@@ -81,6 +95,9 @@ export function Topbar() {
   const customTabs = useMenuStore((state) => state.customTabs);
   const fileMenuOverrides = useMenuStore((state) => state.fileMenuOverrides);
   const editMenuOverrides = useMenuStore((state) => state.editMenuOverrides);
+  const openDialog = useSystemDialogs((state) => state.openDialog);
+  const balloonsEnabled = useBalloonHelp((state) => state.enabled);
+  const toggleBalloons = useBalloonHelp((state) => state.toggle);
 
   useEffect(() => {
     let timeoutId: number | undefined;
@@ -116,8 +133,31 @@ export function Topbar() {
   }, []);
 
   const openPortfolioWindow = useCallback(
-    (id: string, title: string) => {
-      openWindow(id, title, id);
+    (id: string, title?: string) => {
+      const items = useFileSystem.getState().items;
+      const source = items[id];
+      const resolved = source
+        ? resolveFileSystemItem(items, source)
+        : undefined;
+      const target =
+        resolved && resolved.type !== "alias" ? resolved : source;
+
+      if (!target) {
+        openWindow(id, title ?? id, id);
+        setActive(id);
+        return;
+      }
+
+      const { preferredSize, windowOptions } = getItemWindowOpenConfig(target);
+      openWindow(
+        target.id,
+        title ?? target.name,
+        target.id,
+        undefined,
+        preferredSize,
+        undefined,
+        windowOptions,
+      );
       setActive(id);
     },
     [openWindow, setActive],
@@ -128,6 +168,7 @@ export function Topbar() {
   }, [closeWindowAnimated, focusedWindowId]);
 
   const isDesktopMode = !focusedWindowId;
+  const isCvFocused = focusedFileId === "mikhailCv";
 
   const tabs: TabData[] = useMemo(
     () => [
@@ -154,52 +195,84 @@ export function Topbar() {
             ]
           : [
               {
+                title: "About This Macintosh...",
+                action: () => openDialog("about-mac"),
+              },
+              {
                 title: "About This Portfolio...",
                 action: () => openPortfolioWindow("about", "About Me"),
               },
               null,
               {
+                title: "Chooser",
+                action: () => openPortfolioWindow("chooser"),
+              },
+              {
+                title: "Puzzle",
+                action: () => openPortfolioWindow("puzzle"),
+              },
+              {
+                title: "Scrapbook",
+                action: () => openPortfolioWindow("scrapbook"),
+              },
+              null,
+              {
                 title: "Icon Painter",
-                action: () => openPortfolioWindow("iconPainter", "Icon Painter"),
+                action: () => openPortfolioWindow("iconPainter"),
               },
               {
                 title: "Dither Studio",
-                action: () => openPortfolioWindow("ditherStudio", "Dither Studio"),
+                action: () => openPortfolioWindow("ditherStudio"),
               },
               {
                 title: "Dither Camera",
-                action: () => openPortfolioWindow("ditherCamera", "Dither Camera"),
+                action: () => openPortfolioWindow("ditherCamera"),
               },
               {
                 title: "Model Viewer",
-                action: () => openPortfolioWindow("modelViewer", "Model Viewer"),
+                action: () => openPortfolioWindow("modelViewer"),
               },
               {
                 title: "Badge Generator",
-                action: () =>
-                  openPortfolioWindow("badgeGenerator", "Badge Generator"),
+                action: () => openPortfolioWindow("badgeGenerator"),
               },
               {
                 title: "Audio Player",
-                action: () => openPortfolioWindow("audioPlayer", "Audio Player"),
+                action: () => openPortfolioWindow("audioPlayer"),
               },
               {
                 title: "Video Player",
-                action: () => openPortfolioWindow("videoPlayer", "Video Player"),
+                action: () => openPortfolioWindow("videoPlayer"),
               },
               {
                 title: "Space Invaders",
-                action: () =>
-                  openPortfolioWindow("spaceInvaders", "Space Invaders"),
+                action: () => openPortfolioWindow("spaceInvaders"),
               },
               {
                 title: "Assistant",
-                action: () =>
-                  openPortfolioWindow("portfolioAssistant", "Assistant"),
+                action: () => openPortfolioWindow("portfolioAssistant"),
               },
               {
                 title: "Terminal",
-                action: () => openPortfolioWindow("terminal", "Terminal"),
+                action: () => openPortfolioWindow("terminal"),
+              },
+              {
+                title: "MacWeb",
+                action: () => openPortfolioWindow("macWeb"),
+              },
+              {
+                title: "ResEdit",
+                action: () => openPortfolioWindow("resEdit"),
+              },
+              null,
+              {
+                title: "Sound",
+                action: () => openPortfolioWindow("sound"),
+              },
+              null,
+              {
+                title: "Shut Down...",
+                action: () => openDialog("shut-down"),
               },
             ],
       },
@@ -209,6 +282,15 @@ export function Topbar() {
         submenu: fileMenuOverrides
           ? [...fileMenuOverrides]
           : [
+              ...(isCvFocused
+                ? [
+                    {
+                      title: "Print...",
+                      action: () => openDialog("print"),
+                    },
+                    null,
+                  ]
+                : []),
               {
                 title: "Open About",
                 action: () => openPortfolioWindow("about", "About Me"),
@@ -232,7 +314,10 @@ export function Topbar() {
         mobileHidden: true,
         submenu: editMenuOverrides || undefined,
       },
-      ...customTabs,
+      ...customTabs.map((tab, index) => ({
+        ...tab,
+        mobileHidden: index > 0,
+      })),
       {
         title: "Window",
         mobileHidden: true,
@@ -265,7 +350,11 @@ export function Topbar() {
         submenu: [
           {
             title: "Empty Trash",
-            action: () => soundManager.playTrashEmptySound(),
+            disabled: trashCount === 0,
+            action: () => {
+              emptyTrash();
+              soundManager.playTrashEmptySound();
+            },
           },
           {
             title: "Sound Enabled",
@@ -322,6 +411,10 @@ export function Topbar() {
       focusWindow,
       soundEnabled,
       toggleSound,
+      openDialog,
+      isCvFocused,
+      emptyTrash,
+      trashCount,
     ],
   );
 
@@ -361,6 +454,8 @@ export function Topbar() {
         if (!tab) return false;
         return tab.firstElementChild?.contains(target);
       });
+      const clickedOnHelpTitle =
+        helpTabRef.current?.firstElementChild?.contains(target) ?? false;
 
       if (clickedOnSubmenu) {
         setIsMousePressed(false);
@@ -368,7 +463,7 @@ export function Topbar() {
       }
 
       if (isTouchLikePointer(event) || isMobilePointerMode()) {
-        if (!clickedOnTabTitle) setActiveMenuIndex(null);
+        if (!clickedOnTabTitle && !clickedOnHelpTitle) setActiveMenuIndex(null);
       } else {
         setActiveMenuIndex(null);
       }
@@ -403,6 +498,25 @@ export function Topbar() {
       markFound("special-menu");
     }
   }, [isAppleSpecialMenuActive, markFound]);
+
+  const handlePointerDownOnHelp = useCallback(
+    (event: ReactPointerEvent) => {
+      event.preventDefault();
+      if (
+        event.pointerType === "touch" ||
+        event.pointerType === "pen" ||
+        isMobilePointerMode()
+      ) {
+        setIsMousePressed(false);
+        setActiveMenuIndex((current) => (current === "help" ? null : "help"));
+        return;
+      }
+
+      setIsMousePressed(true);
+      setActiveMenuIndex("help");
+    },
+    [],
+  );
 
   const handlePointerDownOnTab = useCallback(
     (event: ReactPointerEvent, index: number) => {
@@ -473,15 +587,48 @@ export function Topbar() {
           </div>
         );
       })}
-      <button
-        className={s.soundToggle}
-        onClick={toggleSound}
-        title={soundEnabled ? "Mute Sound" : "Unmute Sound"}
-        aria-label={soundEnabled ? "Mute Sound" : "Unmute Sound"}
-      >
-        <SpeakerIcon enabled={soundEnabled} />
-      </button>
-      <div className={s.clock}>{clock}</div>
+      <div className={s.status}>
+        <div className={s.mobileHidden}>
+          <button
+            className={s.soundToggle}
+            onClick={toggleSound}
+            title={soundEnabled ? "Mute Sound" : "Unmute Sound"}
+            aria-label={soundEnabled ? "Mute Sound" : "Unmute Sound"}
+          >
+            <SpeakerIcon enabled={soundEnabled} />
+          </button>
+        </div>
+        <div className={clsx(s.tab, s.mobileHidden)} ref={helpTabRef}>
+          <button
+            type="button"
+            className={clsx(s.helpToggle, {
+              [s.active]: activeMenuIndex === "help",
+            })}
+            onPointerDown={handlePointerDownOnHelp}
+            title="Help"
+            aria-label="Help"
+            aria-expanded={activeMenuIndex === "help"}
+            aria-haspopup="menu"
+          >
+            <HelpSvg />
+          </button>
+          {activeMenuIndex === "help" && (
+            <Submenu
+              items={[
+                {
+                  title: "Show Balloons",
+                  action: toggleBalloons,
+                  checked: balloonsEnabled,
+                },
+              ]}
+              onItemClick={handleSubmenuItemClick}
+              setRef={setSubmenuRef}
+              align="end"
+            />
+          )}
+        </div>
+        <div className={s.clock}>{clock}</div>
+      </div>
     </div>
   );
 }

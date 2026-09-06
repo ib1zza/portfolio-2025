@@ -73,6 +73,36 @@ export const preloadedApps = {
       default: module.DitherCamera,
     })),
   ),
+  Chooser: lazyWithPreload(() =>
+    import("../Chooser").then((module) => ({
+      default: module.Chooser,
+    })),
+  ),
+  Puzzle: lazyWithPreload(() =>
+    import("../Puzzle").then((module) => ({
+      default: module.Puzzle,
+    })),
+  ),
+  Scrapbook: lazyWithPreload(() =>
+    import("../Scrapbook").then((module) => ({
+      default: module.Scrapbook,
+    })),
+  ),
+  SoundControlPanel: lazyWithPreload(() =>
+    import("../SoundControlPanel").then((module) => ({
+      default: module.SoundControlPanel,
+    })),
+  ),
+  MacWeb: lazyWithPreload(() =>
+    import("../MacWeb").then((module) => ({
+      default: module.MacWeb,
+    })),
+  ),
+  ResEdit: lazyWithPreload(() =>
+    import("../ResEdit").then((module) => ({
+      default: module.ResEdit,
+    })),
+  ),
 };
 
 interface WindowAppContentProps {
@@ -82,6 +112,7 @@ interface WindowAppContentProps {
   title: string;
   windowId: string;
   fileUrl?: string;
+  fileId?: string;
 }
 
 export const WindowAppContent = memo(function WindowAppContent({
@@ -91,6 +122,7 @@ export const WindowAppContent = memo(function WindowAppContent({
   title,
   windowId,
   fileUrl,
+  fileId,
 }: WindowAppContentProps) {
   const IconPainter = preloadedApps.IconPainter.getLoaded() || preloadedApps.IconPainter.Component;
   const DitherStudio = preloadedApps.DitherStudio.getLoaded() || preloadedApps.DitherStudio.Component;
@@ -105,6 +137,12 @@ export const WindowAppContent = memo(function WindowAppContent({
   const SimpleVideoPlayer = preloadedApps.SimpleVideoPlayer.getLoaded() || preloadedApps.SimpleVideoPlayer.Component;
   const Terminal = preloadedApps.Terminal.getLoaded() || preloadedApps.Terminal.Component;
   const DitherCamera = preloadedApps.DitherCamera.getLoaded() || preloadedApps.DitherCamera.Component;
+  const Chooser = preloadedApps.Chooser.getLoaded() || preloadedApps.Chooser.Component;
+  const Puzzle = preloadedApps.Puzzle.getLoaded() || preloadedApps.Puzzle.Component;
+  const Scrapbook = preloadedApps.Scrapbook.getLoaded() || preloadedApps.Scrapbook.Component;
+  const SoundControlPanel = preloadedApps.SoundControlPanel.getLoaded() || preloadedApps.SoundControlPanel.Component;
+  const MacWeb = preloadedApps.MacWeb.getLoaded() || preloadedApps.MacWeb.Component;
+  const ResEdit = preloadedApps.ResEdit.getLoaded() || preloadedApps.ResEdit.Component;
 
   return (
     <Suspense fallback={<div className={s.contentText}>Loading...</div>}>
@@ -138,7 +176,7 @@ export const WindowAppContent = memo(function WindowAppContent({
       )}
       {app === "hypercard-stack" && <HyperCardStack windowId={windowId} />}
       {app === "image-viewer" && (
-        <ImageViewer windowId={windowId} fileUrl={fileUrl} />
+        <ImageViewer windowId={windowId} fileUrl={fileUrl} fileId={fileId} />
       )}
       {app === "video-viewer" && (
         <SimpleVideoPlayer
@@ -151,6 +189,12 @@ export const WindowAppContent = memo(function WindowAppContent({
       {app === "dither-camera" && (
         <DitherCamera windowId={windowId} isActive={isActive} />
       )}
+      {app === "chooser" && <Chooser />}
+      {app === "puzzle" && <Puzzle />}
+      {app === "scrapbook" && <Scrapbook windowId={windowId} />}
+      {app === "sound" && <SoundControlPanel />}
+      {app === "macweb" && <MacWeb isActive={isActive} />}
+      {app === "resedit" && <ResEdit />}
     </Suspense>
   );
 });

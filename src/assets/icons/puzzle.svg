@@ -1,0 +1,27 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+<rect x="6" y="11" width="20" height="20" fill="white"/>
+<path d="M24 25H22V26H21V27H20V28H26V27H25V26H24V25Z" fill="black"/>
+<rect x="13" y="13" width="6" height="4" fill="black"/>
+<path d="M10 19H9V20H8V21H7V23H6V24H9V23H10V19Z" fill="black"/>
+<path d="M20 18H26V20H25V21H22V20H21V19H20V18Z" fill="black"/>
+<rect x="13" y="25" width="6" height="6" fill="white"/>
+<rect x="13" y="25" width="1" height="1" fill="black"/>
+<rect x="14" y="26" width="1" height="1" fill="black"/>
+<rect x="13" y="27" width="1" height="1" fill="black"/>
+<rect x="14" y="28" width="1" height="1" fill="black"/>
+<rect x="13" y="29" width="1" height="1" fill="black"/>
+<rect x="14" y="30" width="1" height="1" fill="black"/>
+<rect x="15" y="25" width="1" height="1" fill="black"/>
+<rect x="16" y="26" width="1" height="1" fill="black"/>
+<rect x="15" y="27" width="1" height="1" fill="black"/>
+<rect x="16" y="28" width="1" height="1" fill="black"/>
+<rect x="15" y="29" width="1" height="1" fill="black"/>
+<rect x="16" y="30" width="1" height="1" fill="black"/>
+<rect x="17" y="25" width="1" height="1" fill="black"/>
+<rect x="18" y="26" width="1" height="1" fill="black"/>
+<rect x="17" y="27" width="1" height="1" fill="black"/>
+<rect x="18" y="28" width="1" height="1" fill="black"/>
+<rect x="17" y="29" width="1" height="1" fill="black"/>
+<rect x="18" y="30" width="1" height="1" fill="black"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M5 10V32H27V10H5ZM26 31V25H20V31H26ZM19 31V25H13V31H19ZM12 31V25H6V31H12ZM12 24H6V18H12V24ZM19 24H13V18H19V24ZM26 24H20V18H26V24ZM26 17V11H20V17H26ZM19 17V11H13V17H19ZM12 17V11H6V17H12Z" fill="black"/>
+</svg>

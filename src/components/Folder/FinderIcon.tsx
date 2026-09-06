@@ -10,6 +10,11 @@ import SpaceInvadersSvg from "../../assets/icons/space-invaders.svg?react";
 import PortfolioAssistantSvg from "../../assets/icons/portfolio-assistant.svg?react";
 import TerminalSvg from "../../assets/icons/terminal.svg?react";
 import DitherCameraSvg from "../../assets/icons/dither-camera.svg?react";
+import MacWebSvg from "../../assets/icons/macweb.svg?react";
+import ResEditSvg from "../../assets/icons/resedit.svg?react";
+import PuzzleSvg from "../../assets/icons/puzzle.svg?react";
+import ScrapbookSvg from "../../assets/icons/scrapbook.svg?react";
+import { EmptyTrashIcon } from "./FinderIcons/EmptyTrashIcon";
 import { TrashIcon } from "./FinderIcons/TrashIcon";
 import { DiskIcon } from "./FinderIcons/DiskIcon";
 import { FileAudioIcon } from "./FinderIcons/FileAudioIcon";
@@ -32,6 +37,7 @@ export type FinderIconType =
   | "file-image"
   | "saved-icon"
   | "trash"
+  | "trash-empty"
   | "vk"
   | "telegram"
   | "email"
@@ -46,7 +52,11 @@ export type FinderIconType =
   | "app-spaceInvaders"
   | "app-portfolioAssistant"
   | "app-terminal"
-  | "app-ditherCamera";
+  | "app-ditherCamera"
+  | "app-macWeb"
+  | "app-resEdit"
+  | "app-puzzle"
+  | "app-scrapbook";
 
 interface FinderIconProps {
   id: string;
@@ -83,12 +93,24 @@ export const FinderIcon = memo(function FinderIcon({
 
   if (type === "app-ditherCamera") return <DitherCameraSvg />;
 
+  if (type === "app-macWeb") return <MacWebSvg />;
+
+  if (type === "app-resEdit") return <ResEditSvg />;
+
+  if (type === "app-puzzle") return <PuzzleSvg />;
+
+  if (type === "app-scrapbook") return <ScrapbookSvg />;
+
   if (type === "saved-icon") {
     return <SavedIcon savedIconId={savedIconId} />;
   }
 
   if (type === "trash") {
     return <TrashIcon />;
+  }
+
+  if (type === "trash-empty") {
+    return <EmptyTrashIcon />;
   }
 
   if (type === "disk") {

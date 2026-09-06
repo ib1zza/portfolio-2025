@@ -64,7 +64,7 @@ describe('BadgeGenerator', () => {
 
   test('renders company field with default value', () => {
     renderBadge();
-    const companyInput = screen.getByDisplayValue('GROKHOTOV STUDIO');
+    const companyInput = screen.getByDisplayValue('3D Outlet');
     expect(companyInput).toBeInTheDocument();
   });
 

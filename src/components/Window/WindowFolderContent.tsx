@@ -2,10 +2,11 @@ import { memo } from "react";
 import type { RefObject } from "react";
 
 import type { FileSystemItem } from "../../store/useFileSystem";
+import { useFileSystem } from "../../store/useFileSystem";
 import { scaleUiValue } from "../../utils/uiScale";
 import Folder from "../Folder";
 import s from "./Window.module.scss";
-import type { FinderIconType } from "../Folder/FinderIcon";
+import { getFinderIconType } from "../Folder/getFinderIconType";
 
 interface WindowFolderContentProps {
   childItems: FileSystemItem[];
@@ -35,90 +36,27 @@ export const WindowFolderContent = memo(function WindowFolderContent({
   parentWindowId,
   constraintRef,
 }: WindowFolderContentProps) {
+  const items = useFileSystem((state) => state.items);
+
   return (
     <div className={s.folderContent}>
       {childItems.map((child, index) => {
         const itemPosition = child.position ?? getDefaultPosition(index);
+        const icon = getFinderIconType(child, items);
 
-        if (child.type === "folder") {
-          return (
-            <Folder
-              key={child.id}
-              id={child.id}
-              name={child.name}
-              position={itemPosition}
-              parentWindowId={parentWindowId}
-              constraintRef={constraintRef}
-            />
-          );
-        }
-
-        if (child.type === "system") {
-          return (
-            <Folder
-              key={child.id}
-              id={child.id}
-              name={child.name}
-              position={itemPosition}
-              parentWindowId={parentWindowId}
-              constraintRef={constraintRef}
-              icon="disk"
-            />
-          );
-        }
-
-        if (child.type === "file") {
-          const fileIcon: FinderIconType =
-            child.fileUrl?.match(/\.(mp3|ogg|wav|m4a)$/i)
-              ? "file-audio"
-              : child.fileUrl?.match(/\.(mp4|webm|mov)$/i)
-                ? "file-video"
-                : child.name.match(/\.(png|jpg|jpeg|gif|webp)$/i)
-                  ? "file-image"
-                  : "file";
-
-          return (
-            <Folder
-              key={child.id}
-              id={child.id}
-              name={child.name}
-              position={itemPosition}
-              parentWindowId={parentWindowId}
-              constraintRef={constraintRef}
-              icon={fileIcon}
-            />
-          );
-        }
-
-        if (child.type === "link") {
-          return (
-            <Folder
-              key={child.id}
-              id={child.id}
-              name={child.name}
-              position={itemPosition}
-              parentWindowId={parentWindowId}
-              constraintRef={constraintRef}
-              icon={child.icon}
-            />
-          );
-        }
-
-        if (child.type === "app") {
-          return (
-            <Folder
-              key={child.id}
-              id={child.id}
-              name={child.name}
-              position={itemPosition}
-              parentWindowId={parentWindowId}
-              constraintRef={constraintRef}
-              icon={("app-" + child.id) as FinderIconType}
-            />
-          );
-        }
-
-        return null;
+        return (
+          <Folder
+            key={child.id}
+            id={child.id}
+            name={child.name}
+            position={itemPosition}
+            parentWindowId={parentWindowId}
+            constraintRef={constraintRef}
+            icon={icon}
+            savedIconId={child.type === "app" ? child.savedIconId : undefined}
+            isAlias={child.type === "alias"}
+          />
+        );
       })}
     </div>
   );

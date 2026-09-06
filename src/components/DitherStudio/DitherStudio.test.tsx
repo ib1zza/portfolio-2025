@@ -111,4 +111,10 @@ describe('DitherStudio', () => {
     render(<DitherStudio />);
     expect(screen.getByLabelText('Contrast')).toBeInTheDocument();
   });
+
+  test('renders save and copy settings actions', () => {
+    render(<DitherStudio />);
+    expect(screen.getByText('save settings')).toBeInTheDocument();
+    expect(screen.getByText('copy settings')).toBeInTheDocument();
+  });
 });

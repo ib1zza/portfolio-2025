@@ -42,8 +42,8 @@ describe('WindowTitleBar', () => {
     expect(onZoomToFit).toHaveBeenCalledOnce();
   });
 
-  test('hides zoom button when showZoomToFit is false', () => {
-    render(
+  test('keeps zoom button behind the title bar when showZoomToFit is false', () => {
+    const { container } = render(
       <WindowTitleBar
         title="Test"
         onClose={vi.fn()}
@@ -51,8 +51,10 @@ describe('WindowTitleBar', () => {
         showZoomToFit={false}
       />,
     );
-    const buttons = screen.getAllByRole('button');
-    expect(buttons).toHaveLength(1);
+    const zoom = container.querySelector('[class*="buttonContainerInactive"]');
+    expect(zoom).toBeInTheDocument();
+    expect(zoom?.querySelector('button')).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
   test('applies hypercard variant class', () => {

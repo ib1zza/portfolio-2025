@@ -56,7 +56,6 @@
   --project-model-viewer-width: #{ui(260px)};
   --project-model-viewer-height: #{ui(220px)};
   --document-text-width: #{ui(520px)};
-  --document-image-width: #{ui(420px)};
   --loader-art-size: min(#{ui(256px)}, calc(100vw - #{ui(64px)}));
   --loader-art-offset: #{ui(50px)};
   --cursor-size: #{ui(16px)};
@@ -130,4 +129,34 @@ body {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #print-root,
+  #print-root * {
+    visibility: visible !important;
+  }
+
+  #print-root {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 24px 32px;
+    background: #fff;
+    color: #000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 1.35;
+  }
+
+  #print-root p {
+    margin: 0 0 4px;
+  }
 }

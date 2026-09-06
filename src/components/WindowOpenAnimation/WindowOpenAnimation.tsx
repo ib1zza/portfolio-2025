@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 
@@ -15,7 +15,7 @@ import {
 } from "../../store/useWindowManager";
 import { useCursor } from "../../contexts/cursor";
 import {
-  getDefaultWindowPosition,
+  getCascadedWindowPosition,
   getDefaultWindowSize,
   getWindowOpenStartWidth,
   getWindowTargetBounds,
@@ -65,6 +65,7 @@ export function WindowOpenAnimationProvider({
   const closeWindow = useWindowManager((state) => state.closeWindow);
   const { startCursorOverride } = useCursor();
   const [animations, setAnimations] = useState<AnimationFrame[]>([]);
+  const pendingOpenPositionsRef = useRef<WindowInstance["position"][]>([]);
 
   const openWindowAnimated = useCallback(
     ({
@@ -72,7 +73,7 @@ export function WindowOpenAnimationProvider({
       title,
       parentId = null,
       sourceRect,
-      position = getDefaultWindowPosition(),
+      position,
       preferredSize,
       openerWindowId,
       windowOptions,
@@ -84,10 +85,32 @@ export function WindowOpenAnimationProvider({
       }
 
       const windowHistory = windowManager.windowHistory[id];
-      const targetPosition = windowHistory?.position ?? position;
-      const targetSize =
+      const lastOpenId =
+        windowManager.windowIds[windowManager.windowIds.length - 1];
+      const requestedPosition =
+        windowHistory?.position ??
+        position ??
+        getCascadedWindowPosition(
+          pendingOpenPositionsRef.current.at(-1) ??
+            (lastOpenId
+              ? windowManager.windows[lastOpenId]?.position
+              : undefined),
+        );
+      const requestedSize =
         windowHistory?.size ?? preferredSize ?? getDefaultWindowSize();
-      const targetBounds = getWindowTargetBounds(targetPosition, targetSize);
+      const targetBounds = getWindowTargetBounds(
+        requestedPosition,
+        requestedSize,
+      );
+      const targetPosition = { x: targetBounds.x, y: targetBounds.y };
+      const targetSize = {
+        width: targetBounds.width,
+        height: targetBounds.height,
+      };
+      pendingOpenPositionsRef.current = [
+        ...pendingOpenPositionsRef.current,
+        targetPosition,
+      ];
       const animationKey = `${id}-${Date.now()}`;
       const releaseCursor = startCursorOverride("watch");
 
@@ -102,6 +125,10 @@ export function WindowOpenAnimationProvider({
 
       window.setTimeout(() => {
         releaseCursor();
+        pendingOpenPositionsRef.current =
+          pendingOpenPositionsRef.current.filter(
+            (pendingPosition) => pendingPosition !== targetPosition,
+          );
         setAnimations((currentAnimations) =>
           currentAnimations.filter((animation) => animation.key !== animationKey)
         );
