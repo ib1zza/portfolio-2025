@@ -137,6 +137,11 @@
   display: flex;
   position: relative;
   z-index: 2;
+
+  &.buttonContainerInactive {
+    z-index: -2;
+    pointer-events: none;
+  }
 }
 
 .windowTopButton {

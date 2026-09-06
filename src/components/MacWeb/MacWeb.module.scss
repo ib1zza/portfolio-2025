@@ -3,7 +3,12 @@
   grid-template-rows: auto 1fr auto;
   height: 100%;
   min-height: ui(260px);
+  min-width: 0;
   background: $white;
+
+  @include mobile-touch {
+    min-height: 0;
+  }
 }
 
 .filterDef {
@@ -14,22 +19,55 @@
 
 .toolbar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: ui(6px);
   align-items: center;
   padding: ui(6px);
   border-bottom: $border;
+  min-width: 0;
+
+  @include mobile-touch {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: ui(6px);
+
+  @include mobile-touch {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+
+    > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
 }
 
 .body {
   display: grid;
   grid-template-columns: ui(140px) minmax(0, 1fr);
   min-height: 0;
+  min-width: 0;
+
+  @include mobile-touch {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
 }
 
 .bookmarks {
   border-right: $border;
   overflow: auto;
+
+  @include mobile-touch {
+    border-right: 0;
+    border-bottom: $border;
+    overflow: auto hidden;
+  }
 }
 
 .caption,
@@ -39,14 +77,34 @@
   @include textMain(ui(12px), ui(16px));
 }
 
+.caption {
+  @include mobile-touch {
+    display: none;
+  }
+}
+
 .note {
   border-top: $border;
+
+  @include mobile-touch {
+    padding: ui(6px);
+  }
 }
 
 .bookmarks ul {
   margin: 0;
   padding: ui(4px);
   list-style: none;
+
+  @include mobile-touch {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: ui(4px);
+    width: max-content;
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: ui(6px) ui(8px);
+  }
 }
 
 .bookmarks button {
@@ -55,14 +113,20 @@
   margin: 0;
   padding: ui(4px);
   border: 0;
-  background: transparent;
+  background: $white;
+  color: $black;
   text-align: left;
   @include textMain(ui(12px), ui(16px));
-}
 
-.selected {
-  background: $black;
-  color: $white;
+  @include mobile-touch {
+    width: max-content;
+    padding: ui(6px) ui(8px);
+    white-space: nowrap;
+  }
+
+  &.selected {
+    filter: invert(1);
+  }
 }
 
 .viewport {
@@ -82,6 +146,7 @@
   width: auto;
   max-width: 100%;
   height: auto;
+  filter: grayscale(1);
 }
 
 .liveFrame {
@@ -105,4 +170,10 @@
 .empty {
   margin: 0;
   padding: ui(12px);
+}
+
+.mobileHidden {
+  @include mobile-touch {
+    display: none;
+  }
 }

@@ -132,6 +132,16 @@ describe('FinderIcon', () => {
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
+  test('renders app-puzzle icon', () => {
+    const container = renderIcon('app-puzzle');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  test('renders app-scrapbook icon', () => {
+    const container = renderIcon('app-scrapbook');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
   test('renders saved-icon without savedIconId', () => {
     const container = renderIcon('saved-icon');
     expect(container.querySelector('svg')).toBeInTheDocument();

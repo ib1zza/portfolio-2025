@@ -41,7 +41,17 @@ describe('useFileSystem', () => {
     expect(state.items.mikhailCv?.parentId).toBe('about');
     expect(state.items.chooser?.type).toBe('app');
     expect(state.items.puzzle?.type).toBe('app');
+    expect(state.items.puzzle?.parentId).toBe('applications');
+    expect(
+      state.items.applications?.type === 'folder' &&
+        state.items.applications.children.includes('puzzle'),
+    ).toBe(true);
     expect(state.items.scrapbook?.type).toBe('app');
+    expect(state.items.scrapbook?.parentId).toBe('applications');
+    expect(
+      state.items.applications?.type === 'folder' &&
+        state.items.applications.children.includes('scrapbook'),
+    ).toBe(true);
     expect(state.items.sound?.type).toBe('app');
     expect(state.items.macWeb?.parentId).toBe('applications');
     expect(state.items.resEdit?.parentId).toBe('applications');

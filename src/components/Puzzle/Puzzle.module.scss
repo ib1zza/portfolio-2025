@@ -15,6 +15,17 @@
   gap: ui(1px);
 }
 
+.complete {
+  display: block;
+  box-sizing: content-box;
+  width: calc(#{ui(48px)} * 4 + #{ui(1px)} * 3);
+  height: calc(#{ui(48px)} * 4 + #{ui(1px)} * 3);
+  border: $border;
+  background: $white;
+  image-rendering: pixelated;
+  object-fit: fill;
+}
+
 .tile,
 .empty {
   width: ui(48px);
@@ -43,10 +54,8 @@
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: ui(8px);
-}
-
-.done {
-  @include textMain(ui(12px), ui(16px));
 }

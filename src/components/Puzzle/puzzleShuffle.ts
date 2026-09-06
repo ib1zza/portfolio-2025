@@ -33,17 +33,17 @@ const swap = (tiles: number[], a: number, b: number) => {
 };
 
 export const createShuffledTiles = (random = Math.random) => {
-  const tiles = [...SOLVED_TILES];
+  let tiles: number[] = [...SOLVED_TILES];
+  let previousBlank = -1;
 
-  for (let i = tiles.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
-  }
-
-  if (!isSolvable(tiles)) {
-    const first = tiles[0] === 0 ? 1 : 0;
-    const second = tiles[1] === 0 || first === 1 ? 2 : 1;
-    [tiles[first], tiles[second]] = [tiles[second], tiles[first]];
+  for (let step = 0; step < 80; step += 1) {
+    const blank = tiles.indexOf(0);
+    const options = getNeighborIndexes(blank).filter(
+      (index) => index !== previousBlank,
+    );
+    const next = options[Math.floor(random() * options.length)] ?? blank;
+    tiles = swap(tiles, blank, next);
+    previousBlank = blank;
   }
 
   if (isSolved(tiles)) {

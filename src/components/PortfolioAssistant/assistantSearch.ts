@@ -138,6 +138,13 @@ const DESKTOP_APPS = [
     text: "macweb mosaic browser dither snapshot bookmarks desktop app",
   },
   {
+    id: "puzzle",
+    title: "Puzzle",
+    summary: "Classic Macintosh 15-puzzle with a Happy Mac picture.",
+    details: ["Shuffle the tiles, show numbers, or Autosolve one move at a time."],
+    text: "puzzle sliding fifteen happy mac desktop app autosolve",
+  },
+  {
     id: "resEdit",
     title: "ResEdit",
     summary: "Read-only resource fork of this Macintosh.",

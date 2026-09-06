@@ -28,9 +28,17 @@ export const SubmenuContent = ({
   );
 };
 
-export const Submenu = memo(function Submenu({ items, onItemClick, setRef }: SubmenuProps) {
+export const Submenu = memo(function Submenu({
+  items,
+  onItemClick,
+  setRef,
+  align = "start",
+}: SubmenuProps) {
   return (
-    <div className={s.submenu} ref={setRef}>
+    <div
+      className={clsx(s.submenu, { [s.submenuEnd]: align === "end" })}
+      ref={setRef}
+    >
       {items.map((item, index) => (
         <SubmenuContent key={index} item={item} onClick={onItemClick} />
       ))}

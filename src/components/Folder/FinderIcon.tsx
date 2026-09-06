@@ -12,6 +12,8 @@ import TerminalSvg from "../../assets/icons/terminal.svg?react";
 import DitherCameraSvg from "../../assets/icons/dither-camera.svg?react";
 import MacWebSvg from "../../assets/icons/macweb.svg?react";
 import ResEditSvg from "../../assets/icons/resedit.svg?react";
+import PuzzleSvg from "../../assets/icons/puzzle.svg?react";
+import ScrapbookSvg from "../../assets/icons/scrapbook.svg?react";
 import { EmptyTrashIcon } from "./FinderIcons/EmptyTrashIcon";
 import { TrashIcon } from "./FinderIcons/TrashIcon";
 import { DiskIcon } from "./FinderIcons/DiskIcon";
@@ -52,7 +54,9 @@ export type FinderIconType =
   | "app-terminal"
   | "app-ditherCamera"
   | "app-macWeb"
-  | "app-resEdit";
+  | "app-resEdit"
+  | "app-puzzle"
+  | "app-scrapbook";
 
 interface FinderIconProps {
   id: string;
@@ -92,6 +96,10 @@ export const FinderIcon = memo(function FinderIcon({
   if (type === "app-macWeb") return <MacWebSvg />;
 
   if (type === "app-resEdit") return <ResEditSvg />;
+
+  if (type === "app-puzzle") return <PuzzleSvg />;
+
+  if (type === "app-scrapbook") return <ScrapbookSvg />;
 
   if (type === "saved-icon") {
     return <SavedIcon savedIconId={savedIconId} />;

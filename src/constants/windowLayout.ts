@@ -54,7 +54,7 @@ const SIZE = {
   documentNoteSize: { width: 360, height: 260 },
   terminalSize: { width: 560, height: 360 },
   chooserSize: { width: 360, height: 270 },
-  puzzleSize: { width: 320, height: 380 },
+  puzzleSize: { width: 360, height: 400 },
   scrapbookSize: { width: 380, height: 320 },
   soundSize: { width: 320, height: 240 },
   macwebSize: { width: 640, height: 420 },

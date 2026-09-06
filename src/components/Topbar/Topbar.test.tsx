@@ -132,7 +132,47 @@ describe('Topbar', () => {
     expect(screen.getByText('Sound')).toBeInTheDocument();
     expect(screen.getByText('About This Macintosh...')).toBeInTheDocument();
     expect(screen.getByText('Shut Down...')).toBeInTheDocument();
+    expect(screen.queryByText('Show Balloons')).not.toBeInTheDocument();
+  });
+
+  test('opens Show Balloons from the help button', () => {
+    render(<Topbar />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Help' }));
     expect(screen.getByText('Show Balloons')).toBeInTheDocument();
+  });
+
+  test('marks the balloons help control as mobile-hidden', () => {
+    render(<Topbar />);
+    const help = screen.getByRole('button', { name: 'Help' });
+    expect(help.parentElement?.className).toMatch(/mobileHidden/);
+  });
+
+  test('hides the sound toggle on mobile and keeps Sound in the Apple menu', () => {
+    render(<Topbar />);
+    expect(
+      screen.getByRole('button', { name: /Mute Sound|Unmute Sound/ }).parentElement
+        ?.className,
+    ).toMatch(/mobileHidden/);
+
+    fireEvent.pointerDown(screen.getByText('¤'));
+    expect(screen.getByText('Sound')).toBeInTheDocument();
+  });
+
+  test('shows only the first custom menu tab on mobile', () => {
+    useMenuStore.setState({
+      customTabs: [
+        { title: 'Tools', submenu: [{ title: 'Pencil', action: vi.fn() }] },
+        { title: 'Image', submenu: [{ title: 'Clear Canvas', action: vi.fn() }] },
+      ],
+    });
+
+    render(<Topbar />);
+    expect(screen.getByText('Tools').parentElement?.className).not.toMatch(
+      /mobileHidden/,
+    );
+    expect(screen.getByText('Image').parentElement?.className).toMatch(
+      /mobileHidden/,
+    );
   });
 
   test('renders clock', () => {

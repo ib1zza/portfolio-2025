@@ -69,6 +69,8 @@ export const APPLICATION_ITEM_IDS: readonly string[] = [
   "ditherCamera",
   "macWeb",
   "resEdit",
+  "puzzle",
+  "scrapbook",
 ];
 
 /** @deprecated Apps live in Applications. Kept as an alias of APPLICATION_ITEM_IDS. */

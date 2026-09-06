@@ -3,7 +3,14 @@
   grid-template-columns: ui(72px) ui(148px) minmax(0, 1fr);
   height: 100%;
   min-height: ui(240px);
+  min-width: 0;
   background: $white;
+
+  @include mobile-touch {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    min-height: 0;
+  }
 }
 
 .kinds,
@@ -17,6 +24,26 @@
   list-style: none;
   border-right: $border;
   overflow: auto;
+
+  @include mobile-touch {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: ui(6px);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: ui(6px) ui(8px);
+    border-right: 0;
+    border-bottom: $border;
+    overflow: auto hidden;
+  }
+}
+
+.list li {
+  @include mobile-touch {
+    flex: 0 0 auto;
+  }
 }
 
 .kinds button,
@@ -32,6 +59,12 @@
   text-align: left;
   @include textMain(ui(12px), 1);
 
+  @include mobile-touch {
+    padding: ui(6px) ui(8px);
+    max-width: none;
+    white-space: nowrap;
+  }
+
   &.selected {
     filter: invert(1);
   }
@@ -45,6 +78,11 @@
   padding: ui(10px);
   overflow: auto;
   @include textMain(ui(12px), ui(16px));
+
+  @include mobile-touch {
+    min-height: 0;
+    padding: ui(8px);
+  }
 }
 
 .infoTitle {

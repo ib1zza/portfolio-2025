@@ -211,8 +211,8 @@ export const ROUTE_METADATA: Record<string, RouteMeta> = {
   },
   puzzle: {
     title: "Puzzle — ib1zza",
-    description: "The classic Macintosh 15-puzzle desk accessory, with a Happy Mac tile picture.",
-    ogTitle: "Puzzle — Classic Macintosh DA",
+    description: "The classic Macintosh 15-puzzle application, with a Happy Mac tile picture and Autosolve.",
+    ogTitle: "Puzzle — ib1zza",
   },
   scrapbook: {
     title: "Scrapbook — ib1zza",

@@ -61,23 +61,29 @@ export const MacWeb = memo(function MacWeb({ isActive: _isActive }: MacWebProps)
           Back
         </MacButton>
         <MacTextInput readOnly value={page.address} aria-label="Address" />
-        <MacButton
-          type="button"
-          isPressed={mode === "snapshot"}
-          onClick={() => setMode("snapshot")}
-        >
-          Snapshot
-        </MacButton>
-        <MacButton
-          type="button"
-          isPressed={mode === "live"}
-          onClick={() => setMode("live")}
-        >
-          Live
-        </MacButton>
-        <MacButton type="button" onClick={() => openLive(page.liveUrl)}>
-          Open Window
-        </MacButton>
+        <div className={s.modes}>
+          <MacButton
+            type="button"
+            isPressed={mode === "snapshot"}
+            onClick={() => setMode("snapshot")}
+          >
+            Snapshot
+          </MacButton>
+          <MacButton
+            type="button"
+            isPressed={mode === "live"}
+            onClick={() => setMode("live")}
+          >
+            Live
+          </MacButton>
+          <MacButton
+            type="button"
+            aria-label="Open Window"
+            onClick={() => openLive(page.liveUrl)}
+          >
+            Open<span className={s.mobileHidden}> Window</span>
+          </MacButton>
+        </div>
       </div>
       <div className={s.body}>
         <aside className={s.bookmarks}>
@@ -88,6 +94,7 @@ export const MacWeb = memo(function MacWeb({ isActive: _isActive }: MacWebProps)
                 <button
                   type="button"
                   className={item.id === page.id ? s.selected : undefined}
+                  aria-pressed={item.id === page.id}
                   onClick={() => goTo(item)}
                 >
                   {item.title}
@@ -113,7 +120,6 @@ export const MacWeb = memo(function MacWeb({ isActive: _isActive }: MacWebProps)
                   className={s.sheet}
                   src={getAssetPath(src)}
                   alt=""
-                  style={{ filter: `url(#${filterId})` }}
                 />
               ))}
             </div>
@@ -131,7 +137,7 @@ export const MacWeb = memo(function MacWeb({ isActive: _isActive }: MacWebProps)
       <p className={s.note}>
         {mode === "live"
           ? "Live is an iframe with a 1-bit threshold filter. Real Bayer needs pixels; CORS blocks that. If the frame is blank, the site forbids embedding."
-          : "Snapshots scroll in 1-bit. Add macWebSnapshots in portfolio.ts — one tall capture or several page slices."}
+          : "Snapshots scroll in grayscale. Add macWebSnapshots in portfolio.ts — one tall capture or several page slices."}
       </p>
     </div>
   );

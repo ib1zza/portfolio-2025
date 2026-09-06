@@ -30,6 +30,7 @@ export const BALLOON_COPY: Record<string, string> = {
   sound: "Volume, chime, and system clicks.",
   macWeb: "1-bit snapshots of live sites. Not an iframe.",
   resEdit: "Get Info on CURS, FONT, DITL, CODE, ICN# — look, don't edit.",
+  puzzle: "The 15-puzzle. Shuffle, or let Autosolve walk it home.",
 };
 
 export const getBalloonCopy = (id: string, fallbackName: string) =>

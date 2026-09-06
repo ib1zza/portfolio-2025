@@ -34,18 +34,18 @@ export const WindowTitleBar = memo(function WindowTitleBar({
         </button>
       </div>
       <div className={s.title}>{title}</div>
-      {showZoomToFit ? (
-        <div className={s.buttonContainer}>
-          <button
-            className={clsx(s.windowTopButton, s.windowTopButtonClose)}
-            onClick={onZoomToFit}
-          >
-            <SparkleSvg />
-          </button>
-        </div>
-      ) : (
-        <div className={s.buttonContainer} aria-hidden="true" />
-      )}
+      <div
+        className={clsx(s.buttonContainer, !showZoomToFit && s.buttonContainerInactive)}
+        aria-hidden={!showZoomToFit}
+      >
+        <button
+          className={clsx(s.windowTopButton, s.windowTopButtonClose)}
+          onClick={onZoomToFit}
+          tabIndex={showZoomToFit ? undefined : -1}
+        >
+          <SparkleSvg />
+        </button>
+      </div>
     </div>
   );
 });

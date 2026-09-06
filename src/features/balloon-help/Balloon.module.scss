@@ -1,0 +1,191 @@
+.wrap {
+  display: inline-block;
+  pointer-events: none;
+  position: relative;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: ui(7px) minmax(0, 1fr) ui(7px);
+  grid-template-rows: ui(7px) minmax(0, 1fr) ui(7px);
+  isolation: isolate;
+  max-width: ui(200px);
+  min-height: ui(16px);
+  min-width: ui(16px);
+  position: relative;
+  width: max-content;
+}
+
+.corner {
+  display: block;
+  height: ui(7px);
+  image-rendering: pixelated;
+  width: ui(7px);
+}
+
+.cornerTopLeft {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.cornerTopRight {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.cornerBottomLeft {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.cornerBottomRight {
+  grid-column: 3;
+  grid-row: 3;
+}
+
+.edgeTop {
+  align-self: stretch;
+  background:
+    linear-gradient($black, $black) top / 100% ui(1px) no-repeat,
+    $white;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.edgeBottom {
+  align-self: stretch;
+  background:
+    linear-gradient($black, $black) bottom / 100% ui(2px) no-repeat,
+    $white;
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.edgeLeft {
+  background:
+    linear-gradient($black, $black) left / ui(1px) 100% no-repeat,
+    $white;
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: stretch;
+}
+
+.edgeRight {
+  background:
+    linear-gradient($black, $black) right / ui(2px) 100% no-repeat,
+    $white;
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: stretch;
+}
+
+.fill {
+  background: $white;
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.content {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  padding: ui(8px) ui(10px) ui(10px);
+  position: relative;
+  z-index: 1;
+  @include textMain(ui(11px), ui(14px));
+}
+
+.beak {
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.wrap[data-beak="topLeft"] {
+  padding-top: ui(17px);
+
+  .beak {
+    height: ui(18px);
+    left: 0;
+    top: ui(-17px);
+    width: ui(17px);
+  }
+}
+
+.wrap[data-beak="topRight"] {
+  padding-top: ui(16px);
+
+  .beak {
+    height: ui(17px);
+    right: 0;
+    top: ui(-16px);
+    width: ui(16px);
+  }
+}
+
+.wrap[data-beak="bottomLeft"] {
+  padding-bottom: ui(18px);
+
+  .beak {
+    bottom: ui(-18px);
+    height: ui(20px);
+    left: 0;
+    width: ui(18px);
+  }
+}
+
+.wrap[data-beak="bottomRight"] {
+  padding-bottom: ui(16px);
+
+  .beak {
+    bottom: ui(-16px);
+    height: ui(18px);
+    right: 0;
+    width: ui(17px);
+  }
+}
+
+.wrap[data-beak="leftTop"] {
+  padding-left: ui(16px);
+
+  .beak {
+    height: ui(16px);
+    left: ui(-16px);
+    top: 0;
+    width: ui(17px);
+  }
+}
+
+.wrap[data-beak="leftBottom"] {
+  padding-left: ui(17px);
+
+  .beak {
+    bottom: 0;
+    height: ui(17px);
+    left: ui(-17px);
+    width: ui(18px);
+  }
+}
+
+.wrap[data-beak="rightTop"] {
+  padding-right: ui(17px);
+
+  .beak {
+    height: ui(17px);
+    right: ui(-17px);
+    top: 0;
+    width: ui(19px);
+  }
+}
+
+.wrap[data-beak="rightBottom"] {
+  padding-right: ui(18px);
+
+  .beak {
+    bottom: 0;
+    height: ui(19px);
+    right: ui(-18px);
+    width: ui(20px);
+  }
+}

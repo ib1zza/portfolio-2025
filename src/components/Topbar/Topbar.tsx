@@ -19,6 +19,7 @@ import { useSoundManagerState } from "../../hooks/useSoundManagerState";
 import { soundManager } from "../../utils/soundManager";
 import SpeakerSvg from "../../assets/icons/speaker.svg?react";
 import SpeakerMutedSvg from "../../assets/icons/speaker-muted.svg?react";
+import HelpSvg from "../../assets/icons/help.svg?react";
 import s from "./Topbar.module.scss";
 
 import type { TabData } from "./types";
@@ -39,7 +40,9 @@ const SpeakerIcon = ({ enabled }: { enabled: boolean }) =>
   enabled ? <SpeakerSvg /> : <SpeakerMutedSvg />;
 
 export function Topbar() {
-  const [activeMenuIndex, setActiveMenuIndex] = useState<number | null>(null);
+  const [activeMenuIndex, setActiveMenuIndex] = useState<
+    number | "help" | null
+  >(null);
   const [isMousePressed, setIsMousePressed] = useState(false);
   const [isAppleSpecialMenuActive, setIsAppleSpecialMenuActive] =
     useState(false);
@@ -50,6 +53,7 @@ export function Topbar() {
     soundManager.setSoundEnabled(!soundManager.isSoundEnabled());
   }, []);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const helpTabRef = useRef<HTMLDivElement | null>(null);
   const submenuRef = useRef<HTMLDivElement | null>(null);
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
   const focusedFileId = useWindowManager((state) =>
@@ -265,11 +269,6 @@ export function Topbar() {
                 title: "Sound",
                 action: () => openPortfolioWindow("sound"),
               },
-              {
-                title: "Show Balloons",
-                action: toggleBalloons,
-                checked: balloonsEnabled,
-              },
               null,
               {
                 title: "Shut Down...",
@@ -315,7 +314,10 @@ export function Topbar() {
         mobileHidden: true,
         submenu: editMenuOverrides || undefined,
       },
-      ...customTabs,
+      ...customTabs.map((tab, index) => ({
+        ...tab,
+        mobileHidden: index > 0,
+      })),
       {
         title: "Window",
         mobileHidden: true,
@@ -410,8 +412,6 @@ export function Topbar() {
       soundEnabled,
       toggleSound,
       openDialog,
-      balloonsEnabled,
-      toggleBalloons,
       isCvFocused,
       emptyTrash,
       trashCount,
@@ -454,6 +454,8 @@ export function Topbar() {
         if (!tab) return false;
         return tab.firstElementChild?.contains(target);
       });
+      const clickedOnHelpTitle =
+        helpTabRef.current?.firstElementChild?.contains(target) ?? false;
 
       if (clickedOnSubmenu) {
         setIsMousePressed(false);
@@ -461,7 +463,7 @@ export function Topbar() {
       }
 
       if (isTouchLikePointer(event) || isMobilePointerMode()) {
-        if (!clickedOnTabTitle) setActiveMenuIndex(null);
+        if (!clickedOnTabTitle && !clickedOnHelpTitle) setActiveMenuIndex(null);
       } else {
         setActiveMenuIndex(null);
       }
@@ -496,6 +498,25 @@ export function Topbar() {
       markFound("special-menu");
     }
   }, [isAppleSpecialMenuActive, markFound]);
+
+  const handlePointerDownOnHelp = useCallback(
+    (event: ReactPointerEvent) => {
+      event.preventDefault();
+      if (
+        event.pointerType === "touch" ||
+        event.pointerType === "pen" ||
+        isMobilePointerMode()
+      ) {
+        setIsMousePressed(false);
+        setActiveMenuIndex((current) => (current === "help" ? null : "help"));
+        return;
+      }
+
+      setIsMousePressed(true);
+      setActiveMenuIndex("help");
+    },
+    [],
+  );
 
   const handlePointerDownOnTab = useCallback(
     (event: ReactPointerEvent, index: number) => {
@@ -566,15 +587,48 @@ export function Topbar() {
           </div>
         );
       })}
-      <button
-        className={s.soundToggle}
-        onClick={toggleSound}
-        title={soundEnabled ? "Mute Sound" : "Unmute Sound"}
-        aria-label={soundEnabled ? "Mute Sound" : "Unmute Sound"}
-      >
-        <SpeakerIcon enabled={soundEnabled} />
-      </button>
-      <div className={s.clock}>{clock}</div>
+      <div className={s.status}>
+        <div className={s.mobileHidden}>
+          <button
+            className={s.soundToggle}
+            onClick={toggleSound}
+            title={soundEnabled ? "Mute Sound" : "Unmute Sound"}
+            aria-label={soundEnabled ? "Mute Sound" : "Unmute Sound"}
+          >
+            <SpeakerIcon enabled={soundEnabled} />
+          </button>
+        </div>
+        <div className={clsx(s.tab, s.mobileHidden)} ref={helpTabRef}>
+          <button
+            type="button"
+            className={clsx(s.helpToggle, {
+              [s.active]: activeMenuIndex === "help",
+            })}
+            onPointerDown={handlePointerDownOnHelp}
+            title="Help"
+            aria-label="Help"
+            aria-expanded={activeMenuIndex === "help"}
+            aria-haspopup="menu"
+          >
+            <HelpSvg />
+          </button>
+          {activeMenuIndex === "help" && (
+            <Submenu
+              items={[
+                {
+                  title: "Show Balloons",
+                  action: toggleBalloons,
+                  checked: balloonsEnabled,
+                },
+              ]}
+              onItemClick={handleSubmenuItemClick}
+              setRef={setSubmenuRef}
+              align="end"
+            />
+          )}
+        </div>
+        <div className={s.clock}>{clock}</div>
+      </div>
     </div>
   );
 }
