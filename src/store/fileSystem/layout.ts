@@ -82,6 +82,7 @@ export const ROOT_ALIAS_ITEM_IDS: readonly string[] = [
 
 export const ROOT_FILE_ITEM_IDS: readonly string[] = ["credits"];
 export const ROOT_SYSTEM_ITEM_IDS: readonly string[] = [
+  "outletHd",
   "grokhotovHd",
   "apexHd",
   "mediaHd",

@@ -1,4 +1,8 @@
-import { portfolio, type PortfolioLink } from "../../data/portfolio";
+import {
+  portfolio,
+  type PortfolioLink,
+  type PortfolioProject,
+} from "../../data/portfolio";
 import { EASTER_EGG_DEFINITIONS } from "../../features/easter-eggs/easterEggDefinitions";
 
 export type AssistantLanguage = "en";
@@ -137,8 +141,11 @@ const DESKTOP_APPS = [
     id: "resEdit",
     title: "ResEdit",
     summary: "Read-only resource fork of this Macintosh.",
-    details: ["CURS, FONT, DITL, CODE, and ICN# from the live UI."],
-    text: "resedit resources cursor font dialog shader icon desktop app",
+    details: [
+      "Get Info on CURS, FONT, DITL, CODE, and ICN#.",
+      "Try live dialogs or jump to MacWeb, Dither Studio, and Icon Painter.",
+    ],
+    text: "resedit resources cursor font dialog shader icon get info desktop app",
   },
 ];
 
@@ -225,7 +232,7 @@ const searchDocuments: SearchDocument[] = [
     id: "skills",
     title: "Skills",
     summary:
-      "Installed in System Folder → Extensions. Open a .ext file to see which projects use that skill.",
+      "Installed in System Folder -> Extensions. Open a .ext file to see which projects use that skill.",
     links: portfolio.contacts,
     details: portfolio.focusAreas,
     fields: [
@@ -271,7 +278,7 @@ const searchDocuments: SearchDocument[] = [
       },
     ],
   })),
-  ...portfolio.projects.map<SearchDocument>((project) => ({
+  ...portfolio.projects.map<SearchDocument>((project: PortfolioProject) => ({
     kind: "project",
     id: project.id,
     title: project.title,
@@ -526,7 +533,7 @@ const composeLocalAnswer = (question: string, hits: PortfolioSearchHit[]) => {
     normalizedQuestion.includes("nuxt");
 
   if (hasSimplex) {
-    return `For Simplex, this was a commercial production Nuxt 4, Vue 3, and TypeScript dental clinic website. The work included a UI kit, responsive pages, animations, sliders, form-related UI, and Lighthouse-oriented performance.\n${topHits}`;
+    return `For Simplex, this was a commercial production Nuxt 4, Vue 3, and TypeScript dental clinic website. The work included service and doctor pages, Swiper cases, symptom maps, shared media components, forms, and page-load work.\n${topHits}`;
   }
 
   if (hasFirebase) {
@@ -542,7 +549,7 @@ const composeLocalAnswer = (question: string, hits: PortfolioSearchHit[]) => {
   }
 
   if (hasCommercial) {
-    return `The commercial Vue and Nuxt experience is tied to GROKHOTOV STUDIO and production projects such as Simplex Clinic, Silkworm, and current 3D Outlet work. The focus is Nuxt and Vue pages, reusable UI kits, animation, ecommerce UI, and performance.\n${topHits}`;
+    return `Current commercial work is at 3D Outlet as Lead Frontend developer on the Nuxt ecommerce storefront. Earlier Vue and Nuxt studio work includes GROKHOTOV STUDIO projects such as Simplex Clinic and Silkworm. The focus is Nuxt and Vue pages, reusable UI kits, animation, ecommerce UI, and performance.\n${topHits}`;
   }
 
   return `I found these relevant portfolio entries:\n${topHits}`;

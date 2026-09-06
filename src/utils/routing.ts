@@ -30,6 +30,7 @@ const PATH_TO_ITEM_ID: Record<string, string> = {
   "mikhail-cv": "mikhailCv",
   macweb: "macWeb",
   resedit: "resEdit",
+  "3d-outlet-hd": "outletHd",
   "grokhotov-hd": "grokhotovHd",
   "apex-hd": "apexHd",
   "system-folder": "systemFolder",
@@ -60,6 +61,7 @@ const ITEM_ID_TO_PATH: Record<string, string> = {
   mikhailCv: "mikhail-cv",
   macWeb: "macweb",
   resEdit: "resedit",
+  outletHd: "3d-outlet-hd",
   grokhotovHd: "grokhotov-hd",
   apexHd: "apex-hd",
   systemFolder: "system-folder",
@@ -237,9 +239,14 @@ export const ROUTE_METADATA: Record<string, RouteMeta> = {
     description: "Read-only resource vitrine for cursors, fonts, dialogs, dither code, and Finder icons.",
     ogTitle: "ResEdit — Mikhail (ib1zza)",
   },
+  "3d-outlet-hd": {
+    title: "3D Outlet HD — ib1zza",
+    description: "Work disk for 3D Outlet: alias to the current ecommerce storefront.",
+    ogTitle: "3D Outlet HD — Mikhail (ib1zza)",
+  },
   "grokhotov-hd": {
     title: "GROKHOTOV HD — ib1zza",
-    description: "Work disk for GROKHOTOV STUDIO: aliases to Simplex Clinic and 3D Outlet.",
+    description: "Work disk for GROKHOTOV STUDIO: alias to Simplex Clinic.",
     ogTitle: "GROKHOTOV HD — Mikhail (ib1zza)",
   },
   "apex-hd": {

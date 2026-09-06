@@ -3,12 +3,7 @@ export interface PortfolioLink {
   href: string;
 }
 
-type ProjectKind =
-  | "commercial"
-  | "pet"
-  | "legacy"
-  | "current"
-  | "internal";
+type ProjectKind = "commercial" | "pet" | "legacy" | "current" | "internal";
 
 type ProjectAvailability =
   | "public"
@@ -111,10 +106,10 @@ export interface ExperienceItem {
 export const portfolio = {
   profile: {
     name: "Mikhail Pshenichny",
-    role: "Frontend developer",
+    role: "Lead Frontend developer",
     location: "Saint Petersburg, Russia",
     summary:
-      "Frontend developer with commercial experience in Nuxt, Vue, React, and TypeScript. I build responsive interfaces, reusable UI kits, animation-rich pages, and performance-oriented production websites.",
+      "Lead Frontend developer at 3D Outlet, with commercial experience in Nuxt, Vue, React, and TypeScript. I build responsive interfaces, reusable UI kits, animation-rich pages, and performance-oriented production websites.",
     focus: [
       "Commercial Nuxt/Vue websites",
       "React + TypeScript applications",
@@ -165,9 +160,21 @@ export const portfolio = {
   ],
   experience: [
     {
+      id: "3d-outlet-work",
+      company: "3D Outlet",
+      period: "Mar 2026 - Present",
+      role: "Lead Frontend developer",
+      highlights: [
+        "Lead frontend development of the Nuxt 4 ecommerce storefront.",
+        "Own catalog, product, cart, checkout, warranty, and wholesale UI.",
+        "Ship checkout integrations, multi-market storefronts, and SSR/SSG cache work.",
+        "Guide Vue admin/CMS pieces for warranties, sales metrics, and product tables.",
+      ],
+    },
+    {
       id: "grokhotov-studio",
       company: "GROKHOTOV STUDIO",
-      period: "Sep 2025 - Present",
+      period: "Sep 2025 - Mar 2026",
       role: "Nuxt developer",
       highlights: [
         "Build interactive interfaces with Vue 3, Composition API, and Nuxt 4.",
@@ -211,7 +218,7 @@ export const portfolio = {
       id: "featured",
       title: "Featured Projects",
       description: "Commercial and production-ready projects.",
-      projectIds: ["portfolio-2025", "simplex", "silkworm", "3d-outlet"],
+      projectIds: ["3d-outlet", "portfolio-2025", "simplex", "silkworm"],
     },
     {
       id: "legacy",
@@ -224,13 +231,13 @@ export const portfolio = {
   projects: [
     {
       id: "portfolio-2025",
-      title: "Classic Macintosh Portfolio",
+      title: "Macintosh Portfolio",
       year: "2025",
       status: "Personal production project",
       kind: "pet",
       availability: "public",
       featured: true,
-      priority: 0,
+      priority: 1,
       role: "Frontend developer",
       stack: [
         "React 19",
@@ -276,7 +283,7 @@ export const portfolio = {
       kind: "commercial",
       availability: "public",
       featured: true,
-      priority: 1,
+      priority: 2,
       client: "Simplex Clinic",
       agency: "GROKHOTOV STUDIO",
       period: "2025 - 2026",
@@ -290,52 +297,60 @@ export const portfolio = {
         "Motion",
         "nuxt-swiper",
         "Maska",
-        "ESLint",
-        "Prettier",
       ],
       summary:
-        "Production website for a dental clinic with service pages, appointment-oriented user flow, responsive layouts, animations, and performance-focused Nuxt implementation.",
+        "Production website for Simplex Clinic: services, doctors, case portfolio, vacancies, and appointment-oriented flows on Nuxt 4 and Vue 3.",
       responsibilities: [
-        "Developed responsive Nuxt pages and reusable layout sections.",
-        "Built and maintained a project UI kit: buttons, inputs, cards, typography, section primitives, and reusable interface blocks.",
-        "Implemented animation logic, scroll-based interactions, page transitions, and slider interactions.",
-        "Worked on frontend logic for interactive blocks and form-related UI.",
-        "Optimized Lighthouse-oriented performance through lazy loading, media optimization, and Nuxt rendering practices.",
-        "Adapted layouts for desktop, tablet, and mobile breakpoints.",
+        "Built and shipped inner pages: services, service slugs, doctors, portfolio cases, vacancies, documents, and contacts.",
+        "Implemented interactive service symptom maps, FAQ blocks, and treatment-stage layouts wired to backend content.",
+        "Worked on Swiper galleries (portfolio stories, tech slider, doctor showcases) including fade, autoplay, and category resets.",
+        "Refactored shared image/video primitives (CommonImg, CommonVideo) and reused them across pages.",
+        "Handled forms (job applications with captcha, tax/documents, payment/certificate flows) and input accessibility.",
+        "Optimized first-page load, scroll pagination, and media handling after release.",
       ],
       features: [
-        "Service-oriented website structure.",
-        "Appointment-focused user journey.",
-        "Responsive commercial landing and inner pages.",
-        "Animated interface sections.",
-        "Reusable UI components.",
+        "Service catalog with slug pages, FAQ, and symptom maps.",
+        "Doctor profiles with education files and showcases.",
+        "Portfolio cases with sliders and category navigation.",
+        "Vacancies and job application form.",
+        "Responsive header, documents, and contacts pages.",
       ],
       highlights: [
-        "Built a scalable UI kit for consistent page development.",
-        "Implemented polished animations without hurting page usability.",
-        "Improved Lighthouse-oriented performance and best-practice metrics.",
-        "Delivered commercial production UI on Nuxt and Vue.",
+        "Large share of post-release UI, slider, and page work on an existing Nuxt clinic site.",
+        "Interactive symptom maps and portfolio sliders, not only static landing blocks.",
+        "Shared media components and accessibility labels across main commercial pages.",
+        "Load and scroll work on home, portfolio, and services after launch.",
       ],
-      metrics: [
+      macWebSnapshots: [{ src: "/projects/simplex/macweb-home.png" }],
+      images: [
         {
-          label: "Lighthouse",
-          value: "80 → 96+",
-          note: "Performance improved from the mid-80s into the mid-90s after lazy loading, media optimization, and Nuxt rendering work.",
+          src: "/projects/simplex/home.png",
+          alt: "Simplex Clinic home page",
+          caption: "Home",
+        },
+        {
+          src: "/projects/simplex/services.png",
+          alt: "Simplex Clinic services page",
+          caption: "Services",
+        },
+        {
+          src: "/projects/simplex/portfolio.png",
+          alt: "Simplex Clinic portfolio page",
+          caption: "Portfolio",
+        },
+        {
+          src: "/projects/simplex/doctors.png",
+          alt: "Simplex Clinic doctors page",
+          caption: "Doctors",
         },
       ],
-      // TODO: add Simplex production screenshots when assets are ready.
-      // MacWeb: drop full-page captures here to make the snapshot scrollable.
-      // macWebSnapshots: [
-      //   { src: "/projects/simplex/macweb-home.png" },
-      //   { src: "/projects/simplex/macweb-services.png" },
-      // ],
       caseStudy: {
         problem:
-          "The project needed a polished commercial website for a premium dental clinic with a clean visual system, responsive pages, and smooth interaction details.",
+          "The clinic already had a Nuxt site that needed production pages, interactive service tools, and media-heavy portfolio/doctor flows — not a greenfield rewrite.",
         solution:
-          "I implemented reusable Nuxt/Vue UI components, built the UI kit, added animation and slider interactions, and optimized the frontend for Lighthouse-oriented metrics.",
+          "I owned a large part of the frontend after launch: service and doctor pages, Swiper cases, symptom maps, shared image/video components, forms, and page-load work.",
         result:
-          "The project became a production-ready clinic website with reusable components, responsive layouts, and performance-focused implementation.",
+          "The live site covers services, doctors, portfolio, and hiring flows with reusable media blocks and interactive sections.",
       },
       model: {
         kind: "tooth",
@@ -361,7 +376,7 @@ export const portfolio = {
       kind: "commercial",
       availability: "public",
       featured: true,
-      priority: 2,
+      priority: 3,
       client: "Silkworm",
       role: "Frontend developer",
       stack: ["Ecommerce", "Catalog", "Cart", "Responsive UI"],
@@ -427,41 +442,87 @@ export const portfolio = {
       id: "3d-outlet",
       title: "3D Outlet",
       year: "2026",
-      status: "Current commercial ecommerce work",
+      status: "Current commercial project",
       kind: "current",
-      availability: "private",
+      availability: "public",
       featured: true,
-      priority: 3,
-      role: "Frontend developer",
-      stack: ["Nuxt", "Vue", "TypeScript", "Ecommerce", "Performance"],
+      priority: 0,
+      client: "3D Outlet",
+      period: "Mar 2026 - Present",
+      role: "Lead Frontend developer",
+      stack: [
+        "Nuxt 4",
+        "Vue 3",
+        "TypeScript",
+        "Pinia",
+        "Sass",
+        "Motion",
+        "Swiper",
+        "VeeValidate",
+        "VueUse",
+        "Storybook",
+      ],
       summary:
-        "Current commercial ecommerce work for an online store focused on 3D printers and related products.",
+        "Production ecommerce for a 3D-printer store: catalog, product bundles, cart, checkout, warranties, and multi-market storefront on Nuxt 4.",
       responsibilities: [
-        "Develop responsive ecommerce pages and reusable storefront components.",
-        "Work on product catalog UI, product presentation, and commerce-oriented page sections.",
-        "Improve frontend performance and loading behavior in a Nuxt environment.",
+        "Owned a large share of the Nuxt storefront: catalog, product pages, cart, checkout, wholesale, and account-adjacent UI.",
+        "Built catalog bundles, product-type filters, rich content on bundle pages, and price-filter / sort behavior.",
+        "Implemented checkout delivery flows, including Ozon PVZ map/list, pickup quotes, and Yandex Split widgets.",
+        "Worked on warranties (product-page flow, serial validation, gift filament with printers) and related cart edge cases.",
+        "Tuned SSR/SSG caching headers, catalog SWR, and browser cache behavior for storefront routes.",
+        "Also shipped Vue admin/CMS pieces: warranty lists, dashboard sales metrics/export, and adaptive product tables.",
       ],
       features: [
-        "Product catalog.",
-        "Storefront pages.",
-        "Commercial product presentation.",
-        "Responsive ecommerce UI.",
+        "Catalog with filters, sorting, and product bundles.",
+        "Cart and checkout with pickup points and installment widgets.",
+        "Warranty and serial-number flows.",
+        "Wholesale and legal-entity pages.",
+        "RU / BY / KZ storefront variants.",
       ],
       highlights: [
-        "Current production-oriented ecommerce work.",
-        "Good candidate for a detailed case study with screenshots and performance notes.",
-        "Private case study until public materials are ready.",
+        "Majority of recent storefront commits: catalog, cart, checkout, and warranties.",
+        "Checkout integrations (Ozon PVZ, Yandex Split) and multi-market setup.",
+        "SSR/SSG route caching and catalog performance work.",
+        "Matching admin work for warranties and sales reports.",
       ],
-      accessNote:
-        "Live link and source code are unavailable. Case study can be expanded with sanitized screenshots later.",
-      // TODO: add 3D Outlet screenshots, links, and public materials when they can be shared.
+      macWebSnapshots: [{ src: "/projects/3d-outlet/macweb-home.png" }],
+      images: [
+        {
+          src: "/projects/3d-outlet/home.png",
+          alt: "3D Outlet home page",
+          caption: "Home",
+        },
+        {
+          src: "/projects/3d-outlet/catalog.png",
+          alt: "3D Outlet catalog",
+          caption: "Catalog",
+        },
+        {
+          src: "/projects/3d-outlet/product.png",
+          alt: "3D Outlet printers catalog",
+          caption: "Printers",
+        },
+        {
+          src: "/projects/3d-outlet/wholesale.png",
+          alt: "3D Outlet wholesale page",
+          caption: "Wholesale",
+        },
+      ],
+      caseStudy: {
+        problem:
+          "The store needed a production Nuxt shop for printers, filament, and accessories — catalog complexity, delivery options, and warranty flows on top of an existing codebase.",
+        solution:
+          "I worked across catalog, bundles, cart, checkout (pickup maps, Split), warranties, wholesale, and caching, plus related Vue admin screens.",
+        result:
+          "The public storefront and admin cover the live commerce journey from catalog to pickup checkout, with multi-market routes.",
+      },
       model: {
         kind: "printer",
         label: "Interactive 1-bit printer model",
         src: "/models/printer-scanner.glb",
         scale: 2.2,
       },
-      links: [],
+      links: [{ label: "Live", href: "https://www.3d-outlet.ru/" }],
     },
     {
       id: "realtime-chat",

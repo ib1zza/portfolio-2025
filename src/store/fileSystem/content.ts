@@ -113,7 +113,7 @@ export const aboutContent = [
   { type: "heading", text: "Skills" },
   {
     type: "paragraph",
-    text: "Installed in System Folder → Extensions. Open Nuxt.ext to see the projects that ship it.",
+    text: "Installed in System Folder -> Extensions. Open Nuxt.ext to see the projects that ship it.",
   },
   { type: "heading", text: "Experience" },
   ...portfolio.experience.flatMap<DocumentBlock>((item) => [

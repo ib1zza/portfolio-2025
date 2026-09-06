@@ -24,6 +24,7 @@ describe("Routing Utilities", () => {
       expect(getFileSystemItemIdFromPath("/mikhail-cv")).toBe("mikhailCv");
       expect(getFileSystemItemIdFromPath("/macweb")).toBe("macWeb");
       expect(getFileSystemItemIdFromPath("/resedit")).toBe("resEdit");
+      expect(getFileSystemItemIdFromPath("/3d-outlet-hd")).toBe("outletHd");
       expect(getFileSystemItemIdFromPath("/grokhotov-hd")).toBe("grokhotovHd");
       expect(getFileSystemItemIdFromPath("/apex-hd")).toBe("apexHd");
       expect(getFileSystemItemIdFromPath("/system-folder")).toBe("systemFolder");
@@ -66,6 +67,7 @@ describe("Routing Utilities", () => {
       expect(getItemPathFromId("mikhailCv")).toBe("mikhail-cv");
       expect(getItemPathFromId("macWeb")).toBe("macweb");
       expect(getItemPathFromId("resEdit")).toBe("resedit");
+      expect(getItemPathFromId("outletHd")).toBe("3d-outlet-hd");
       expect(getItemPathFromId("grokhotovHd")).toBe("grokhotov-hd");
       expect(getItemPathFromId("apexHd")).toBe("apex-hd");
       expect(getItemPathFromId("systemFolder")).toBe("system-folder");

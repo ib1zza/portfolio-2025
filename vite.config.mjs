@@ -197,9 +197,14 @@ export default defineConfig(({ command, mode }) => {
               description: "Read-only resource vitrine for cursors, fonts, dialogs, dither code, and Finder icons.",
               ogTitle: "ResEdit — Mikhail (ib1zza)",
             },
+            "3d-outlet-hd": {
+              title: "3D Outlet HD — ib1zza",
+              description: "Work disk for 3D Outlet: alias to the current ecommerce storefront.",
+              ogTitle: "3D Outlet HD — Mikhail (ib1zza)",
+            },
             "grokhotov-hd": {
               title: "GROKHOTOV HD — ib1zza",
-              description: "Work disk for GROKHOTOV STUDIO: aliases to Simplex Clinic and 3D Outlet.",
+              description: "Work disk for GROKHOTOV STUDIO: alias to Simplex Clinic.",
               ogTitle: "GROKHOTOV HD — Mikhail (ib1zza)",
             },
             "apex-hd": {
