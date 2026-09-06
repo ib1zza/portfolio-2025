@@ -104,6 +104,7 @@ describe("SoundManager", () => {
     constructorSpy.mockClear();
     lastContextInstance = null;
     window.localStorage.removeItem("portfolio-2025-sound-enabled");
+    window.localStorage.removeItem("portfolio-2025-sound");
     manager = new SoundManager();
   });
 
@@ -134,6 +135,21 @@ describe("SoundManager", () => {
     manager.setSoundEnabled(true);
     expect(manager.isSoundEnabled()).toBe(true);
     expect(window.localStorage.getItem("portfolio-2025-sound-enabled")).toBe("true");
+  });
+
+  it("persists volume and alert sound", () => {
+    manager.setVolume(0.5);
+    manager.setAlertSound("floppy");
+    expect(manager.getVolume()).toBe(0.5);
+    expect(manager.getAlertSound()).toBe("floppy");
+
+    const stored = JSON.parse(window.localStorage.getItem("portfolio-2025-sound") ?? "{}");
+    expect(stored.data.volume).toBe(0.5);
+    expect(stored.data.alertSound).toBe("floppy");
+
+    const restored = new SoundManager();
+    expect(restored.getVolume()).toBe(0.5);
+    expect(restored.getAlertSound()).toBe("floppy");
   });
 
   it("should attach event listeners on init", () => {

@@ -2,7 +2,7 @@ import type { Position } from "./types";
 import { isAutoLayoutRootItemId } from "./layout";
 
 export const STORAGE_KEY = "portfolio-2025-file-system";
-export const STORAGE_VERSION = 3;
+export const STORAGE_VERSION = 4;
 
 export const sanitizeStoredPositions = (
   itemPositions: Record<string, Position> = {},

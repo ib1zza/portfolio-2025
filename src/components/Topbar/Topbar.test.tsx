@@ -6,18 +6,33 @@ Object.defineProperty(window, 'matchMedia', {
   value: vi.fn().mockReturnValue({ matches: false }),
 });
 
-const mockOpenWindow = vi.fn();
-const mockCloseAllWindows = vi.fn();
-const mockResetWindows = vi.fn();
-const mockFocusWindow = vi.fn();
-const mockCloseWindow = vi.fn();
-const mockSetActive = vi.fn();
-const mockCleanUpChildren = vi.fn();
-const mockResetLayout = vi.fn();
-const mockRemoveActive = vi.fn();
-const mockCloseWindowAnimated = vi.fn();
-const mockMarkFound = vi.fn();
-const mockRunSpecialAction = vi.fn();
+const {
+  mockOpenWindow,
+  mockCloseAllWindows,
+  mockResetWindows,
+  mockFocusWindow,
+  mockCloseWindow,
+  mockSetActive,
+  mockCleanUpChildren,
+  mockResetLayout,
+  mockRemoveActive,
+  mockCloseWindowAnimated,
+  mockMarkFound,
+  mockRunSpecialAction,
+} = vi.hoisted(() => ({
+  mockOpenWindow: vi.fn(),
+  mockCloseAllWindows: vi.fn(),
+  mockResetWindows: vi.fn(),
+  mockFocusWindow: vi.fn(),
+  mockCloseWindow: vi.fn(),
+  mockSetActive: vi.fn(),
+  mockCleanUpChildren: vi.fn(),
+  mockResetLayout: vi.fn(),
+  mockRemoveActive: vi.fn(),
+  mockCloseWindowAnimated: vi.fn(),
+  mockMarkFound: vi.fn(),
+  mockRunSpecialAction: vi.fn(),
+}));
 
 vi.mock('../../store/useWindowManager', () => ({
   useWindowManager: (selector: (state: Record<string, unknown>) => unknown) =>
@@ -39,17 +54,20 @@ vi.mock('../../store/useWindowManager', () => ({
     }),
 }));
 
-vi.mock('../../store/useFileSystem', () => ({
-  useFileSystem: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({
-      items: {},
-      setActive: mockSetActive,
-      cleanUpChildren: mockCleanUpChildren,
-      resetLayout: mockResetLayout,
-      removeActive: mockRemoveActive,
-      upsertSavedIconItem: vi.fn(),
-    }),
-}));
+vi.mock('../../store/useFileSystem', () => {
+  const state = {
+    items: {},
+    setActive: mockSetActive,
+    cleanUpChildren: mockCleanUpChildren,
+    resetLayout: mockResetLayout,
+    removeActive: mockRemoveActive,
+    upsertSavedIconItem: vi.fn(),
+  };
+  const hook = (selector: (s: typeof state) => unknown) => selector(state);
+  return {
+    useFileSystem: Object.assign(hook, { getState: () => state }),
+  };
+});
 
 vi.mock('../WindowOpenAnimation', () => ({
   useWindowOpenAnimation: () => ({
@@ -102,10 +120,19 @@ describe('Topbar', () => {
     expect(screen.getByText('Special')).toBeInTheDocument();
   });
 
-  test('lists Terminal in the Apple menu', () => {
+  test('lists Terminal, Chooser, Puzzle and Shut Down in the Apple menu', () => {
     render(<Topbar />);
     fireEvent.pointerDown(screen.getByText('¤'));
     expect(screen.getByText('Terminal')).toBeInTheDocument();
+    expect(screen.getByText('MacWeb')).toBeInTheDocument();
+    expect(screen.getByText('ResEdit')).toBeInTheDocument();
+    expect(screen.getByText('Chooser')).toBeInTheDocument();
+    expect(screen.getByText('Puzzle')).toBeInTheDocument();
+    expect(screen.getByText('Scrapbook')).toBeInTheDocument();
+    expect(screen.getByText('Sound')).toBeInTheDocument();
+    expect(screen.getByText('About This Macintosh...')).toBeInTheDocument();
+    expect(screen.getByText('Shut Down...')).toBeInTheDocument();
+    expect(screen.getByText('Show Balloons')).toBeInTheDocument();
   });
 
   test('renders clock', () => {

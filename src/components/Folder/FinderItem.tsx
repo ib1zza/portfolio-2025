@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { memo } from "react";
 import type {
+  CSSProperties,
   MouseEventHandler,
   PointerEventHandler,
   ReactNode,
@@ -18,7 +19,10 @@ interface FinderItemProps {
   onClick: MouseEventHandler<HTMLDivElement>;
   onDoubleClick: () => void;
   onPointerDown: PointerEventHandler<HTMLDivElement>;
+  onMouseEnter?: MouseEventHandler<HTMLDivElement>;
+  onMouseLeave?: MouseEventHandler<HTMLDivElement>;
   position: { x: number; y: number };
+  style?: CSSProperties;
 }
 
 export const FinderItem = memo(function FinderItem({
@@ -30,7 +34,10 @@ export const FinderItem = memo(function FinderItem({
   onClick,
   onDoubleClick,
   onPointerDown,
+  onMouseEnter,
+  onMouseLeave,
   position,
+  style,
 }: FinderItemProps) {
   return (
     <div
@@ -44,10 +51,13 @@ export const FinderItem = memo(function FinderItem({
         top: position.y,
         left: position.x,
         position: "absolute",
+        ...style,
       }}
       onDoubleClick={onDoubleClick}
       onClick={onClick}
       onPointerDown={onPointerDown}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       onDragStart={(event) => event.preventDefault()}
     >
       {children}

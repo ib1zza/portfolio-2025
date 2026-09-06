@@ -1,0 +1,31 @@
+.balloon {
+  position: fixed;
+  width: ui(180px);
+  padding: ui(8px) ui(10px) ui(10px);
+  border: $border;
+  background: $white;
+  box-shadow: ui(2px) ui(2px) 0 $black;
+  pointer-events: none;
+  @include textMain(ui(11px), ui(14px));
+}
+
+.balloon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-left: ui(6px) solid transparent;
+  border-right: ui(6px) solid transparent;
+  transform: translateX(-50%);
+}
+
+.balloon[data-tail="down"]::after {
+  bottom: ui(-8px);
+  border-top: ui(8px) solid $black;
+}
+
+.balloon[data-tail="up"]::after {
+  top: ui(-8px);
+  border-bottom: ui(8px) solid $black;
+}

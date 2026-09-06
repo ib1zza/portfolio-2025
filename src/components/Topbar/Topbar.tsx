@@ -4,11 +4,18 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 
 import { isMobilePointerMode } from "../../constants/responsive";
 import { useFileSystem } from "../../store/useFileSystem";
+import {
+  getItemWindowOpenConfig,
+  resolveFileSystemItem,
+} from "../../store/fileSystem/resolveItem";
 import { useWindowManager } from "../../store/useWindowManager";
 import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { useEasterEggProgress } from "../../features/easter-eggs/useEasterEggProgress";
 import { useMenuStore } from "../../store/useMenuStore";
+import { useSystemDialogs } from "../../store/useSystemDialogs";
+import { useBalloonHelp } from "../../features/balloon-help/useBalloonHelp";
+import { useSoundManagerState } from "../../hooks/useSoundManagerState";
 import { soundManager } from "../../utils/soundManager";
 import SpeakerSvg from "../../assets/icons/speaker.svg?react";
 import SpeakerMutedSvg from "../../assets/icons/speaker-muted.svg?react";
@@ -37,12 +44,10 @@ export function Topbar() {
   const [isAppleSpecialMenuActive, setIsAppleSpecialMenuActive] =
     useState(false);
   const [clock, setClock] = useState(formatClock);
-  const [soundEnabled, setSoundEnabled] = useState(() => soundManager.isSoundEnabled());
+  const soundEnabled = useSoundManagerState().enabled;
 
   const toggleSound = useCallback(() => {
-    const nextVal = !soundManager.isSoundEnabled();
-    soundManager.setSoundEnabled(nextVal);
-    setSoundEnabled(nextVal);
+    soundManager.setSoundEnabled(!soundManager.isSoundEnabled());
   }, []);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
   const submenuRef = useRef<HTMLDivElement | null>(null);
@@ -81,6 +86,9 @@ export function Topbar() {
   const customTabs = useMenuStore((state) => state.customTabs);
   const fileMenuOverrides = useMenuStore((state) => state.fileMenuOverrides);
   const editMenuOverrides = useMenuStore((state) => state.editMenuOverrides);
+  const openDialog = useSystemDialogs((state) => state.openDialog);
+  const balloonsEnabled = useBalloonHelp((state) => state.enabled);
+  const toggleBalloons = useBalloonHelp((state) => state.toggle);
 
   useEffect(() => {
     let timeoutId: number | undefined;
@@ -116,8 +124,31 @@ export function Topbar() {
   }, []);
 
   const openPortfolioWindow = useCallback(
-    (id: string, title: string) => {
-      openWindow(id, title, id);
+    (id: string, title?: string) => {
+      const items = useFileSystem.getState().items;
+      const source = items[id];
+      const resolved = source
+        ? resolveFileSystemItem(items, source)
+        : undefined;
+      const target =
+        resolved && resolved.type !== "alias" ? resolved : source;
+
+      if (!target) {
+        openWindow(id, title ?? id, id);
+        setActive(id);
+        return;
+      }
+
+      const { preferredSize, windowOptions } = getItemWindowOpenConfig(target);
+      openWindow(
+        target.id,
+        title ?? target.name,
+        target.id,
+        undefined,
+        preferredSize,
+        undefined,
+        windowOptions,
+      );
       setActive(id);
     },
     [openWindow, setActive],
@@ -128,6 +159,7 @@ export function Topbar() {
   }, [closeWindowAnimated, focusedWindowId]);
 
   const isDesktopMode = !focusedWindowId;
+  const isCvFocused = focusedFileId === "mikhailCv";
 
   const tabs: TabData[] = useMemo(
     () => [
@@ -154,52 +186,89 @@ export function Topbar() {
             ]
           : [
               {
+                title: "About This Macintosh...",
+                action: () => openDialog("about-mac"),
+              },
+              {
                 title: "About This Portfolio...",
                 action: () => openPortfolioWindow("about", "About Me"),
               },
               null,
               {
+                title: "Chooser",
+                action: () => openPortfolioWindow("chooser"),
+              },
+              {
+                title: "Puzzle",
+                action: () => openPortfolioWindow("puzzle"),
+              },
+              {
+                title: "Scrapbook",
+                action: () => openPortfolioWindow("scrapbook"),
+              },
+              null,
+              {
                 title: "Icon Painter",
-                action: () => openPortfolioWindow("iconPainter", "Icon Painter"),
+                action: () => openPortfolioWindow("iconPainter"),
               },
               {
                 title: "Dither Studio",
-                action: () => openPortfolioWindow("ditherStudio", "Dither Studio"),
+                action: () => openPortfolioWindow("ditherStudio"),
               },
               {
                 title: "Dither Camera",
-                action: () => openPortfolioWindow("ditherCamera", "Dither Camera"),
+                action: () => openPortfolioWindow("ditherCamera"),
               },
               {
                 title: "Model Viewer",
-                action: () => openPortfolioWindow("modelViewer", "Model Viewer"),
+                action: () => openPortfolioWindow("modelViewer"),
               },
               {
                 title: "Badge Generator",
-                action: () =>
-                  openPortfolioWindow("badgeGenerator", "Badge Generator"),
+                action: () => openPortfolioWindow("badgeGenerator"),
               },
               {
                 title: "Audio Player",
-                action: () => openPortfolioWindow("audioPlayer", "Audio Player"),
+                action: () => openPortfolioWindow("audioPlayer"),
               },
               {
                 title: "Video Player",
-                action: () => openPortfolioWindow("videoPlayer", "Video Player"),
+                action: () => openPortfolioWindow("videoPlayer"),
               },
               {
                 title: "Space Invaders",
-                action: () =>
-                  openPortfolioWindow("spaceInvaders", "Space Invaders"),
+                action: () => openPortfolioWindow("spaceInvaders"),
               },
               {
                 title: "Assistant",
-                action: () =>
-                  openPortfolioWindow("portfolioAssistant", "Assistant"),
+                action: () => openPortfolioWindow("portfolioAssistant"),
               },
               {
                 title: "Terminal",
-                action: () => openPortfolioWindow("terminal", "Terminal"),
+                action: () => openPortfolioWindow("terminal"),
+              },
+              {
+                title: "MacWeb",
+                action: () => openPortfolioWindow("macWeb"),
+              },
+              {
+                title: "ResEdit",
+                action: () => openPortfolioWindow("resEdit"),
+              },
+              null,
+              {
+                title: "Sound",
+                action: () => openPortfolioWindow("sound"),
+              },
+              {
+                title: "Show Balloons",
+                action: toggleBalloons,
+                checked: balloonsEnabled,
+              },
+              null,
+              {
+                title: "Shut Down...",
+                action: () => openDialog("shut-down"),
               },
             ],
       },
@@ -209,6 +278,15 @@ export function Topbar() {
         submenu: fileMenuOverrides
           ? [...fileMenuOverrides]
           : [
+              ...(isCvFocused
+                ? [
+                    {
+                      title: "Print...",
+                      action: () => openDialog("print"),
+                    },
+                    null,
+                  ]
+                : []),
               {
                 title: "Open About",
                 action: () => openPortfolioWindow("about", "About Me"),
@@ -322,6 +400,10 @@ export function Topbar() {
       focusWindow,
       soundEnabled,
       toggleSound,
+      openDialog,
+      balloonsEnabled,
+      toggleBalloons,
+      isCvFocused,
     ],
   );
 

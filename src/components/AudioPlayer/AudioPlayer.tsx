@@ -4,10 +4,11 @@ import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { MacButton, MacSlider, PopupSelect } from "../UIKit";
 import type { VisualizerMode } from "./visualizers";
+import { ACCEPTED_TYPES, VISUALIZER_OPTIONS } from "./constants";
 import { getAssetPath } from "../../utils/assets";
 import s from "./AudioPlayer.module.scss";
 
-import { ACCEPTED_TYPES, VISUALIZER_OPTIONS } from "./constants";
+import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 import { formatTime } from "./helpers";
 import { useAudioVisualizer } from "./useAudioVisualizer";
 
@@ -193,6 +194,16 @@ export const AudioPlayer = memo(function AudioPlayer({
     const resolvedUrl = getAssetPath(fileUrl);
     loadFromUrl(resolvedUrl, fileUrl.split("/").pop() ?? "audio");
   }, [fileUrl, loadFromUrl]);
+
+  const handleFinderDrop = useCallback(
+    (url: string, name: string) => {
+      initAudioContext();
+      loadFromUrl(getAssetPath(url), name);
+    },
+    [initAudioContext, loadFromUrl],
+  );
+
+  useFinderMediaDrop(windowId, ["audio"], handleFinderDrop);
 
   const handleDrop = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {

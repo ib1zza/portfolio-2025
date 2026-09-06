@@ -13,6 +13,8 @@ import {
   type WindowInstance,
 } from "../../store/useWindowManager";
 import { getChildItems, useFileSystem } from "../../store/useFileSystem";
+import { useDesktopDrop } from "../../store/useDesktopDrop";
+import { getWindowDropAccept } from "../../utils/finderDrop";
 import { Z_INDEX } from "../../constants/zIndex";
 import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import { useWindowFitToContent } from "./hooks/useWindowFitToContent";
@@ -54,6 +56,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
   );
   const { closeWindowAnimated } = useWindowOpenAnimation();
   const isFocused = useWindowManager((state) => state.focusedWindowId === id);
+  const isDropHover = useDesktopDrop((state) => state.hoverWindowId === id);
   const removeActive = useFileSystem((state) => state.removeActive);
   const currentItem = useFileSystem((state) =>
     fileId ? state.items[fileId] : undefined,
@@ -73,6 +76,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
   });
 
   const isFile = currentItem?.type === "file" || currentItem?.type === "app";
+  const dropAccept = currentItem ? getWindowDropAccept(currentItem) : null;
   const showFinderData = !isFile && windowVariant === "default";
   const minSize = getWindowMinSize();
 
@@ -205,11 +209,12 @@ export const Window = memo(function Window({ data }: WindowProps) {
       <motion.div
         ref={windowRef}
         data-window-id={id}
+        data-drop-accept={dropAccept ?? undefined}
         className={clsx(
           s.window,
           windowVariant === "hypercard" && s.hypercardWindow,
           windowVariant === "note" && s.noteWindow,
-          { [s.inactive]: !isFocused },
+          { [s.inactive]: !isFocused, [s.dropHover]: isDropHover },
         )}
         style={{
           zIndex: isFocused ? Z_INDEX.windowFocused : zIndex,

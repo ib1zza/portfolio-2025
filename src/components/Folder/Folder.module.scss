@@ -47,6 +47,7 @@
 .folderIcon {
   width: var(--finder-icon-size);
   height: var(--finder-icon-size);
+  position: relative;
 
   img,
   svg {
@@ -54,6 +55,17 @@
     width: var(--finder-icon-size);
     height: var(--finder-icon-size);
     image-rendering: pixelated;
+  }
+}
+
+.aliasBadge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  svg {
+    width: var(--finder-icon-size);
+    height: var(--finder-icon-size);
   }
 }
 

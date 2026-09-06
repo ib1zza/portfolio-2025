@@ -78,6 +78,11 @@ export interface PortfolioProject {
     alt: string;
     caption?: string;
   }>;
+  /** Tall or multi-page shots for MacWeb. Falls back to `images` if omitted. */
+  macWebSnapshots?: Array<{
+    src: string;
+    alt?: string;
+  }>;
 }
 
 export interface ProjectSection {
@@ -319,6 +324,11 @@ export const portfolio = {
         },
       ],
       // TODO: add Simplex production screenshots when assets are ready.
+      // MacWeb: drop full-page captures here to make the snapshot scrollable.
+      // macWebSnapshots: [
+      //   { src: "/projects/simplex/macweb-home.png" },
+      //   { src: "/projects/simplex/macweb-services.png" },
+      // ],
       caseStudy: {
         problem:
           "The project needed a polished commercial website for a premium dental clinic with a clean visual system, responsive pages, and smooth interaction details.",

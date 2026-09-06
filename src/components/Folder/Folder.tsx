@@ -2,22 +2,28 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEventHandler, PointerEventHandler, RefObject } from "react";
 
 import { isCoarsePointerMode } from "../../constants/responsive";
+import { Z_INDEX } from "../../constants/zIndex";
 import s from "./Folder.module.scss";
 import { useWindowManager } from "../../store/useWindowManager";
 import { useFileSystem } from "../../store/useFileSystem";
+import { useDesktopDrop } from "../../store/useDesktopDrop";
+import {
+  getItemWindowOpenConfig,
+  resolveFileSystemItem,
+} from "../../store/fileSystem/resolveItem";
+import {
+  findDropTargetWindowId,
+  getMediaDropKindForItem,
+} from "../../utils/finderDrop";
 import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import { FinderIcon, type FinderIconType } from "./FinderIcon";
 import { FinderItem } from "./FinderItem";
 import { FinderLabel } from "./FinderLabel";
-import {
-  getAppWindowSize,
-  getDocumentNoteWindowSize,
-  getProjectModelWindowSize,
-  getTopbarHeight,
-  type WindowAppId,
-} from "../../constants/windowLayout";
+import { AliasBadge } from "./FinderIcons/AliasBadge";
+import { getTopbarHeight } from "../../constants/windowLayout";
 import { useHaptics } from "../../hooks/useHaptics";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
+import { useBalloonHelp } from "../../features/balloon-help/useBalloonHelp";
 
 interface FolderProps {
   id: string;
@@ -27,6 +33,7 @@ interface FolderProps {
   constraintRef?: RefObject<HTMLElement | null>;
   icon?: FinderIconType;
   savedIconId?: string;
+  isAlias?: boolean;
 }
 
 interface DragState {
@@ -49,27 +56,38 @@ export const Folder = memo(function Folder({
   constraintRef,
   icon = "folder",
   savedIconId,
+  isAlias = false,
 }: FolderProps) {
   const { openWindowAnimated } = useWindowOpenAnimation();
   const focusWindow = useWindowManager((state) => state.focusWindow);
   const unfocusAll = useWindowManager((state) => state.unfocusAll);
-  const isOpened = useWindowManager((state) => Boolean(state.openFileIds[id]));
+  const item = useFileSystem((state) => state.items[id]);
+  const resolvedId =
+    item?.type === "alias" ? (item.targetId ?? id) : id;
+  const isOpened = useWindowManager((state) =>
+    Boolean(state.openFileIds[resolvedId]),
+  );
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
   const setActive = useFileSystem((state) => state.setActive);
   const isActive =
     useFileSystem((state) => state.activeItemId === id) ||
-    focusedWindowId === id;
+    focusedWindowId === id ||
+    focusedWindowId === resolvedId;
   const moveItem = useFileSystem((state) => state.moveItem);
   const deleteSavedIconItem = useFileSystem(
     (state) => state.deleteSavedIconItem,
   );
   const getItemById = useFileSystem((state) => state.getItemById);
+  const setHoverWindowId = useDesktopDrop((state) => state.setHoverWindowId);
+  const publishDrop = useDesktopDrop((state) => state.publishDrop);
   const folderRef = useRef<HTMLDivElement | null>(null);
   const dragStateRef = useRef<DragState | null>(null);
   const didDragRef = useRef(false);
   const pointerCleanupRef = useRef<(() => void) | null>(null);
   const [draftPosition, setDraftPosition] = useState(position);
+  const [isDragging, setIsDragging] = useState(false);
   const { recordItemOpenRequest, recordTrashClick } = useEasterEggs();
+  const setHoveredItemId = useBalloonHelp((state) => state.setHoveredItemId);
 
   const { fileOpen } = useHaptics();
 
@@ -135,48 +153,35 @@ export const Folder = memo(function Folder({
   const openItem = useCallback(() => {
     if (id === "trash") return;
 
-    if (isOpened) {
+    const sourceItem = getItemById(id);
+    const items = useFileSystem.getState().items;
+    const resolved = sourceItem
+      ? resolveFileSystemItem(items, sourceItem)
+      : undefined;
+
+    if (isOpened && resolved) {
       setActive(id);
-      focusWindow(id);
+      focusWindow(resolved.id);
       return;
     }
 
     fileOpen();
-    const item = getItemById(id);
-    if (item?.type === "link") {
+    if (sourceItem?.type === "link") {
       setActive(id);
-      window.open(item.href, "_blank", "noopener,noreferrer");
+      window.open(sourceItem.href, "_blank", "noopener,noreferrer");
       return;
     }
 
-    const hasProjectModel =
-      item?.type === "file" &&
-      Array.isArray(item.content) &&
-      item.content.some((block) => block.type === "projectModel");
-    const isCenteredNote =
-      item?.type === "file" && item.documentStyle === "centered-note";
-    const isEggLog =
-      item?.type === "file" && item.documentStyle === "easter-eggs-log";
-    const preferredSize =
-      item?.type === "app"
-        ? getAppWindowSize(item.app as WindowAppId)
-        : isCenteredNote || isEggLog
-          ? getDocumentNoteWindowSize()
-        : hasProjectModel
-          ? getProjectModelWindowSize()
-          : undefined;
-    const windowOptions = isCenteredNote
-      ? { resizable: false, windowVariant: "note" as const }
-      : isEggLog
-        ? { resizable: true, windowVariant: "note" as const }
-      : undefined;
+    if (!resolved || resolved.type === "alias") return;
+
+    const { preferredSize, windowOptions } = getItemWindowOpenConfig(resolved);
 
     setActive(id);
     recordItemOpenRequest(id);
     openWindowAnimated({
-      id,
-      title: name,
-      parentId: id,
+      id: resolved.id,
+      title: resolved.name,
+      parentId: resolved.id,
       sourceRect: folderRef.current?.getBoundingClientRect(),
       preferredSize,
       openerWindowId: parentWindowId,
@@ -188,7 +193,6 @@ export const Folder = memo(function Folder({
     getItemById,
     id,
     isOpened,
-    name,
     openWindowAnimated,
     parentWindowId,
     recordItemOpenRequest,
@@ -219,7 +223,7 @@ export const Folder = memo(function Folder({
     }
 
     if (isOpened) {
-      focusWindow(id);
+      focusWindow(resolvedId);
     } else if (parentWindowId) {
       focusWindow(parentWindowId);
     } else {
@@ -269,6 +273,17 @@ export const Folder = memo(function Folder({
         distanceY > DRAG_CLICK_THRESHOLD
       ) {
         didDragRef.current = true;
+        setIsDragging(true);
+        setHoveredItemId(null);
+      }
+
+      if (didDragRef.current) {
+        const dragged = getItemById(id);
+        const kind = dragged ? getMediaDropKindForItem(dragged) : null;
+        const hoverId = kind
+          ? findDropTargetWindowId(event.clientX, event.clientY, kind, id)
+          : null;
+        setHoverWindowId(hoverId);
       }
 
       setDraftPosition(nextPosition);
@@ -286,25 +301,45 @@ export const Folder = memo(function Folder({
       if (!state || event.pointerId !== state.pointerId) return;
 
       const nextPosition = getPositionFromPointer(event.clientX, event.clientY);
-      const item = getItemById(id);
+      const dragged = getItemById(id);
       const trashElement = document.querySelector<HTMLElement>(
         '[data-finder-item-id="trash"]',
       );
       const trashRect = trashElement?.getBoundingClientRect();
       const isOverTrash =
-        item?.type === "app" &&
-        Boolean(item.savedIconId) &&
+        dragged?.type === "app" &&
+        Boolean(dragged.savedIconId) &&
         trashRect &&
         event.clientX >= trashRect.left &&
         event.clientX <= trashRect.right &&
         event.clientY >= trashRect.top &&
         event.clientY <= trashRect.bottom;
 
+      const dropKind = dragged ? getMediaDropKindForItem(dragged) : null;
+      const dropWindowId =
+        didDragRef.current && dropKind && dragged?.type === "file" && dragged.fileUrl
+          ? findDropTargetWindowId(event.clientX, event.clientY, dropKind, id)
+          : null;
+
       dragStateRef.current = null;
       stopPointerTracking();
+      setIsDragging(false);
+      setHoverWindowId(null);
 
       if (isOverTrash) {
         deleteSavedIconItem(id);
+        return;
+      }
+
+      if (dropWindowId && dragged?.type === "file" && dragged.fileUrl && dropKind) {
+        publishDrop({
+          windowId: dropWindowId,
+          fileId: dragged.id,
+          fileUrl: dragged.fileUrl,
+          name: dragged.name,
+          kind: dropKind,
+        });
+        setDraftPosition(state.startPosition);
         return;
       }
 
@@ -335,13 +370,13 @@ export const Folder = memo(function Folder({
       onDoubleClick={handleDoubleClick}
       onClick={handleClick}
       onPointerDown={handlePointerDown}
+      onMouseEnter={() => setHoveredItemId(id)}
+      onMouseLeave={() => setHoveredItemId(null)}
+      style={isDragging ? { zIndex: Z_INDEX.finderDragging } : undefined}
     >
       <div className={s.folderIcon}>
-        <FinderIcon
-          id={id}
-          type={icon}
-          savedIconId={savedIconId}
-        />
+        <FinderIcon id={id} type={icon} savedIconId={savedIconId} />
+        {isAlias ? <span className={s.aliasBadge}><AliasBadge /></span> : null}
       </div>
       <FinderLabel>{name}</FinderLabel>
     </FinderItem>

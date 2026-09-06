@@ -1,0 +1,43 @@
+.panel {
+  display: grid;
+  gap: ui(12px);
+  align-content: start;
+  height: 100%;
+  padding: ui(12px);
+  background: $white;
+}
+
+.title {
+  margin: 0;
+  padding-bottom: ui(8px);
+  border-bottom: $border;
+  @include textTitle(ui(14px), ui(18px));
+}
+
+.row {
+  display: grid;
+  gap: ui(8px);
+  align-items: center;
+  @include textMain(ui(12px), ui(16px));
+}
+
+.volume {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.slider {
+  width: 100%;
+  cursor: pointer;
+}
+
+.value {
+  min-width: ui(12px);
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: ui(8px);
+  margin-top: ui(8px);
+}

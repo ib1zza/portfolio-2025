@@ -48,16 +48,20 @@ vi.mock('../../store/useWindowManager', () => ({
     }),
 }));
 
-vi.mock('../../store/useFileSystem', () => ({
-  useFileSystem: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      setActive: mocks.setActive,
-      activeItemId: null,
-      moveItem: mocks.moveItem,
-      deleteSavedIconItem: mocks.deleteSavedIconItem,
-      getItemById: mocks.getItemById,
-    }),
-}));
+vi.mock('../../store/useFileSystem', () => {
+  const state = {
+    setActive: mocks.setActive,
+    activeItemId: null,
+    moveItem: mocks.moveItem,
+    deleteSavedIconItem: mocks.deleteSavedIconItem,
+    getItemById: mocks.getItemById,
+    items: {} as Record<string, unknown>,
+  };
+  const hook = (selector: (s: typeof state) => unknown) => selector(state);
+  return {
+    useFileSystem: Object.assign(hook, { getState: () => state }),
+  };
+});
 
 vi.mock('../../hooks/useHaptics', () => ({
   useHaptics: () => ({ fileOpen: mocks.fileOpen }),

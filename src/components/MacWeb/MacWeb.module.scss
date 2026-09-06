@@ -1,0 +1,108 @@
+.macweb {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  min-height: ui(260px);
+  background: $white;
+}
+
+.filterDef {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  gap: ui(6px);
+  align-items: center;
+  padding: ui(6px);
+  border-bottom: $border;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: ui(140px) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.bookmarks {
+  border-right: $border;
+  overflow: auto;
+}
+
+.caption,
+.note {
+  margin: 0;
+  padding: ui(6px) ui(8px);
+  @include textMain(ui(12px), ui(16px));
+}
+
+.note {
+  border-top: $border;
+}
+
+.bookmarks ul {
+  margin: 0;
+  padding: ui(4px);
+  list-style: none;
+}
+
+.bookmarks button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: ui(4px);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  @include textMain(ui(12px), ui(16px));
+}
+
+.selected {
+  background: $black;
+  color: $white;
+}
+
+.viewport {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: $white;
+}
+
+.scroll {
+  height: 100%;
+  overflow: auto;
+}
+
+.sheet {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.liveFrame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: $white;
+}
+
+.error {
+  display: grid;
+  gap: ui(8px);
+  justify-items: start;
+  margin: ui(16px);
+  padding: ui(16px);
+  border: $border;
+  @include textMain(ui(12px), ui(16px));
+}
+
+.empty {
+  margin: 0;
+  padding: ui(12px);
+}

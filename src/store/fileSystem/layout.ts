@@ -32,9 +32,6 @@ export const MOBILE_GRID = {
   columns: 4,
 } as const;
 
-const MOBILE_APP_ROW_COUNTS = [3, 2] as const;
-export const MOBILE_GENERATED_START_ROW = 1 + MOBILE_APP_ROW_COUNTS.length;
-
 const MOBILE_TRASH = {
   right: 12,
   bottom: 16,
@@ -50,15 +47,16 @@ export const WINDOW_GRID = {
   stepY: 58,
 } as const;
 
-// IDs that are auto-positioned and should never be stored in itemPositions
 export const ROOT_FOLDER_ITEM_IDS: readonly string[] = [
   "about",
   "projects",
   "education",
   "contact",
+  "applications",
+  "systemFolder",
 ];
 
-export const ROOT_APP_ITEM_IDS: readonly string[] = [
+export const APPLICATION_ITEM_IDS: readonly string[] = [
   "iconPainter",
   "ditherStudio",
   "modelViewer",
@@ -69,14 +67,29 @@ export const ROOT_APP_ITEM_IDS: readonly string[] = [
   "portfolioAssistant",
   "terminal",
   "ditherCamera",
+  "macWeb",
+  "resEdit",
+];
+
+/** @deprecated Apps live in Applications. Kept as an alias of APPLICATION_ITEM_IDS. */
+export const ROOT_APP_ITEM_IDS = APPLICATION_ITEM_IDS;
+
+export const ROOT_ALIAS_ITEM_IDS: readonly string[] = [
+  "alias-ditherStudio",
+  "alias-assistant",
+  "alias-cv",
 ];
 
 export const ROOT_FILE_ITEM_IDS: readonly string[] = ["credits"];
-export const ROOT_SYSTEM_ITEM_IDS: readonly string[] = ["mediaHd"];
+export const ROOT_SYSTEM_ITEM_IDS: readonly string[] = [
+  "grokhotovHd",
+  "apexHd",
+  "mediaHd",
+];
 
 export const ROOT_LAYOUT_ITEM_IDS = new Set<string>([
   ...ROOT_FOLDER_ITEM_IDS,
-  ...ROOT_APP_ITEM_IDS,
+  ...ROOT_ALIAS_ITEM_IDS,
   ...ROOT_FILE_ITEM_IDS,
   ...ROOT_SYSTEM_ITEM_IDS,
   "trash",
@@ -84,7 +97,8 @@ export const ROOT_LAYOUT_ITEM_IDS = new Set<string>([
 
 const ROOT_DYNAMIC_LAYOUT_EXCLUDED_IDS = new Set<string>([
   ...ROOT_FOLDER_ITEM_IDS,
-  ...ROOT_APP_ITEM_IDS,
+  ...ROOT_ALIAS_ITEM_IDS,
+  ...ROOT_SYSTEM_ITEM_IDS,
   "trash",
 ]);
 
@@ -156,52 +170,61 @@ const getMobileRowPosition = (
   y: MOBILE_GRID.startY + rowIndex * MOBILE_GRID.stepY,
 });
 
-const getMobileAppPosition = (index: number) => {
-  let remainingIndex = index;
-
-  for (
-    let rowIndex = 0;
-    rowIndex < MOBILE_APP_ROW_COUNTS.length;
-    rowIndex += 1
-  ) {
-    const rowCount = MOBILE_APP_ROW_COUNTS[rowIndex];
-
-    if (remainingIndex < rowCount) {
-      return getMobileRowPosition(1 + rowIndex, remainingIndex, rowCount);
-    }
-
-    remainingIndex -= rowCount;
-  }
-
-  return getMobileRowPosition(
-    1 +
-      MOBILE_APP_ROW_COUNTS.length +
-      Math.floor(remainingIndex / MOBILE_GRID.columns),
-    remainingIndex % MOBILE_GRID.columns,
+const getMobileSequentialPosition = (index: number) =>
+  getMobileRowPosition(
+    Math.floor(index / MOBILE_GRID.columns),
+    index % MOBILE_GRID.columns,
   );
-};
 
 // ─── Per-category positions ───────────────────────────────────────────────────
 
 const getFolderPosition = (index: number) =>
   getViewportMetrics().isMobile
-    ? getMobileRowPosition(0, index, ROOT_FOLDER_ITEM_IDS.length)
+    ? getMobileSequentialPosition(index)
     : getDesktopGridPosition(index);
 
-const getAppPosition = (index: number) =>
-  getViewportMetrics().isMobile
-    ? getMobileAppPosition(index)
-    : getDesktopGridPosition(ROOT_FOLDER_ITEM_IDS.length + index);
+const getAliasPosition = (index: number) => {
+  const sequentialIndex = ROOT_FOLDER_ITEM_IDS.length + index;
 
-const getGeneratedFilePosition = (index: number) =>
-  getViewportMetrics().isMobile
-    ? getMobileRowPosition(
-        MOBILE_GENERATED_START_ROW + Math.floor(index / MOBILE_GRID.columns),
-        index % MOBILE_GRID.columns,
-      )
-    : getDesktopGridPosition(
-        ROOT_FOLDER_ITEM_IDS.length + ROOT_APP_ITEM_IDS.length + index,
-      );
+  return getViewportMetrics().isMobile
+    ? getMobileSequentialPosition(sequentialIndex)
+    : getDesktopGridPosition(sequentialIndex);
+};
+
+const getGeneratedFilePosition = (index: number) => {
+  const sequentialIndex =
+    ROOT_FOLDER_ITEM_IDS.length + ROOT_ALIAS_ITEM_IDS.length + index;
+
+  return getViewportMetrics().isMobile
+    ? getMobileSequentialPosition(sequentialIndex)
+    : getDesktopGridPosition(sequentialIndex);
+};
+
+const getSystemDiskPosition = (index: number) => {
+  const { width, isMobile } = getViewportMetrics();
+
+  if (isMobile) {
+    const sequentialIndex =
+      ROOT_FOLDER_ITEM_IDS.length +
+      ROOT_ALIAS_ITEM_IDS.length +
+      ROOT_FILE_ITEM_IDS.length +
+      index;
+
+    return getMobileSequentialPosition(sequentialIndex);
+  }
+
+  const iconWidth = scaleUiValue(DESKTOP_TRASH.width);
+  const right = scaleUiValue(DESKTOP_TRASH.right);
+  const startY = scaleUiValue(DESKTOP_GRID.startY);
+  const stepY = scaleUiValue(DESKTOP_GRID.stepY);
+  const trash = getTrashPosition();
+  const maxY = Math.max(startY, trash.y - stepY);
+
+  return {
+    x: Math.max(0, Math.round(width - right - iconWidth)),
+    y: Math.min(startY + index * stepY, maxY),
+  };
+};
 
 export const getTrashPosition = () => {
   const { width, height, isMobile } = getViewportMetrics();
@@ -228,10 +251,13 @@ export const getCleanRootPosition = (
   const folderIndex = ROOT_FOLDER_ITEM_IDS.indexOf(item.id);
   if (folderIndex >= 0) return getFolderPosition(folderIndex);
 
-  const appIndex = ROOT_APP_ITEM_IDS.indexOf(item.id);
-  if (appIndex >= 0) return getAppPosition(appIndex);
+  const aliasIndex = ROOT_ALIAS_ITEM_IDS.indexOf(item.id);
+  if (aliasIndex >= 0) return getAliasPosition(aliasIndex);
 
-  // credits, mediaHd, extra items, saved icons
+  const systemIndex = ROOT_SYSTEM_ITEM_IDS.indexOf(item.id);
+  if (systemIndex >= 0) return getSystemDiskPosition(systemIndex);
+
+  // credits, extra items, saved icons, generated media
   const otherSiblings = siblings.filter(
     (s) => !ROOT_DYNAMIC_LAYOUT_EXCLUDED_IDS.has(s.id),
   );

@@ -1,0 +1,55 @@
+.scrapbook {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  min-height: ui(220px);
+  background: $white;
+}
+
+.page {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: $white;
+  cursor: grab;
+}
+
+.page:active {
+  cursor: grabbing;
+}
+
+.empty {
+  @include textMain(ui(12px), ui(16px));
+  padding: ui(16px);
+  text-align: center;
+}
+
+.clip {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.ghost {
+  position: fixed;
+  width: ui(64px);
+  height: ui(64px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.nav {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: ui(8px);
+  padding: ui(8px);
+  border-top: $border;
+}
+
+.status {
+  @include textMain(ui(12px), ui(16px));
+  text-align: center;
+}

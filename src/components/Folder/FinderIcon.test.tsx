@@ -117,6 +117,16 @@ describe('FinderIcon', () => {
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
+  test('renders app-macWeb icon', () => {
+    const container = renderIcon('app-macWeb');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  test('renders app-resEdit icon', () => {
+    const container = renderIcon('app-resEdit');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
   test('renders saved-icon without savedIconId', () => {
     const container = renderIcon('saved-icon');
     expect(container.querySelector('svg')).toBeInTheDocument();

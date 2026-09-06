@@ -10,6 +10,8 @@ import SpaceInvadersSvg from "../../assets/icons/space-invaders.svg?react";
 import PortfolioAssistantSvg from "../../assets/icons/portfolio-assistant.svg?react";
 import TerminalSvg from "../../assets/icons/terminal.svg?react";
 import DitherCameraSvg from "../../assets/icons/dither-camera.svg?react";
+import MacWebSvg from "../../assets/icons/macweb.svg?react";
+import ResEditSvg from "../../assets/icons/resedit.svg?react";
 import { TrashIcon } from "./FinderIcons/TrashIcon";
 import { DiskIcon } from "./FinderIcons/DiskIcon";
 import { FileAudioIcon } from "./FinderIcons/FileAudioIcon";
@@ -46,7 +48,9 @@ export type FinderIconType =
   | "app-spaceInvaders"
   | "app-portfolioAssistant"
   | "app-terminal"
-  | "app-ditherCamera";
+  | "app-ditherCamera"
+  | "app-macWeb"
+  | "app-resEdit";
 
 interface FinderIconProps {
   id: string;
@@ -82,6 +86,10 @@ export const FinderIcon = memo(function FinderIcon({
   if (type === "app-terminal") return <TerminalSvg />;
 
   if (type === "app-ditherCamera") return <DitherCameraSvg />;
+
+  if (type === "app-macWeb") return <MacWebSvg />;
+
+  if (type === "app-resEdit") return <ResEditSvg />;
 
   if (type === "saved-icon") {
     return <SavedIcon savedIconId={savedIconId} />;

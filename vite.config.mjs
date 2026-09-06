@@ -102,6 +102,11 @@ export default defineConfig(({ command, mode }) => {
               description: "Get in touch with Mikhail (ib1zza) via Telegram, Github, Email, and social platforms.",
               ogTitle: "Contact — Mikhail (ib1zza)",
             },
+            applications: {
+              title: "Applications — ib1zza",
+              description: "Built-in Macintosh apps: Icon Painter, Dither Studio, Terminal, and other tools in this portfolio.",
+              ogTitle: "Applications — Mikhail (ib1zza)",
+            },
             "icon-painter": {
               title: "Icon Painter — ib1zza",
               description: "Draw pixel art icons in a classic Macintosh Finder-style editor. Save, export, and customize desktop items.",
@@ -156,6 +161,56 @@ export default defineConfig(({ command, mode }) => {
               title: "Credits — ib1zza",
               description: "Credits, licenses, and asset attributions for Mikhail's Classic Macintosh portfolio.",
               ogTitle: "Credits — Mikhail (ib1zza)",
+            },
+            chooser: {
+              title: "Chooser — ib1zza",
+              description: "Classic Macintosh Chooser: Telegram, GitHub, email, and other ways to reach Mikhail.",
+              ogTitle: "Chooser — Contact Mikhail (ib1zza)",
+            },
+            puzzle: {
+              title: "Puzzle — ib1zza",
+              description: "The classic Macintosh 15-puzzle desk accessory, with a Happy Mac tile picture.",
+              ogTitle: "Puzzle — Classic Macintosh DA",
+            },
+            scrapbook: {
+              title: "Scrapbook — ib1zza",
+              description: "A Macintosh Scrapbook for 1-bit clippings from Dither Studio, Icon Painter, and the camera.",
+              ogTitle: "Scrapbook — Classic Macintosh DA",
+            },
+            sound: {
+              title: "Sound — ib1zza",
+              description: "Classic Macintosh Sound control panel: volume, alert sound, and system clicks.",
+              ogTitle: "Sound Control Panel — ib1zza",
+            },
+            "mikhail-cv": {
+              title: "Mikhail.cv — ib1zza",
+              description: "One-page resume for Mikhail Pshenichny, frontend developer in Saint Petersburg.",
+              ogTitle: "Mikhail.cv — Resume",
+            },
+            macweb: {
+              title: "MacWeb — ib1zza",
+              description: "1-bit Mosaic-style browser of local project snapshots. Open Live for the real site.",
+              ogTitle: "MacWeb — Mikhail (ib1zza)",
+            },
+            resedit: {
+              title: "ResEdit — ib1zza",
+              description: "Read-only resource vitrine for cursors, fonts, dialogs, dither code, and Finder icons.",
+              ogTitle: "ResEdit — Mikhail (ib1zza)",
+            },
+            "grokhotov-hd": {
+              title: "GROKHOTOV HD — ib1zza",
+              description: "Work disk for GROKHOTOV STUDIO: aliases to Simplex Clinic and 3D Outlet.",
+              ogTitle: "GROKHOTOV HD — Mikhail (ib1zza)",
+            },
+            "apex-hd": {
+              title: "ApexNovaTech HD — ib1zza",
+              description: "Work disk for ApexNovaTech: Role.txt from the React + TypeScript period.",
+              ogTitle: "ApexNovaTech HD — Mikhail (ib1zza)",
+            },
+            "system-folder": {
+              title: "System Folder — ib1zza",
+              description: "Classic Macintosh System Folder with Extensions built from Mikhail's skills.",
+              ogTitle: "System Folder — Mikhail (ib1zza)",
             },
             badge: {
               title: "Badge — ib1zza",

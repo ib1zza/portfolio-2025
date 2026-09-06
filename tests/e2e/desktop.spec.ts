@@ -11,10 +11,13 @@ test.describe('Retro Portfolio E2E Tests', () => {
 
     // Verify other desktop icons and topbar are present
     const mediaHdIcon = page.locator('[data-finder-item-id="mediaHd"]');
+    const applicationsIcon = page.locator('[data-finder-item-id="applications"]');
     const trashIcon = page.locator('[data-finder-item-id="trash"]');
     
     await expect(mediaHdIcon).toBeVisible();
+    await expect(applicationsIcon).toBeVisible();
     await expect(trashIcon).toBeVisible();
+    await expect(page.locator('[data-finder-item-id="iconPainter"]')).toHaveCount(0);
   });
 
   test('Window Management', async ({ page }) => {
@@ -120,14 +123,62 @@ test.describe('Retro Portfolio E2E Tests', () => {
   test('Open Terminal', async ({ page }) => {
     await page.goto('/');
 
+    const applicationsIcon = page.locator('[data-finder-item-id="applications"]');
+    await expect(applicationsIcon).toBeVisible({ timeout: 15000 });
+    await applicationsIcon.dblclick();
+
     const terminalIcon = page.locator('[data-finder-item-id="terminal"]');
-    await expect(terminalIcon).toBeVisible({ timeout: 15000 });
+    await expect(terminalIcon).toBeVisible();
 
     await terminalIcon.dblclick();
 
     const terminalWindow = page.locator('[data-window-id="terminal"]');
     await expect(terminalWindow).toBeVisible();
     await expect(terminalWindow.getByText(/macintosh:/i)).toBeVisible();
+  });
+
+  test('Desktop alias opens Dither Studio', async ({ page }) => {
+    await page.goto('/');
+
+    const alias = page.locator('[data-finder-item-id="alias-ditherStudio"]');
+    await expect(alias).toBeVisible({ timeout: 15000 });
+    await alias.dblclick();
+
+    await expect(page.locator('[data-window-id="ditherStudio"]')).toBeVisible();
+  });
+
+  test('Finder drop loads an image in Dither Studio', async ({ page }) => {
+    await page.goto('/');
+
+    const alias = page.locator('[data-finder-item-id="alias-ditherStudio"]');
+    await expect(alias).toBeVisible({ timeout: 15000 });
+    await alias.dblclick();
+
+    const dither = page.locator('[data-window-id="ditherStudio"]');
+    await expect(dither).toBeVisible();
+
+    const mediaHd = page.locator('[data-finder-item-id="mediaHd"]');
+    await mediaHd.dblclick();
+    await expect(page.locator('[data-window-id="mediaHd"]')).toBeVisible();
+
+    await page.locator('[data-finder-item-id="mediaPhoto"]').dblclick();
+    const photoFile = page.locator('[data-finder-item-id="mediaPhoto8"]');
+    await expect(photoFile).toBeVisible();
+
+    const src = await photoFile.boundingBox();
+    const dst = await dither.boundingBox();
+    expect(src).not.toBeNull();
+    expect(dst).not.toBeNull();
+
+    await page.mouse.move(src!.x + src!.width / 2, src!.y + src!.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(80);
+    await page.mouse.move(dst!.x + 48, dst!.y + 96, { steps: 16 });
+    await page.mouse.up();
+
+    await expect(dither.getByRole('button', { name: /^clear$/i })).toBeEnabled({
+      timeout: 8000,
+    });
   });
 });
 

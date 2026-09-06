@@ -12,6 +12,14 @@ vi.mock('../PortfolioAssistant', () => ({ PortfolioAssistant: () => <div data-te
 vi.mock('../../features/easter-eggs/components/HyperCardStack', () => ({ HyperCardStack: () => <div data-testid="app-hypercard-stack" /> }));
 vi.mock('../ImageViewer', () => ({ ImageViewer: () => <div data-testid="app-image-viewer" /> }));
 vi.mock('../SimpleVideoPlayer', () => ({ SimpleVideoPlayer: () => <div data-testid="app-video-viewer" /> }));
+vi.mock('../Terminal', () => ({ Terminal: () => <div data-testid="app-terminal" /> }));
+vi.mock('../DitherCamera', () => ({ DitherCamera: () => <div data-testid="app-dither-camera" /> }));
+vi.mock('../Chooser', () => ({ Chooser: () => <div data-testid="app-chooser" /> }));
+vi.mock('../Puzzle', () => ({ Puzzle: () => <div data-testid="app-puzzle" /> }));
+vi.mock('../Scrapbook', () => ({ Scrapbook: () => <div data-testid="app-scrapbook" /> }));
+vi.mock('../SoundControlPanel', () => ({ SoundControlPanel: () => <div data-testid="app-sound" /> }));
+vi.mock('../MacWeb', () => ({ MacWeb: () => <div data-testid="app-macweb" /> }));
+vi.mock('../ResEdit', () => ({ ResEdit: () => <div data-testid="app-resedit" /> }));
 
 import { WindowAppContent } from './WindowAppContent';
 
@@ -71,5 +79,35 @@ describe('WindowAppContent', () => {
   test('renders video-viewer', async () => {
     render(<WindowAppContent {...baseProps} app="video-viewer" fileUrl="vid.webm" />);
     expect(await screen.findByTestId('app-video-viewer')).toBeInTheDocument();
+  });
+
+  test('renders chooser', async () => {
+    render(<WindowAppContent {...baseProps} app="chooser" />);
+    expect(await screen.findByTestId('app-chooser')).toBeInTheDocument();
+  });
+
+  test('renders puzzle', async () => {
+    render(<WindowAppContent {...baseProps} app="puzzle" />);
+    expect(await screen.findByTestId('app-puzzle')).toBeInTheDocument();
+  });
+
+  test('renders scrapbook', async () => {
+    render(<WindowAppContent {...baseProps} app="scrapbook" />);
+    expect(await screen.findByTestId('app-scrapbook')).toBeInTheDocument();
+  });
+
+  test('renders sound', async () => {
+    render(<WindowAppContent {...baseProps} app="sound" />);
+    expect(await screen.findByTestId('app-sound')).toBeInTheDocument();
+  });
+
+  test('renders macweb', async () => {
+    render(<WindowAppContent {...baseProps} app="macweb" />);
+    expect(await screen.findByTestId('app-macweb')).toBeInTheDocument();
+  });
+
+  test('renders resedit', async () => {
+    render(<WindowAppContent {...baseProps} app="resedit" />);
+    expect(await screen.findByTestId('app-resedit')).toBeInTheDocument();
   });
 });

@@ -2,8 +2,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { useFileSystem, type DocumentBlock } from "../../store/useFileSystem";
+import {
+  getItemWindowOpenConfig,
+  resolveFileSystemItem,
+} from "../../store/fileSystem/resolveItem";
 import { useWindowManager } from "../../store/useWindowManager";
-import { getAppWindowSize, getDocumentNoteWindowSize, type WindowAppId } from "../../constants/windowLayout";
 import { useHaptics } from "../../hooks/useHaptics";
 import { useEasterEggProgress } from "../../features/easter-eggs/useEasterEggProgress";
 import s from "./Terminal.module.scss";
@@ -146,6 +149,7 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
           if (item.type === "folder" || item.type === "system") typeLabel = "[DIR]";
           else if (item.type === "file") typeLabel = "[TXT]";
           else if (item.type === "app") typeLabel = "[APP]";
+          else if (item.type === "alias") typeLabel = "[ALS]";
           else if (item.type === "link") typeLabel = "[LNK]";
 
           printOutput(`${item.name.padEnd(padLen, " ")}${typeLabel}`);
@@ -256,25 +260,19 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
           break;
         }
 
-        const preferredSize =
-          child.type === "app"
-            ? getAppWindowSize(child.app as WindowAppId)
-            : child.type === "file" &&
-              (child.documentStyle === "centered-note" ||
-                child.documentStyle === "easter-eggs-log")
-              ? getDocumentNoteWindowSize()
-              : undefined;
+        const resolved = resolveFileSystemItem(fileSystemItems, child);
+        const { preferredSize, windowOptions } = getItemWindowOpenConfig(resolved);
 
-        const windowOptions =
-          child.type === "file" && child.documentStyle === "centered-note"
-            ? { resizable: false, windowVariant: "note" as const }
-            : child.type === "file" && child.documentStyle === "easter-eggs-log"
-              ? { resizable: true, windowVariant: "note" as const }
-              : undefined;
-
-        // Open via windowManager
-        openWindow(child.id, child.name, child.parentId, undefined, preferredSize, undefined, windowOptions);
-        printOutput(`Opening ${child.name}...`, "success");
+        openWindow(
+          resolved.id,
+          resolved.name,
+          resolved.parentId,
+          undefined,
+          preferredSize,
+          undefined,
+          windowOptions,
+        );
+        printOutput(`Opening ${resolved.name}...`, "success");
         break;
       }
 

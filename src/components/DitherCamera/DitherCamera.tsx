@@ -1,6 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { useThreeDither } from "../../hooks/useThreeDither";
+import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
+import {
+  createGeneratedFileId,
+  useFileSystem,
+} from "../../store/useFileSystem";
 import { MacButton, PopupSelect } from "../UIKit";
 import s from "./DitherCamera.module.scss";
 
@@ -25,6 +30,52 @@ const MATRIX_OPTIONS = [
   { value: "8", label: "8×8" },
 ];
 
+const STRIP_FRAMES = 4;
+const STRIP_COUNTDOWN = 3;
+
+const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+const stitchStrip = async (frames: string[]) => {
+  const images = await Promise.all(
+    frames.map(
+      (src) =>
+        new Promise<HTMLImageElement>((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error("Could not load strip frame"));
+          image.src = src;
+        }),
+    ),
+  );
+
+  const width = Math.min(240, images[0]?.naturalWidth || images[0]?.width || 240);
+  const height = Math.round(
+    ((images[0]?.naturalHeight || images[0]?.height || width) * width) /
+      (images[0]?.naturalWidth || images[0]?.width || width),
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height * images.length;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return frames[0];
+
+  ctx.imageSmoothingEnabled = false;
+  images.forEach((image, index) => {
+    ctx.drawImage(image, 0, index * height, width, height);
+  });
+
+  return canvas.toDataURL("image/png");
+};
+
+const nextVisitorName = () => {
+  const year = new Date().getFullYear();
+  const items = useFileSystem.getState().items;
+  const existing = Object.values(items).filter(
+    (item) => item.parentId === "contact" && item.name.startsWith(`visitor-${year}`),
+  ).length;
+  return existing === 0 ? `visitor-${year}.png` : `visitor-${year}-${existing + 1}.png`;
+};
+
 export const DitherCamera = memo(function DitherCamera({
   windowId,
   isActive = true,
@@ -45,6 +96,13 @@ export const DitherCamera = memo(function DitherCamera({
   const [resolution, setResolution] = useState("320");
   const [matrixSize, setMatrixSize] = useState<"2" | "4" | "8">("4");
   const [invert, setInvert] = useState(false);
+  const [lastCapture, setLastCapture] = useState<{
+    dataUrl: string;
+    name: string;
+  } | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const capturingStripRef = useRef(false);
+  const addGeneratedFile = useFileSystem((state) => state.addGeneratedFile);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -149,16 +207,66 @@ export const DitherCamera = memo(function DitherCamera({
     setInvert((prev) => !prev);
   }, []);
 
-  const takeSnapshot = useCallback(() => {
+  const takeSnapshot = useCallback((): void => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const dataUrl = canvas.toDataURL("image/png");
+    const name = `dither-capture-${Date.now()}.png`;
+    setLastCapture({ dataUrl, name });
     const link = document.createElement("a");
     link.href = dataUrl;
-    link.download = `dither-capture-${Date.now()}.png`;
+    link.download = name;
     link.click();
   }, []);
+
+  const takeStrip = useCallback(async () => {
+    if (capturingStripRef.current || hasPermission !== true) return;
+    capturingStripRef.current = true;
+    const frames: string[] = [];
+
+    try {
+      for (let frame = 0; frame < STRIP_FRAMES; frame += 1) {
+        for (let tick = STRIP_COUNTDOWN; tick >= 1; tick -= 1) {
+          setCountdown(tick);
+          await wait(1000);
+        }
+        setCountdown(0);
+        const canvas = canvasRef.current;
+        if (canvas) frames.push(canvas.toDataURL("image/png"));
+        await wait(250);
+      }
+
+      if (frames.length > 0) {
+        const dataUrl = await stitchStrip(frames);
+        setLastCapture({
+          dataUrl,
+          name: `photobooth-${Date.now()}.png`,
+        });
+      }
+    } finally {
+      capturingStripRef.current = false;
+      setCountdown(null);
+    }
+  }, [hasPermission]);
+
+  const saveToContact = useCallback(() => {
+    if (!lastCapture) return;
+
+    addGeneratedFile({
+      id: createGeneratedFileId(),
+      name: nextVisitorName(),
+      parentId: "contact",
+      fileUrl: lastCapture.dataUrl,
+      openWithApp: "image-viewer",
+      createdAt: Date.now(),
+    });
+  }, [addGeneratedFile, lastCapture]);
+
+  const copyCaptureToScrapbook = useCallback(() => {
+    if (!lastCapture) return;
+    void copyToScrapbook(lastCapture.dataUrl, lastCapture.name);
+  }, [lastCapture]);
 
   const cameraMenu = useMemo(
     () => [
@@ -167,6 +275,13 @@ export const DitherCamera = memo(function DitherCamera({
         submenu: [
           { title: "Take Snapshot", action: takeSnapshot },
           {
+            title: "Take Strip",
+            action: (): void => {
+              void takeStrip();
+            },
+            disabled: hasPermission !== true || countdown !== null,
+          },
+          {
             title: "Invert",
             action: handleInvertToggle,
             checked: invert,
@@ -174,10 +289,26 @@ export const DitherCamera = memo(function DitherCamera({
         ],
       },
     ],
-    [handleInvertToggle, invert, takeSnapshot],
+    [countdown, handleInvertToggle, hasPermission, invert, takeSnapshot, takeStrip],
   );
 
-  useFocusedAppMenu(windowId, cameraMenu);
+  const fileMenu = useMemo(
+    () => [
+      {
+        title: "Save to Contact",
+        action: saveToContact,
+        disabled: !lastCapture,
+      },
+      {
+        title: "Copy to Scrapbook",
+        action: copyCaptureToScrapbook,
+        disabled: !lastCapture,
+      },
+    ],
+    [copyCaptureToScrapbook, lastCapture, saveToContact],
+  );
+
+  useFocusedAppMenu(windowId, cameraMenu, fileMenu);
 
   // Listen for volume buttons keydown on mobile (best-effort browser interception)
   useEffect(() => {
@@ -228,17 +359,27 @@ export const DitherCamera = memo(function DitherCamera({
               )}
             </div>
           )}
+          {countdown !== null && (
+            <div className={s.countdown} aria-live="assertive">
+              {countdown === 0 ? "•" : countdown}
+            </div>
+          )}
         </div>
-
-        {/* Mobile-only Take Photo button right under the preview */}
         <div className={s.mobileAction}>
           <MacButton
             variant="default"
             onClick={takeSnapshot}
-            disabled={hasPermission !== true}
+            disabled={hasPermission !== true || countdown !== null}
             style={{ width: "100%" }}
           >
             Take Photo
+          </MacButton>
+          <MacButton
+            onClick={() => void takeStrip()}
+            disabled={hasPermission !== true || countdown !== null}
+            style={{ width: "100%", marginTop: "8px" }}
+          >
+            Take Strip
           </MacButton>
         </div>
       </div>
@@ -305,9 +446,15 @@ export const DitherCamera = memo(function DitherCamera({
           <MacButton
             variant="default"
             onClick={takeSnapshot}
-            disabled={hasPermission !== true}
+            disabled={hasPermission !== true || countdown !== null}
           >
             Take Photo
+          </MacButton>
+          <MacButton
+            onClick={() => void takeStrip()}
+            disabled={hasPermission !== true || countdown !== null}
+          >
+            Take Strip
           </MacButton>
         </div>
       </div>

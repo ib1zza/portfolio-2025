@@ -24,6 +24,11 @@
   }
 }
 
+.dropHover {
+  outline: ui(2px) solid $black;
+  outline-offset: ui(-4px);
+}
+
 .hypercardWindow {
   background: $white;
 

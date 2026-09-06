@@ -3,6 +3,9 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { MacButton, MacPromptDialog, MacSlider, PopupSelect } from "../UIKit";
 import { drawDitheredImage } from "./ditherCanvas";
 import { downloadText, getSvgFromCanvas } from "./ditherExport";
+import { getAssetPath } from "../../utils/assets";
+import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
+import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 import { saveIconToDesktop } from "../IconPainter/iconPainterDesktop";
 import { useFileSystem } from "../../store/useFileSystem";
 import { useMenuStore } from "../../store/useMenuStore";
@@ -32,7 +35,6 @@ export const DitherStudio = memo(function DitherStudio({
   const clearAppMenu = useMenuStore((state) => state.clearAppMenu);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [fileName, setFileName] = useState("No image");
-  void fileName;
   const [mode, setMode] = useState<DitherMode>("bayer");
   const [threshold, setThreshold] = useState(128);
   const [contrast, setContrast] = useState(0);
@@ -71,6 +73,19 @@ export const DitherStudio = memo(function DitherStudio({
     };
     nextImage.src = url;
   }, []);
+
+  const loadFromUrl = useCallback((url: string, name: string) => {
+    const nextImage = new Image();
+
+    nextImage.onload = () => {
+      setImage(nextImage);
+      setFileName(name);
+      setStatus("image loaded");
+    };
+    nextImage.src = getAssetPath(url);
+  }, []);
+
+  useFinderMediaDrop(windowId, ["image"], loadFromUrl);
 
   const exportPng = useCallback(() => {
     const link = document.createElement("a");
@@ -124,6 +139,12 @@ export const DitherStudio = memo(function DitherStudio({
     ]);
     setStatus("copied png");
   }, [exportFormat]);
+
+  const copyToScrapbookCurrent = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !image) return;
+    void copyToScrapbook(canvas, fileName.endsWith(".png") ? fileName : "dither-studio.png");
+  }, [fileName, image]);
 
   const saveIcon = useCallback(
     (name: string) => {
@@ -199,6 +220,11 @@ export const DitherStudio = memo(function DitherStudio({
         { title: "Export PNG", action: exportPng, disabled: !image },
         { title: "Export SVG", action: exportSvg, disabled: !image },
         { title: "Copy", action: copyCurrent, disabled: !image },
+        {
+          title: "Copy to Scrapbook",
+          action: copyToScrapbookCurrent,
+          disabled: !image,
+        },
       ],
       [{ title: "Clear Image", action: clearImage, disabled: !image }],
     );
@@ -212,6 +238,7 @@ export const DitherStudio = memo(function DitherStudio({
     exportPng,
     exportSvg,
     copyCurrent,
+    copyToScrapbookCurrent,
     clearImage,
     setAppMenu,
     clearAppMenu,

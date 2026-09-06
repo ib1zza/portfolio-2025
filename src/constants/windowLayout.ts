@@ -15,7 +15,13 @@ export type WindowAppId =
   | "image-viewer"
   | "video-viewer"
   | "terminal"
-  | "dither-camera";
+  | "dither-camera"
+  | "chooser"
+  | "puzzle"
+  | "scrapbook"
+  | "sound"
+  | "macweb"
+  | "resedit";
 
 // ─── Base sizes (plain numbers, unscaled) ────────────────────────────────
 
@@ -44,6 +50,12 @@ const SIZE = {
   projectModelSize: { width: 900, height: 440 },
   documentNoteSize: { width: 360, height: 260 },
   terminalSize: { width: 560, height: 360 },
+  chooserSize: { width: 360, height: 270 },
+  puzzleSize: { width: 320, height: 380 },
+  scrapbookSize: { width: 380, height: 320 },
+  soundSize: { width: 320, height: 240 },
+  macwebSize: { width: 640, height: 420 },
+  reseditSize: { width: 520, height: 320 },
 } as const;
 
 // ─── App → window size map ──────────────────────────────────────────────
@@ -63,6 +75,12 @@ const APP_WINDOW_SIZES: Record<WindowAppId, { width: number; height: number }> =
     "video-viewer": SIZE.videoPlayerSize,
     "terminal": SIZE.terminalSize,
     "dither-camera": SIZE.videoPlayerSize,
+    chooser: SIZE.chooserSize,
+    puzzle: SIZE.puzzleSize,
+    scrapbook: SIZE.scrapbookSize,
+    sound: SIZE.soundSize,
+    macweb: SIZE.macwebSize,
+    resedit: SIZE.reseditSize,
   };
 
 // ─── Mobile ──────────────────────────────────────────────────────────────

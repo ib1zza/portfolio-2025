@@ -1,0 +1,52 @@
+.puzzle {
+  display: grid;
+  gap: ui(10px);
+  justify-items: center;
+  padding: ui(12px);
+  background: $white;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, ui(48px));
+  grid-template-rows: repeat(4, ui(48px));
+  border: $border;
+  background: $black;
+  gap: ui(1px);
+}
+
+.tile,
+.empty {
+  width: ui(48px);
+  height: ui(48px);
+  padding: 0;
+  border: 0;
+  background-color: $white;
+}
+
+.tile {
+  position: relative;
+  background-size: calc(#{ui(48px)} * 4) calc(#{ui(48px)} * 4);
+  background-position: calc(#{ui(48px)} * var(--tile-x, 0) * -1)
+    calc(#{ui(48px)} * var(--tile-y, 0) * -1);
+  image-rendering: pixelated;
+}
+
+.number {
+  position: absolute;
+  right: ui(2px);
+  bottom: ui(1px);
+  @include textMain(ui(10px), ui(10px));
+  background: $white;
+  padding-inline: ui(2px);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: ui(8px);
+}
+
+.done {
+  @include textMain(ui(12px), ui(16px));
+}

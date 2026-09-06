@@ -3,6 +3,21 @@ import { expect, test, describe, vi } from 'vitest';
 
 import type { FileSystemItem } from '../../store/useFileSystem';
 
+vi.mock('../../store/useFileSystem', () => ({
+  useFileSystem: (selector: (s: { items: Record<string, FileSystemItem> }) => unknown) =>
+    selector({
+      items: {
+        ditherStudio: {
+          id: 'ditherStudio',
+          name: 'Dither Studio',
+          type: 'app',
+          parentId: 'applications',
+          app: 'dither-studio',
+        },
+      },
+    }),
+}));
+
 vi.mock('../Folder', () => ({
   default: ({
     id,
@@ -128,7 +143,7 @@ describe('WindowFolderContent', () => {
   test('renders app type items', () => {
     const items = [
       makeItem({
-        id: 'icon-painter',
+        id: 'iconPainter',
         name: 'Icon Painter',
         type: 'app',
         app: 'icon-painter',
@@ -143,6 +158,33 @@ describe('WindowFolderContent', () => {
       />,
     );
 
-    expect(screen.getByTestId('folder-item')).toHaveAttribute('data-icon', 'app-icon-painter');
+    expect(screen.getByTestId('folder-item')).toHaveAttribute(
+      'data-icon',
+      'app-iconPainter',
+    );
+  });
+
+  test('renders alias type items', () => {
+    const items = [
+      makeItem({
+        id: 'alias-ditherStudio',
+        name: 'Dither Studio',
+        type: 'alias',
+        targetId: 'ditherStudio',
+      }),
+    ];
+
+    render(
+      <WindowFolderContent
+        childItems={items}
+        parentWindowId="win1"
+        constraintRef={constraintRef}
+      />,
+    );
+
+    expect(screen.getByTestId('folder-item')).toHaveAttribute(
+      'data-icon',
+      'app-ditherStudio',
+    );
   });
 });

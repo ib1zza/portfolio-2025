@@ -126,6 +126,20 @@ const DESKTOP_APPS = [
     details: ["Browse files, open apps, and run the matrix easter egg."],
     text: "terminal cli shell matrix desktop app",
   },
+  {
+    id: "macWeb",
+    title: "MacWeb",
+    summary: "1-bit Mosaic snapshots of live project sites.",
+    details: ["Open a bookmark for a dithered local preview, or Open Live."],
+    text: "macweb mosaic browser dither snapshot bookmarks desktop app",
+  },
+  {
+    id: "resEdit",
+    title: "ResEdit",
+    summary: "Read-only resource fork of this Macintosh.",
+    details: ["CURS, FONT, DITL, CODE, and ICN# from the live UI."],
+    text: "resedit resources cursor font dialog shader icon desktop app",
+  },
 ];
 
 const TOKEN_ALIASES: Record<string, string[]> = {
@@ -210,7 +224,8 @@ const searchDocuments: SearchDocument[] = [
     kind: "skills",
     id: "skills",
     title: "Skills",
-    summary: portfolio.skills.join(", "),
+    summary:
+      "Installed in System Folder → Extensions. Open a .ext file to see which projects use that skill.",
     links: portfolio.contacts,
     details: portfolio.focusAreas,
     fields: [

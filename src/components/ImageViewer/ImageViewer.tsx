@@ -1,5 +1,6 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
+import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 
 import { getAssetPath } from "../../utils/assets";
 import { drawDitheredImage } from "../DitherStudio/ditherCanvas";
@@ -44,15 +45,12 @@ export const ImageViewer = memo(function ImageViewer({
 
   useFocusedAppMenu(windowId, viewMenu);
 
-  useEffect(() => {
-    if (!fileUrl) return;
-
-    const url = getAssetPath(fileUrl);
+  const loadFromUrl = useCallback((url: string, name: string) => {
     const img = new Image();
 
     img.onload = () => {
       setImage(img);
-      setFileName(fileUrl.split("/").pop() ?? "image");
+      setFileName(name);
       setStatus("loaded");
     };
 
@@ -60,8 +58,15 @@ export const ImageViewer = memo(function ImageViewer({
       setStatus("error");
     };
 
-    img.src = url;
-  }, [fileUrl]);
+    img.src = getAssetPath(url);
+  }, []);
+
+  useFinderMediaDrop(windowId, ["image"], loadFromUrl);
+
+  useEffect(() => {
+    if (!fileUrl) return;
+    loadFromUrl(fileUrl, fileUrl.split("/").pop() ?? "image");
+  }, [fileUrl, loadFromUrl]);
 
   useEffect(() => {
     if (!image) return;

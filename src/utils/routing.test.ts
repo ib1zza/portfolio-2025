@@ -12,11 +12,21 @@ import {
 describe("Routing Utilities", () => {
   describe("getFileSystemItemIdFromPath", () => {
     it("should resolve exact mappings", () => {
-      expect(getFileSystemItemIdFromPath("/projects")).toBe("projects");
+      expect(getFileSystemItemIdFromPath("/applications")).toBe("applications");
       expect(getFileSystemItemIdFromPath("/icon-painter")).toBe("iconPainter");
       expect(getFileSystemItemIdFromPath("/assistant")).toBe("portfolioAssistant");
       expect(getFileSystemItemIdFromPath("/terminal")).toBe("terminal");
       expect(getFileSystemItemIdFromPath("/credits")).toBe("credits");
+      expect(getFileSystemItemIdFromPath("/chooser")).toBe("chooser");
+      expect(getFileSystemItemIdFromPath("/puzzle")).toBe("puzzle");
+      expect(getFileSystemItemIdFromPath("/scrapbook")).toBe("scrapbook");
+      expect(getFileSystemItemIdFromPath("/sound")).toBe("sound");
+      expect(getFileSystemItemIdFromPath("/mikhail-cv")).toBe("mikhailCv");
+      expect(getFileSystemItemIdFromPath("/macweb")).toBe("macWeb");
+      expect(getFileSystemItemIdFromPath("/resedit")).toBe("resEdit");
+      expect(getFileSystemItemIdFromPath("/grokhotov-hd")).toBe("grokhotovHd");
+      expect(getFileSystemItemIdFromPath("/apex-hd")).toBe("apexHd");
+      expect(getFileSystemItemIdFromPath("/system-folder")).toBe("systemFolder");
     });
 
     it("should handle slashes and casing", () => {
@@ -49,6 +59,16 @@ describe("Routing Utilities", () => {
       expect(getItemPathFromId("portfolioAssistant")).toBe("assistant");
       expect(getItemPathFromId("terminal")).toBe("terminal");
       expect(getItemPathFromId("credits")).toBe("credits");
+      expect(getItemPathFromId("chooser")).toBe("chooser");
+      expect(getItemPathFromId("puzzle")).toBe("puzzle");
+      expect(getItemPathFromId("scrapbook")).toBe("scrapbook");
+      expect(getItemPathFromId("sound")).toBe("sound");
+      expect(getItemPathFromId("mikhailCv")).toBe("mikhail-cv");
+      expect(getItemPathFromId("macWeb")).toBe("macweb");
+      expect(getItemPathFromId("resEdit")).toBe("resedit");
+      expect(getItemPathFromId("grokhotovHd")).toBe("grokhotov-hd");
+      expect(getItemPathFromId("apexHd")).toBe("apex-hd");
+      expect(getItemPathFromId("systemFolder")).toBe("system-folder");
     });
 
     it("should default to lowercase ID if no mapping exists", () => {

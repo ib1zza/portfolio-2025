@@ -1,3 +1,4 @@
+export { MacAlertDialog } from "./MacAlertDialog";
 export { MacButton } from "./MacButton";
 export { MacProgress } from "./MacProgress";
 export { MacPromptDialog } from "./MacPromptDialog";
