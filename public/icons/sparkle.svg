@@ -1,18 +1,1 @@
-<svg
-    width="9"
-    height="9"
-    viewBox="0 0 9 9"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
->
-    <rect width="9" height="9" fill="white" />
-    <path d="M5 0H4V3H5V0Z" fill="black" />
-    <path d="M2 1H1V2H2V3H3V2H2V1Z" fill="black" />
-    <path d="M8 1H7V2H6V3H7V2H8V1Z" fill="black" />
-    <path d="M1 7H2V8H1V7Z" fill="black" />
-    <path d="M2 7H3V6H2V7Z" fill="black" />
-    <path d="M8 7H7V6H6V7H7V8H8V7Z" fill="black" />
-    <path d="M4 6H5V9H4V6Z" fill="black" />
-    <path d="M3 4H0V5H3V4Z" fill="black" />
-    <path d="M6 4H9V5H6V4Z" fill="black" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" fill="none" viewBox="0 0 9 9"><path fill="#fff" d="M0 0h9v9H0z"/><path fill="#000" d="M5 0H4v3h1zM2 1H1v1h1v1h1V2H2zm6 0H7v1H6v1h1V2h1zM1 7h1v1H1zm1 0h1V6H2zm6 0H7V6H6v1h1v1h1zM4 6h1v3H4zM3 4H0v1h3zm3 0h3v1H6z"/></svg>

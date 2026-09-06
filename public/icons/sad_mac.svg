@@ -1,17 +1,1 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M26 1H5V2H4V27H5V31H26V27H27V2H26V1Z" fill="white"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M26 0H5V1H4V2H3V27H4V32H27V27H28V2H27V1H26V0ZM26 1V2H27V27H4V2H5V1H26ZM26 31H5V28H26V31Z" fill="black"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M24 3H7V4H6V17H7V18H24V17H25V4H24V3ZM24 4V17H7V4H24Z" fill="black"/>
-<rect x="6" y="22" width="2" height="1" fill="black"/>
-<rect x="18.5" y="22" width="6" height="1" fill="black"/>
-<path d="M10 6H11V7H10V6Z" fill="black"/>
-<path d="M12 7H11V8H10V9H11V8H12V9H13V8H12V7Z" fill="black"/>
-<path d="M12 7V6H13V7H12Z" fill="black"/>
-<path d="M13 10H14V11H13V10Z" fill="black"/>
-<path d="M16 11V12H14V11H16Z" fill="black"/>
-<path d="M16 11H17V10H16V11Z" fill="black"/>
-<path d="M18 13H13V14H12V15H13V14H18V15H20V16H21V15H20V14H18V13Z" fill="black"/>
-<path d="M18 6H19V7H18V6Z" fill="black"/>
-<path d="M20 7H19V8H18V9H19V8H20V9H21V8H20V7Z" fill="black"/>
-<path d="M20 7V6H21V7H20Z" fill="black"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 32 32"><path fill="#fff" d="M26 1H5v1H4v25h1v4h21v-4h1V2h-1z"/><path fill="#000" fill-rule="evenodd" d="M26 0H5v1H4v1H3v25h1v5h23v-5h1V2h-1V1h-1zm0 1v1h1v25H4V2h1V1zm0 30H5v-3h21z" clip-rule="evenodd"/><path fill="#000" fill-rule="evenodd" d="M24 3H7v1H6v13h1v1h17v-1h1V4h-1zm0 1v13H7V4z" clip-rule="evenodd"/><path fill="#000" d="M6 22h2v1H6zm12.5 0h6v1h-6zM10 6h1v1h-1zm2 1h-1v1h-1v1h1V8h1v1h1V8h-1zm0 0V6h1v1zm1 3h1v1h-1zm3 1v1h-2v-1zm0 0h1v-1h-1zm2 2h-5v1h-1v1h1v-1h5v1h2v1h1v-1h-1v-1h-2zm0-7h1v1h-1zm2 1h-1v1h-1v1h1V8h1v1h1V8h-1zm0 0V6h1v1z"/></svg>
