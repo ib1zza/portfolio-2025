@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+import { skipOnboarding } from './helpers';
+
 test.describe('Retro Portfolio E2E Tests', () => {
+  test.beforeEach(async ({ page }) => {
+    await skipOnboarding(page);
+  });
+
 
   test('Boot & Desktop Load', async ({ page }) => {
     await page.goto('/');

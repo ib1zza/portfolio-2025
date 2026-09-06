@@ -25,8 +25,11 @@
 
   @include mobile-touch {
     width: 100%;
-    max-width: ui(400px);
+    max-width: min(ui(400px), 100%);
+    min-width: 0;
+    max-height: calc(100dvh - #{ui(62px)});
     box-sizing: border-box;
+    overflow: auto;
   }
 }
 
@@ -63,16 +66,36 @@
 
 .body {
   @include textMain(ui(12px), ui(16px));
+  min-width: 0;
   padding: ui(16px) ui(14px) ui(8px);
 }
 
 .buttons {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: ui(8px);
   padding: ui(8px) ui(14px) ui(14px);
+
+  @include mobile-touch {
+    flex-wrap: wrap;
+  }
 }
 
+.split {
+  justify-content: space-between;
+  padding-left: calc(#{ui(14px)} + #{ui(40px)} + #{ui(12px)});
+
+  @include mobile-touch {
+    padding-left: ui(14px);
+  }
+}
+
+.leadingButton,
 .okButton {
   min-width: ui(76px);
+
+  @include mobile-touch {
+    flex: 1 1 100%;
+  }
 }

@@ -59,6 +59,23 @@ describe("MacAlertDialog", () => {
     expect(handleCancel).toHaveBeenCalled();
   });
 
+  it("renders a leading footer action", async () => {
+    const handleLeading = vi.fn();
+    render(
+      <MacAlertDialog
+        {...defaultProps}
+        hideCancel
+        leadingLabel="Open Mikhail.cv"
+        onLeading={handleLeading}
+      >
+        Welcome
+      </MacAlertDialog>,
+    );
+
+    await userEvent.click(screen.getByText("Open Mikhail.cv"));
+    expect(handleLeading).toHaveBeenCalled();
+  });
+
   it("hides Cancel when hideCancel is set", () => {
     render(
       <MacAlertDialog {...defaultProps} hideCancel>

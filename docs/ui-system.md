@@ -8,6 +8,7 @@
 - **Topbar:** Apple / File / Edit / Special, plus tabs the focused app registered. Mute and Balloon Help live here.
 - **Windows:** drag, resize, zoom-to-fit, custom scrollbars.
 - **Balloons:** System 7-style help on hover (`src/features/balloon-help/`). Off by default on coarse pointers.
+- **Welcome:** first-visit system dialog (`src/features/onboarding/`) for sound, Balloon Help, an easter-egg tease, and a shortcut to `Mikhail.cv`. Re-open from Help → Welcome….
 
 ## Dynamic menus
 

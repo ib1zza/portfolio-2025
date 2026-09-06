@@ -41,6 +41,7 @@ Start here when you need to know which folder to open.
     │   └── useSystemDialogs.ts
     ├── features/
     │   ├── easter-eggs/
+    │   ├── onboarding/
     │   ├── balloon-help/
     │   ├── scrapbook/
     │   ├── macweb/

@@ -17,7 +17,9 @@ import {
 import { EasterEggProvider } from "../../features/easter-eggs/EasterEggProvider";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { BalloonHelp } from "../../features/balloon-help/BalloonHelp";
+import { useOnboarding } from "../../features/onboarding/useOnboarding";
 import { SystemDialogHost } from "../SystemDialogs/SystemDialogHost";
+import { useSystemDialogs } from "../../store/useSystemDialogs";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
 import { OpenedPattern } from "../Folder/FinderIcons/OpenedPattern";
 import {
@@ -31,6 +33,23 @@ export const preloadedWindowContainer = lazyWithPreload(() =>
   import("../Window").then((m) => ({ default: m.WindowContainer })),
 );
 
+
+const waitForBootLoaderGone = (onReady: () => void) => {
+  if (!document.querySelector("[data-boot-loader]")) {
+    onReady();
+    return () => {};
+  }
+
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector("[data-boot-loader]")) {
+      observer.disconnect();
+      onReady();
+    }
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+};
 
 const isEditableTarget = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false;
@@ -227,6 +246,7 @@ function DesktopContent() {
   const { openWindowAnimated } = useWindowOpenAnimation();
   const { recordDesktopBackgroundClick, recordItemOpenRequest } =
     useEasterEggs();
+  const openDialog = useSystemDialogs((state) => state.openDialog);
   const desktopRef = useRef<HTMLDivElement | null>(null);
   const initialPathRef = useRef(window.location.pathname);
   const hasRoutedRef = useRef(false);
@@ -275,6 +295,18 @@ function DesktopContent() {
 
     return () => clearTimeout(timer);
   }, [openWindowAnimated, setActive]);
+
+  useEffect(() => {
+    const path = initialPathRef.current;
+    if (isStandaloneRoutePath(path)) return;
+    if (getFileSystemItemIdFromPath(path)) return;
+    if (useOnboarding.getState().seen) return;
+
+    return waitForBootLoaderGone(() => {
+      if (useOnboarding.getState().seen) return;
+      openDialog("welcome");
+    });
+  }, [openDialog]);
 
   // 2. Window to URL (On Change)
   useEffect(() => {
