@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../assets/cursors/arrow.svg?raw', () => ({ default: '<svg>arrow</svg>' }));
 vi.mock('../assets/cursors/watch.svg?raw', () => ({ default: '<svg>watch</svg>' }));
 
-import { injectCursorDataUris } from './cursors';
+import { injectCursorDataUris, svgToDataUri } from './cursors';
 
 describe('injectCursorDataUris', () => {
   beforeEach(() => {
@@ -26,6 +26,13 @@ describe('injectCursorDataUris', () => {
     expect(defaultVal).toContain('url("data:image/svg+xml');
     expect(arrowVal).toContain('url("data:image/svg+xml');
     expect(watchVal).toContain('url("data:image/svg+xml');
+  });
+
+  it('keeps hash fills encoded so CSS data URIs stay intact', () => {
+    const uri = svgToDataUri('<svg fill="#000"><path fill="#fff"/></svg>');
+
+    expect(uri).toContain('%23');
+    expect(uri).not.toMatch(/fill="#/);
   });
 
   it('is idempotent (only injects once)', () => {

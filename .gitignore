@@ -41,3 +41,6 @@ EASTER_EGGS.md
 *storybook.log
 storybook-static
 coverage/
+playwright-report/
+test-results/
+.projects-data/

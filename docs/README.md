@@ -1,55 +1,53 @@
 # Documentation
 
-Welcome to the documentation for this project. This directory contains a complete, accurate, and connected set of guides covering the architecture, systems, and maintenance workflows for the application.
+Guides for the architecture, systems, and maintenance workflows of this Macintosh desktop portfolio.
 
-## Navigation Map
-
-Here is an overview of the documentation files available to help you navigate and understand the project:
+## Navigation
 
 - [**Project Overview**](./project-overview.md)
-  A high-level explanation of the project, including the tech stack, product concept, main user-facing features, built-in apps, and aesthetic goals.
+  High-level product concept, tech stack, built-in apps, work disks, and aesthetic constraints.
 
 - [**Architecture**](./architecture.md)
-  Details on the overall architecture and how major systems relate to each other, complete with Mermaid diagrams.
+  How the desktop, stores, feature modules, and apps relate to each other.
 
 - [**File Map**](./file-map.md)
-  An index of important directories and files, highlighting where agents or developers should inspect first for common tasks. Includes the full directory visual tree and key utility specifications.
+  Directory index and where to look first for common tasks.
 
 - [**Runtime Flow**](./runtime-flow.md)
-  Explanation of how the application starts, renders, and operates at runtime, from initialization to desktop interaction.
+  Boot, prefetch, window open/raise, sound, and desktop interaction.
 
 - [**State Management**](./state-management.md)
-  Documentation on the Zustand usage within the project, specifically `useFileSystem` and `useWindowManager`, along with key TypeScript types and detailed local storage persistence metadata.
+  Zustand stores (`useFileSystem`, `useWindowManager`, menus, dialogs), types, and localStorage keys.
 
 - [**UI System**](./ui-system.md)
-  Detailed explanation of the desktop metaphor, topbar, window system, custom cursors, scaling system, and global SCSS style token presets.
+  Desktop metaphor, dynamic topbar menus, cursors, balloon help, scaling, and style tokens.
 
 - [**SPA Routing & SEO**](./routing-and-seo.md)
-  Details on the path-based routing (deep-linking), window-to-URL sync, and build-time static HTML metadata pre-rendering.
+  Path-based deep links, `/badge` vs `/badge-generator`, and static HTML metadata.
 
 - [**Apps**](./apps.md)
-  Documentation on the built-in applications, including their purpose, components, state dependencies, and asset dependencies.
+  Built-in applications and how they register in windows and menus.
 
 - [**Assets and Models**](./assets-and-models.md)
-  Documentation on static assets in `public/`, conventions for adding/removing assets, and warnings about dynamically referenced files.
+  `public/` conventions and the SVGO optimization pipeline.
 
 - [**Build and Deployment**](./build-and-deployment.md)
-  Instructions for development, build, lint, preview, and deployment behaviors on Vercel and GitHub Pages.
+  Yarn scripts, Vite chunks, Vercel headers, and GitHub Pages.
 
 - [**Agent Guide**](./agent-guide.md)
-  A practical guide aimed specifically at AI coding agents and developers working in this repository to ensure safe edit rules and avoid breaking changes.
+  Safe edit rules for AI agents and developers.
 
 - [**Easter Eggs**](./easter-eggs.md)
-  Description of the 5 implemented desktop secrets and interactive easter eggs (HyperCard Stack, Time Machine HD, Special Menu, Trash Bomb, etc.) along with development guidelines for future additions.
+  Six implemented secrets and guidelines for new ones.
 
 - [**Testing Coverage Plan**](./plans/plan-testing-coverage.md)
-  The target-driven roadmap to achieving 90% test coverage across utility modules, custom hooks, and components.
+  Roadmap toward higher unit and E2E coverage.
 
 - [**Topbar Dynamic Features**](./plans/topbar-dynamic-features.md)
-  Ideas and concepts for making the Topbar component more dynamic, including app-specific menus and context-sensitive File/Edit menus.
+  Original ideas. App-specific File/Edit/custom tabs are implemented via `useMenuStore`.
 
 - [**Topbar Implementation Plan**](./plans/topbar-dynamic-features-implementation-plan.md)
-  Detailed step-by-step implementation plan for the dynamic topbar feature.
+  Historical plan. See `useFocusedAppMenu` for the current API.
 
 - [**Maintenance**](./maintenance.md)
-  Common maintenance workflows such as dependency updates, documentation updates, performance/bundle reviews, and cleanup.
+  Dependencies, docs, bundle review, SVG cleanup, and accessibility.

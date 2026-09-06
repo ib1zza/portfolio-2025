@@ -6,7 +6,7 @@ This document outlines common maintenance workflows for keeping the project heal
 
 ## Dependency Updates
 
-When updating dependencies (especially React, Zustand, Three.js, or Framer Motion):
+When updating dependencies (especially React, Zustand, Three.js, or Motion):
 
 1. **Review Breaking Changes:** Check the changelogs of major libraries.
 2. **Run Tests/Lint:** Ensure `yarn lint` passes without errors.
@@ -15,10 +15,9 @@ When updating dependencies (especially React, Zustand, Three.js, or Framer Motio
 
 ## Documentation Updates
 
-Documentation is only useful if it is accurate.
-
-- **When adding features:** Ensure `docs/apps.md`, `docs/runtime-flow.md`, or `docs/state-management.md` are updated to reflect new systems.
-- **Validation:** Always verify that relative links within the `docs/` folder still work after moving or renaming files.
+- When adding an app or disk, update `docs/apps.md`, `docs/routing-and-seo.md`, and `docs/state-management.md` in the same change.
+- Keep `src/utils/routing.ts` and `vite.config.mjs` `ROUTE_METADATA` aligned.
+- Check relative links in `docs/README.md` and the root `README.md` after moves.
 
 ## Performance and Bundle-Size Review
 
@@ -29,7 +28,9 @@ The project uses aggressive manual chunking in Vite to keep initial load times f
 3. **3D Asset Size:** Keep `.glb` models compressed. Large models should ideally use Draco compression.
 4. **Execution Bottlenecks:** Be mindful of instantiating expensive objects inside loops or frequent intervals. For example, always cache `Intl.DateTimeFormat` instances outside of React components or `setInterval` calls, as creating them on every tick causes significant CPU overhead.
 5. **Array Lookups:** To optimize nested array lookups, replace `.includes()` or `.some()` inside `.reduce()` or `.filter()` methods with `.has()` lookups on `Set`s or `Map`s to change O(N*M) complexity to O(1).
-6. **DOM Queries:** Avoid repeated DOM queries (e.g., `document.querySelector`) inside loops or global event handlers (like pointer events). Instead, fetch elements in a single batch using `document.querySelectorAll` and cache them in a `Map`, or traverse the DOM directly via properties like `.firstElementChild` to prevent performance bottlenecks.
+6. **DOM Queries:** Avoid repeated DOM queries inside loops or pointer handlers. Batch `querySelectorAll` or walk `.firstElementChild`.
+7. **SVG pipeline:** After adding icons, run `yarn optimize:svg`. Do not commit Playwright `playwright-report/` or `test-results/`.
+8. **Cursor data URIs:** Optimized SVGs with `#` fills must stay percent-encoded in CSS (`svgToDataUri`).
 
 ## Dead Code and Asset Cleanup
 
@@ -40,8 +41,10 @@ Over time, icons or models may become unused.
 
 ## Accessibility Review
 
-While a retro desktop simulator inherently struggles with standard web accessibility paradigms, best efforts should be made:
+The desktop is a custom OS chrome, but a few rules are required:
 
-- Ensure topbar menus can be navigated or have logical DOM structures.
-- Use `alt` text on static images where appropriate.
-- Ensure the custom scaling logic (`--ui-scale`) respects browser zoom levels where possible without breaking the fixed layout constraints.
+- Keep a single visible `<main>` landmark (Macintosh desktop). SEO fallback belongs in `<noscript>`, not a hidden main inside `#root`.
+- Do not set `user-scalable=no` / `maximum-scale=1` on the viewport. Pinch is blocked in JS; browser zoom must stay available.
+- Honor `prefers-reduced-motion` on the Hello boot.
+- Name buttons and Finder items; keep Balloon Help optional, not the only label.
+- Topbar menus should stay keyboard-reachable where the control is a real button.

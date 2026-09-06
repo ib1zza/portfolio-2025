@@ -2,39 +2,34 @@
 
 [← Back to README](./README.md)
 
-This document explains how static assets are organized, stored, and loaded in the application.
+## `public/`
 
-## `public/` Directory Overview
+Served at the site root. Do not hardcode `/…` in JS if the app can run under a GitHub Pages base; use `getAssetPath()`.
 
-All assets that are not directly imported into JavaScript via Vite's module system live in the `public/` directory. These files are served at the root of the site.
+| Folder | Contents |
+| --- | --- |
+| `icons/` | Finder and app SVGs, including Space Invaders frames |
+| `cursors/` | Public copies of cursor SVGs |
+| `fonts/` | ChiKareGo2, FindersKeepers (woff2 + ttf) |
+| `models/` | `.glb` for Model Viewer |
+| `projects/` | Project preview stills (often webp) |
 
-### Key Subdirectories
+Source-of-truth copies of many icons also live in `src/assets/` for Vite imports (SVGR / `?raw`).
 
-- **`icons/`**: Standard SVG or PNG icons used across the UI, particularly those that map to `useFileSystem` items.
-- **`cursors/`**: Graphics used by the custom cursor system. Usually SVG files for crisp scaling.
-- **`fonts/`**: Web fonts, specifically pixel fonts needed to replicate the classic Mac aesthetic (e.g., Chicago or similar replicas).
-- **`models/`**: `.glb` (GLTF binary) files used by the 3D viewers.
-- **`projects/`**: Images or media used to preview portfolio projects.
-- **`media/`**, **`easter-eggs/`**: Other assorted media.
+## SVGO
 
-## Asset Resolution Conventions
+`yarn optimize:svg` runs `scripts/optimize-svg.mjs` with `svgo.config.mjs`.
 
-Because the application can be deployed to different environments (like a custom domain via Vercel or a subpath via GitHub Pages), relying on absolute `/` paths in code is dangerous.
+- Targets: `src/assets`, `public/icons`, `public/cursors`
+- Skips SVG files that embed `<image>` or `data:image` (PNG-in-SVG cursors)
+- `src/assets/svgOptimize.test.ts` rasterizes before/after to catch pixel diffs
 
-### Using `assets.ts`
+After optimizing cursors, keep `#` encoded as `%23` in `svgToDataUri`.
 
-The project provides utility functions in `src/utils/assets.ts` to resolve asset paths correctly.
+## 3D models
 
-- **Rule:** If you need to dynamically reference a file in the `public` directory (e.g., passing a URL to a `<video>` tag or a Three.js loader), you must use the helper functions from `assets.ts`.
-- **Exception:** Files imported directly in CSS/SCSS or via Vite's standard `import logo from './logo.svg'` syntax are handled automatically by the bundler.
+Prefer compressed `.glb`. Large files delay Model Viewer, not the first desktop paint (the viewer is lazy).
 
-## Managing 3D Models
+## Deletion risk
 
-Models in `public/models/` should be optimized for the web.
-
-- Prefer `.glb` formats as they bundle textures and geometry efficiently.
-- Be aware of file sizes. A massive unoptimized model will severely impact the initial load time of the `ModelViewerApp`.
-
-## Deletion Risks
-
-**Warning:** Do not casually delete assets in `public/` without verifying they are unused. Many assets (like specific icons or models) are referenced by string paths in Zustand initial states (`useFileSystem.ts`) or API responses, rather than direct static imports. Deleting them will result in broken images or failed 3D model loads at runtime, which standard TypeScript linting will not catch.
+Icons and models are often referenced as **strings** in `initialItems` and catalogs. TypeScript will not fail if you delete `public/icons/foo.svg`. Search the repo before removing a file.

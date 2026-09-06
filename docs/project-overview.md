@@ -2,51 +2,58 @@
 
 [← Back to README](./README.md)
 
-This project is an interactive 3D portfolio that recreates a classic Macintosh System 6/7-style desktop environment. It serves as both a showcase for technical skills and a nostalgic piece of interactive art.
+This project is an interactive 3D portfolio that recreates a classic Macintosh System 6/7-style desktop. It is both a skills showcase and a piece of interactive art.
 
 ## Tech Stack
-
-The application is built using modern web technologies:
 
 - **Framework:** React 19
 - **Build Tool:** Vite 7
 - **Language:** TypeScript 5.9
 - **State Management:** Zustand 5
-- **3D Rendering:** React Three Fiber (`@react-three/fiber`) & Three.js
-- **Animations:** Framer Motion (`motion`)
-- **Styling:** SCSS, CSS Custom Properties
+- **3D Rendering:** React Three Fiber (`@react-three/fiber`) and Three.js
+- **Animations:** Motion (`motion`)
+- **Styling:** SCSS and CSS custom properties
+- **PWA:** `vite-plugin-pwa`
+- **SVG tooling:** SVGO (`yarn optimize:svg`)
 
-## Product Concept & Main Features
+## Product Concept
 
-The application operates fundamentally as a web-based "operating system" simulation.
+The site behaves like a small operating system in the browser.
 
-Key user-facing features include:
-
-- **Virtual Desktop:** A customizable workspace where users can arrange icons and windows.
-- **Finder-style Icons:** Interactive icons for folders, files, and applications.
-- **Window Management:** Movable and resizable windows that can be opened, closed, and layered.
-- **Topbar Menu:** A global menu bar that offers context-sensitive actions depending on the active application.
-- **Custom Pixel-Art Cursors:** Dynamic cursors that change based on interaction context.
-- **Responsive UI Scaling:** The entire desktop environment scales smoothly across different device sizes.
+- **Virtual Desktop:** Icons, folders, disks, aliases, and trash.
+- **Finder-style Icons:** Drag, open, keyboard spatial navigation.
+- **Window Management:** Movable and resizable windows; opening an already-open item raises it instead of spawning a duplicate.
+- **Dynamic Topbar:** File/Edit and app-specific tabs come from the focused window via `useMenuStore`.
+- **Procedural Sound:** Web Audio clicks, floppies, alerts, and open/close cues, with a Sound control panel.
+- **Balloon Help:** Optional hover balloons in System 7 style.
+- **Custom Pixel Cursors:** SVG data URIs injected on the document root.
+- **Responsive UI Scaling:** `--ui-scale` at 1x / 1.5x / 2x.
 
 ## Built-in Apps
 
-The desktop includes several fully-functional mini-applications:
+Creative tools, desk accessories, and System 7 utilities:
 
-- **Icon Painter:** A 32x32 pixel icon editor.
-- **Dither Studio:** A tool for applying dithering algorithms to images.
-- **Model Viewer:** An application for browsing 3D models using React Three Fiber.
-- **Badge Generator:** A digital business card creator with QR code generation.
-- **Terminal:** A retro command-line interface emulator.
-- **Media Players:** Apps for playing audio and video (including dithered playback).
-- **Dither Camera:** A real-time camera stream tool with dithering effects.
+- **Icon Painter**, **Dither Studio**, **Dither Camera**, **Model Viewer**
+- **Badge Generator** (standalone share page at `/badge` only)
+- **Audio Player**, **Video Player**, **Simple Video Player**, **Image Viewer**
+- **Terminal**, **Portfolio Assistant**
+- **Space Invaders**, **Puzzle**
+- **Scrapbook**, **Chooser**, **Sound**
+- **MacWeb** (1-bit Mosaic-style project snapshots)
+- **ResEdit** (read-only resource vitrine)
 
-## Design Constraints and Aesthetic Goals
+## Work Disks and System Folder
 
-The project adheres strongly to the classic Macintosh aesthetic:
+Career context is modeled as mounted disks and a System Folder:
 
-- **Monochrome / Restricted Palette:** True to System 6/7 roots, relying heavily on dithered patterns and crisp, high-contrast monochrome UI elements.
-- **Pixel Perfection:** Cursors, icons, and UI borders are designed to look sharp and pixelated, avoiding soft anti-aliasing where possible.
-- **Native Feel:** Interactions should mimic native OS behaviors—windows shouldn't feel like mere HTML elements, but rather like solid, draggable OS windows.
+- **3D Outlet HD**, **GROKHOTOV HD**, **ApexNovaTech HD** — aliases into current or past work
+- **System Folder** — Extensions built from skills
+- **Mikhail.cv** — one-page resume document
 
-Any modifications or additions to the UI should strictly maintain this aesthetic, respecting layout constants and the established visual language.
+## Design Constraints
+
+- **Monochrome / restricted palette:** dithered patterns and high-contrast chrome.
+- **Pixel perfection:** no soft anti-aliasing on icons, cursors, or 1-bit tools.
+- **Native feel:** windows should behave like OS windows, not generic cards.
+
+Any UI change should stay inside this visual language.

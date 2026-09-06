@@ -2,7 +2,7 @@
 
 [← Назад к README](./README.md)
 
-## Статус: 5/5 реализовано ✅
+## Статус: 6/6 реализовано ✅
 
 ---
 
@@ -38,7 +38,14 @@
 
 - **Триггер:** Клик по иконке Trash 5 раз за 4 секунды
 - **Эффект:** Анимация падающей бомбы → экран «Sad Mac» с кодами ошибок `00000539` / `000007D5`. Любой клик/клавиша сбрасывает
-- **Архитектура:** `EasterEggProvider.tsx:330-351` — click counter; lazy-loaded SystemCrashOverlay с framer-motion анимацией
+- **Архитектура:** `EasterEggProvider` + lazy `SystemCrashOverlay`
+- **Статус:** 🟢 Реализовано
+
+## 6. Terminal Matrix
+
+- **Триггер:** В Terminal выполнить `matrix` (есть и пункт меню Terminal)
+- **Эффект:** Полноэкранная matrix-анимация; яйцо отмечается найденным
+- **Архитектура:** `src/components/Terminal/` + `markFound("terminal-matrix")` в `easterEggDefinitions.ts`
 - **Статус:** 🟢 Реализовано
 
 ---
@@ -47,7 +54,7 @@
 
 ### Easter Egg Log
 
-- **Эффект:** После нахождения первой пасхалки на рабочем столе появляется файл «Easter Eggs» с прогресс-баром (found X of 5)
+- **Эффект:** После нахождения первой пасхалки на рабочем столе появляется файл «Easter Eggs» с прогресс-баром (found X of 6)
 - **Файл:** `EasterEggLogDocument.tsx`
 
 ### Haptics
@@ -57,8 +64,7 @@
 
 ### /test Route
 
-- Секретный URL `/test` — отладочная панель для тестирования всех haptic-паттернов
-- **Файл:** `App.tsx:98-104`
+- Секретный URL `/test` — отладочная панель для haptic-паттернов (`isStandaloneTestPath`)
 
 ### Boot Loader
 
@@ -139,8 +145,8 @@
 ### 6. Сочетание двух пасхалок (Meta-Egg)
 
 - **Сложность:** Medium
-- **Идея:** Если найти все 5 пасхалок — открывается секретная 6-я (например, игра Space Invaders / Pong / Breakout прямо в окне)
-- **Arch:** useEffect в EasterEggProvider, когда `foundEggIds.length === 5` → показываем секретную иконку на рабочем столе
+- **Идея:** Если найти все текущие пасхалки — открывается ещё одна награда
+- **Arch:** `foundEggIds.length === EASTER_EGG_COUNT` в EasterEggProvider
 
 ### 7. Секретный звук / Музыка
 

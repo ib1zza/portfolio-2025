@@ -1,6 +1,1 @@
-<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-<rect x="3" y="3" width="6" height="8" fill="white"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M8 0V1H11V2H12V3H10V12H2V3H0V2H1V1H4V0H8ZM3 3V11H9V3H3Z" fill="black"/>
-<rect width="1" height="6" transform="matrix(1 0 0 -1 4 10)" fill="black"/>
-<rect width="1" height="6" transform="matrix(1 0 0 -1 7 10)" fill="black"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" shape-rendering="crispEdges" viewBox="0 0 12 12"><path fill="#fff" d="M3 3h6v8H3z"/><path fill="#000" fill-rule="evenodd" d="M8 0v1h3v1h1v1h-2v9H2V3H0V2h1V1h3V0zM3 3v8h6V3z" clip-rule="evenodd"/><path fill="#000" d="M4 10h1V4H4zm3 0h1V4H7z"/></svg>

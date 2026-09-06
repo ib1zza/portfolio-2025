@@ -22,8 +22,18 @@ const LazyHapticsTester = lazy(() =>
     default: m.HapticsTester,
   })),
 );
-const MIN_LOADER_DURATION_MS = import.meta.env.DEV ? 0 : 3000;
+const PRODUCTION_LOADER_DURATION_MS = 3000;
 const LOADER_AFTER_CONTENT_READY_MS = 100;
+
+function getMinLoaderDurationMs() {
+  if (import.meta.env.DEV) return 0;
+
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  return prefersReducedMotion ? 0 : PRODUCTION_LOADER_DURATION_MS;
+}
 
 function App() {
   const [isContentReady, setIsContentReady] = useState(false);
@@ -99,7 +109,7 @@ function App() {
     mediaQuery.addEventListener("change", syncCursorMode);
 
     const minDelay = new Promise((resolve) => {
-      window.setTimeout(resolve, MIN_LOADER_DURATION_MS);
+      window.setTimeout(resolve, getMinLoaderDurationMs());
     });
 
     const loadLazyComponents = Promise.all([
@@ -218,12 +228,12 @@ function App() {
     <>
       {isContentReady && (
         <div className="App">
-          <div className="main-wrapper">
+          <main className="main-wrapper" aria-label="Macintosh desktop">
             <Suspense fallback={null}>
               <LazyDesktop />
               {isCustomCursorEnabled && <LazyCursor />}
             </Suspense>
-          </div>
+          </main>
         </div>
       )}
 
