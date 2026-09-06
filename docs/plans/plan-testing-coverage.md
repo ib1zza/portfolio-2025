@@ -1,6 +1,6 @@
 # Testing Coverage Plan (Goal: 90%)
 
-> **Current coverage: 54.82%** (54 test files, 392 tests) — Phase 5 in progress
+> Coverage numbers below are a snapshot from mid-2026. Since then, tests landed for file-system modules, scrapbook, MacWeb, ResEdit, balloon help, sound, SVG optimize, cursors, routing, and most apps. Re-run `yarn coverage` before treating the percentage as current.
 
 [← Back to README](./README.md)
 

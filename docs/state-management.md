@@ -2,70 +2,61 @@
 
 [← Back to README](./README.md)
 
-This project uses [Zustand](https://github.com/pmndrs/zustand) for global state management. Zustand was chosen for its minimal boilerplate and ease of integrating state across both React DOM and React Three Fiber environments.
+Global state is Zustand. The file system implementation lives under `src/store/fileSystem/` and is re-exported from `src/store/useFileSystem.ts`.
 
----
+## Core stores
 
-## Core Stores
+### `useFileSystem`
 
-There are two primary stores that manage the "operating system" layer of the project:
+Virtual Finder: folders, files, apps, links, **aliases**, and **system disks**.
 
-### 1. `useFileSystem`
+- Owns *what exists* and icon positions.
+- Split modules: `initialItems`, `types`, `trash`, `storage`, `resolveItem`, `generatedFiles`, career/skills/CV content.
+- Persistence version **5** (`itemPositions`, `trashedItemIds`).
 
-**Path:** `src/store/useFileSystem.ts`
+### `useWindowManager`
 
-This store acts as the virtual file system.
+Open windows, bounds, z-order, focus.
 
-- **Responsibilities:** Keeps track of files, folders, and applications that exist on the user's desktop. It stores their metadata (names, icons, types) and their exact coordinates on the screen.
-- **State Ownership:** It owns the definition of _what exists_. It does not care if something is currently open or rendering as a window; it only tracks that the item lives on the desktop.
-- **Key Actions:** `updateItemPosition`, `addItem`, `removeItem`.
+- `openWindow` with an existing id **raises** that window and skips a second open sound.
+- Persistence version **3**: `windowHistory` stores last size (position is no longer restored blindly).
 
-### 2. `useWindowManager`
+### `useMenuStore`
 
-**Path:** `src/store/useWindowManager.ts`
+Non-persistent. Focused apps push File/Edit overrides and `customTabs`. Cleared on blur.
 
-This store manages the window lifecycle and visual state.
+### `useSystemDialogs`
 
-- **Responsibilities:** Tracks which windows are open, their dimensions, positions, z-indexes, and minimized states. It also keeps track of the currently "active" or focused window.
-- **State Ownership:** It owns the definition of _what is open_. It receives references to underlying items (from `useFileSystem`) but only manages their temporary runtime window representation.
-- **Key Actions:** `openWindow`, `closeWindow`, `focusWindow`, `updateWindowLayout`, `minimizeWindow`.
+About This Macintosh, Shut Down, Print, and the post-shutdown screen.
 
----
+### Other stores
 
-## Key TypeScript Types
+- `useBalloonHelp` — enabled flag + hovered item
+- `useScrapbook` — clipping list
+- `useDesktopDrop` — Finder drag targeting
 
-These shapes represent the underlying structures utilized inside the stores and UI components:
+## Important types
 
-### `FileSystemItem` (Unified Virtual File System Node)
-
-Located in `src/store/useFileSystem.ts`.
+From `src/store/fileSystem/types.ts`:
 
 ```typescript
-type FileSystemItem = FolderItem | FileItem | LinkItem | AppItem;
+type FileSystemItem =
+  | FolderItem
+  | FileItem
+  | LinkItem
+  | AppItem
+  | SystemItem
+  | AliasItem;
 
-interface BaseItem {
-  id: string;
-  name: string;
-  type: "folder" | "file" | "link" | "app" | "system";
-  parentId?: string;
-  position?: { x: number; y: number };
-  active?: boolean;
+interface AliasItem extends BaseItem {
+  type: "alias";
+  targetId: string;
 }
 
-interface FolderItem extends BaseItem {
-  type: "folder";
-  children: string[]; // List of child item IDs
-}
-
-interface FileItem extends BaseItem {
-  type: "file";
-  content: string | DocumentBlock[]; // Raw text or structured rich documents
-}
-
-interface LinkItem extends BaseItem {
-  type: "link";
-  href: string;
-  icon: "vk" | "telegram" | "email" | "github";
+interface SystemItem extends BaseItem {
+  type: "system";
+  systemType: "disk";
+  children: string[];
 }
 
 interface AppItem extends BaseItem {
@@ -75,73 +66,50 @@ interface AppItem extends BaseItem {
     | "dither-studio"
     | "model-viewer"
     | "badge-generator"
-    | "space-invaders";
+    | "audio-player"
+    | "video-player"
+    | "space-invaders"
+    | "portfolio-assistant"
+    | "hypercard-stack"
+    | "image-viewer"
+    | "video-viewer"
+    | "terminal"
+    | "dither-camera"
+    | "chooser"
+    | "puzzle"
+    | "scrapbook"
+    | "sound"
+    | "macweb"
+    | "resedit";
   savedIconId?: string;
 }
 ```
 
-### `WindowInstance` (Active Window Layout State)
+`resolveFileSystemItem` follows aliases before opening a window.
 
-Located in `src/store/useWindowManager.ts`.
+## Persistence keys
 
-```typescript
-interface WindowInstance {
-  id: string;
-  title: string;
-  parentId?: string;
-  openerWindowId?: string;
-  fileId?: string;
-  position: { x: number; y: number };
-  size: { width: number; height: number };
-  zIndex: number;
-  isMinimized?: boolean;
-  isMaximized?: boolean;
-}
-```
+| Key | Version | Data |
+| --- | --- | --- |
+| `portfolio-2025-file-system` | 5 | Icon positions, trashed ids |
+| `portfolio-2025-window-manager` | 3 | Last window sizes |
+| `portfolio-2025-generated-files` | — | User-created Finder files |
+| `portfolio-2025-icon-painter` | 1 | Active canvas |
+| `portfolio-2025-icon-painter-desktop` | 1 | Saved desktop icons |
+| `portfolio-2025-icon-painter-library` | 1 | Icon library |
+| `portfolio-2025-photo-dither-settings` | — | Dither Studio / camera settings |
+| `portfolio-2025-sound` | — | Volume, mute, alert (migrates `portfolio-2025-sound-enabled`) |
+| `portfolio-2025-scrapbook` | — | Scrapbook clips |
+| `portfolio-2025-balloon-help` | 1 | Balloon help on/off |
+| `portfolio-2025-easter-egg-progress` | — | Found egg ids |
+| `portfolio-2025-assistant-history` | — | Assistant chat |
+| `portfolio-2025-space-invaders-high-score` | — | High score |
 
-### `CursorType` (Custom Pointer Graphics)
+Writes go through throttled / versioned helpers in `src/utils/storage.ts`. Changing a persisted shape requires a version bump and a migrate path.
 
-Located in `src/types/cursor.ts`.
+## Where state belongs
 
-```typescript
-type CursorType =
-  | "arrow"
-  | "background"
-  | "beam"
-  | "busy"
-  | "grab"
-  | "grab_02"
-  | "hand"
-  | "pencil"
-  | "precision"
-  | "resize"
-  | "resize_02"
-  | "watch";
-```
-
----
-
-## Persistence and `localStorage`
-
-Both core stores utilize Zustand's `persist` middleware to save state to the browser's `localStorage`.
-
-- **Throttling:** Writing to `localStorage` on every pixel of a window drag or resize operation is highly inefficient. Therefore, the stores are combined with a debounced local storage writer `createThrottledLocalStorage(250)` which batches writes and flushes them to disk after 250ms or right before the window unloads.
-- **Versioning:** State definitions include versioning. If the structure of `useFileSystem` or `useWindowManager` drastically changes during development, version migrations must be incremented.
-
-### Store Persistence Details
-
-| Store                   | localStorage key                      | Version | Persisted data                                                     |
-| ----------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------ |
-| **`useWindowManager`**  | `portfolio-2025-window-manager`       | 2       | `windowHistory` (last coordinates + dimensions per window ID)      |
-| **`useFileSystem`**     | `portfolio-2025-file-system`          | 2       | `itemPositions` (custom coordinate positions of items on the grid) |
-| **Icon Painter Canvas** | `portfolio-2025-icon-painter`         | 1       | Currently active canvas drawing state                              |
-| **Icon Desktop**        | `portfolio-2025-icon-painter-desktop` | 1       | Saved desktop-facing custom canvas icon data                       |
-| **Icon Library**        | `portfolio-2025-icon-painter-library` | 1       | Completed icon collection                                          |
-
----
-
-## Where State Belongs
-
-- **Global OS State:** Use `useFileSystem` or `useWindowManager`.
-- **Application Specific Global State:** If an app (like Icon Painter) needs state shared across deeply nested components within that app _but nowhere else_, consider creating a scoped Zustand store or using React Context for that specific app tree.
-- **Local Component State:** Standard UI toggles (dropdowns open/close, hover states) should remain standard `useState` within the relevant component.
+- **OS:** file system, window manager, system dialogs.
+- **Focused chrome:** `useMenuStore` only while the app is focused.
+- **App-private:** scrapbook, icon painter, sound singleton.
+- **Ephemeral UI:** `useState` for hovers and open dropdowns.
