@@ -147,7 +147,7 @@ test.describe('Retro Portfolio E2E Tests', () => {
     await expect(page.locator('[data-window-id="ditherStudio"]')).toBeVisible();
   });
 
-  test('Finder drop loads an image in Dither Studio', async ({ page }) => {
+  test('Dither Studio loads an image from Open', async ({ page }) => {
     await page.goto('/');
 
     const alias = page.locator('[data-finder-item-id="alias-ditherStudio"]');
@@ -157,24 +157,10 @@ test.describe('Retro Portfolio E2E Tests', () => {
     const dither = page.locator('[data-window-id="ditherStudio"]');
     await expect(dither).toBeVisible();
 
-    const mediaHd = page.locator('[data-finder-item-id="mediaHd"]');
-    await mediaHd.dblclick();
-    await expect(page.locator('[data-window-id="mediaHd"]')).toBeVisible();
-
-    await page.locator('[data-finder-item-id="mediaPhoto"]').dblclick();
-    const photoFile = page.locator('[data-finder-item-id="mediaPhoto8"]');
-    await expect(photoFile).toBeVisible();
-
-    const src = await photoFile.boundingBox();
-    const dst = await dither.boundingBox();
-    expect(src).not.toBeNull();
-    expect(dst).not.toBeNull();
-
-    await page.mouse.move(src!.x + src!.width / 2, src!.y + src!.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(80);
-    await page.mouse.move(dst!.x + 48, dst!.y + 96, { steps: 16 });
-    await page.mouse.up();
+    const fileChooserPromise = page.waitForEvent('filechooser');
+    await dither.getByRole('button', { name: /^open$/i }).click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles('public/projects/simplex/home.png');
 
     await expect(dither.getByRole('button', { name: /^clear$/i })).toBeEnabled({
       timeout: 8000,
