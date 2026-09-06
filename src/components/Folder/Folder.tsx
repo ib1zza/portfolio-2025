@@ -1,11 +1,13 @@
+import clsx from "clsx";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEventHandler, PointerEventHandler, RefObject } from "react";
+import { createPortal } from "react-dom";
 
 import { isCoarsePointerMode } from "../../constants/responsive";
 import { Z_INDEX } from "../../constants/zIndex";
 import s from "./Folder.module.scss";
 import { useWindowManager } from "../../store/useWindowManager";
-import { useFileSystem } from "../../store/useFileSystem";
+import { canTrashItem, useFileSystem } from "../../store/useFileSystem";
 import { useDesktopDrop } from "../../store/useDesktopDrop";
 import {
   getItemWindowOpenConfig,
@@ -48,6 +50,50 @@ const DRAG_CLICK_THRESHOLD = 3;
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
+const isPointOverTrashIcon = (clientX: number, clientY: number) => {
+  const trashElement = document.querySelector<HTMLElement>(
+    '[data-finder-item-id="trash"]',
+  );
+  const trashRect = trashElement?.getBoundingClientRect();
+  if (!trashRect) return false;
+
+  return (
+    clientX >= trashRect.left &&
+    clientX <= trashRect.right &&
+    clientY >= trashRect.top &&
+    clientY <= trashRect.bottom
+  );
+};
+
+const isPointOverTrashWindow = (clientX: number, clientY: number) =>
+  document
+    .elementsFromPoint(clientX, clientY)
+    .some(
+      (node) =>
+        node instanceof Element && node.closest('[data-file-id="trash"]'),
+    );
+
+const getDesktopDropPosition = (
+  clientX: number,
+  clientY: number,
+  grabOffset: { x: number; y: number },
+  size: { width: number; height: number },
+) => {
+  const desktop = document.querySelector<HTMLElement>("[data-desktop]");
+  const rect = desktop?.getBoundingClientRect();
+  const minY = getTopbarHeight();
+  const maxX = Math.max(0, (rect?.width ?? window.innerWidth) - size.width);
+  const maxY = Math.max(
+    minY,
+    (rect?.height ?? window.innerHeight) - size.height,
+  );
+
+  return {
+    x: clamp(clientX - (rect?.left ?? 0) - grabOffset.x, 0, maxX),
+    y: clamp(clientY - (rect?.top ?? 0) - grabOffset.y, minY, maxY),
+  };
+};
+
 export const Folder = memo(function Folder({
   id,
   name,
@@ -74,9 +120,8 @@ export const Folder = memo(function Folder({
     focusedWindowId === id ||
     focusedWindowId === resolvedId;
   const moveItem = useFileSystem((state) => state.moveItem);
-  const deleteSavedIconItem = useFileSystem(
-    (state) => state.deleteSavedIconItem,
-  );
+  const moveToTrash = useFileSystem((state) => state.moveToTrash);
+  const restoreFromTrash = useFileSystem((state) => state.restoreFromTrash);
   const getItemById = useFileSystem((state) => state.getItemById);
   const setHoverWindowId = useDesktopDrop((state) => state.setHoverWindowId);
   const publishDrop = useDesktopDrop((state) => state.publishDrop);
@@ -86,6 +131,10 @@ export const Folder = memo(function Folder({
   const pointerCleanupRef = useRef<(() => void) | null>(null);
   const [draftPosition, setDraftPosition] = useState(position);
   const [isDragging, setIsDragging] = useState(false);
+  const [overlayPoint, setOverlayPoint] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const { recordItemOpenRequest, recordTrashClick } = useEasterEggs();
   const setHoveredItemId = useBalloonHelp((state) => state.setHoveredItemId);
 
@@ -150,9 +199,11 @@ export const Folder = memo(function Folder({
     [constraintRef, draftPosition, getClampedPosition, parentWindowId],
   );
 
-  const openItem = useCallback(() => {
-    if (id === "trash") return;
+  const usesOverlayDrag =
+    item?.parentId === "trash" ||
+    (Boolean(parentWindowId) && canTrashItem(item));
 
+  const openItem = useCallback(() => {
     const sourceItem = getItemById(id);
     const items = useFileSystem.getState().items;
     const resolved = sourceItem
@@ -201,7 +252,6 @@ export const Folder = memo(function Folder({
 
   const handleDoubleClick = () => {
     if (didDragRef.current) return;
-    if (id === "trash") return;
 
     openItem();
   };
@@ -217,8 +267,14 @@ export const Folder = memo(function Folder({
     setActive(id);
 
     if (id === "trash") {
-      unfocusAll();
       recordTrashClick(folderRef.current?.getBoundingClientRect());
+      if (isOpened) {
+        focusWindow(resolvedId);
+      } else if (isCoarsePointerMode()) {
+        openItem();
+      } else {
+        unfocusAll();
+      }
       return;
     }
 
@@ -284,6 +340,13 @@ export const Folder = memo(function Folder({
           ? findDropTargetWindowId(event.clientX, event.clientY, kind, id)
           : null;
         setHoverWindowId(hoverId);
+
+        if (usesOverlayDrag) {
+          setOverlayPoint({
+            x: event.clientX - state.grabOffset.x,
+            y: event.clientY - state.grabOffset.y,
+          });
+        }
       }
 
       setDraftPosition(nextPosition);
@@ -302,18 +365,16 @@ export const Folder = memo(function Folder({
 
       const nextPosition = getPositionFromPointer(event.clientX, event.clientY);
       const dragged = getItemById(id);
-      const trashElement = document.querySelector<HTMLElement>(
-        '[data-finder-item-id="trash"]',
+      const isOverTrashIcon = isPointOverTrashIcon(event.clientX, event.clientY);
+      const isOverTrashWindow = isPointOverTrashWindow(
+        event.clientX,
+        event.clientY,
       );
-      const trashRect = trashElement?.getBoundingClientRect();
-      const isOverTrash =
-        dragged?.type === "app" &&
-        Boolean(dragged.savedIconId) &&
-        trashRect &&
-        event.clientX >= trashRect.left &&
-        event.clientX <= trashRect.right &&
-        event.clientY >= trashRect.top &&
-        event.clientY <= trashRect.bottom;
+      const isInTrash = dragged?.parentId === "trash";
+      const folderSize = {
+        width: folderRef.current?.offsetWidth ?? 0,
+        height: folderRef.current?.offsetHeight ?? 0,
+      };
 
       const dropKind = dragged ? getMediaDropKindForItem(dragged) : null;
       const dropWindowId =
@@ -324,10 +385,29 @@ export const Folder = memo(function Folder({
       dragStateRef.current = null;
       stopPointerTracking();
       setIsDragging(false);
+      setOverlayPoint(null);
       setHoverWindowId(null);
 
-      if (isOverTrash) {
-        deleteSavedIconItem(id);
+      if (
+        didDragRef.current &&
+        isOverTrashIcon &&
+        canTrashItem(dragged) &&
+        !isInTrash
+      ) {
+        moveToTrash(id);
+        return;
+      }
+
+      if (didDragRef.current && isInTrash && !isOverTrashWindow) {
+        restoreFromTrash(
+          id,
+          getDesktopDropPosition(
+            event.clientX,
+            event.clientY,
+            state.grabOffset,
+            folderSize,
+          ),
+        );
         return;
       }
 
@@ -360,25 +440,56 @@ export const Folder = memo(function Folder({
     [],
   );
 
-  return (
-    <FinderItem
-      itemRef={folderRef}
-      id={id}
-      isActive={isActive}
-      isOpened={isOpened}
-      position={draftPosition}
-      onDoubleClick={handleDoubleClick}
-      onClick={handleClick}
-      onPointerDown={handlePointerDown}
-      onMouseEnter={() => setHoveredItemId(id)}
-      onMouseLeave={() => setHoveredItemId(null)}
-      style={isDragging ? { zIndex: Z_INDEX.finderDragging } : undefined}
-    >
+  const iconBody = (
+    <>
       <div className={s.folderIcon}>
         <FinderIcon id={id} type={icon} savedIconId={savedIconId} />
         {isAlias ? <span className={s.aliasBadge}><AliasBadge /></span> : null}
       </div>
       <FinderLabel>{name}</FinderLabel>
-    </FinderItem>
+    </>
+  );
+
+  return (
+    <>
+      <FinderItem
+        itemRef={folderRef}
+        id={id}
+        isActive={isActive}
+        isOpened={isOpened}
+        position={draftPosition}
+        onDoubleClick={handleDoubleClick}
+        onClick={handleClick}
+        onPointerDown={handlePointerDown}
+        onMouseEnter={() => setHoveredItemId(id)}
+        onMouseLeave={() => setHoveredItemId(null)}
+        style={
+          overlayPoint
+            ? { visibility: "hidden" }
+            : isDragging
+              ? { zIndex: Z_INDEX.finderDragging }
+              : undefined
+        }
+      >
+        {iconBody}
+      </FinderItem>
+      {overlayPoint
+        ? createPortal(
+            <div
+              className={clsx(s.folder, s[id], s.active)}
+              style={{
+                position: "fixed",
+                top: overlayPoint.y,
+                left: overlayPoint.x,
+                zIndex: Z_INDEX.finderDragging,
+                pointerEvents: "none",
+              }}
+            >
+              {iconBody}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 });

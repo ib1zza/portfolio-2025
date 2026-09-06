@@ -22,14 +22,18 @@ import {
 import {
   deleteGeneratedFileRecord,
   isGeneratedMediaItemId,
+  setGeneratedFileParentId,
   upsertGeneratedFileRecord,
   type GeneratedFileRecord,
 } from "./generatedFiles";
+import { canTrashItem } from "./trash";
 import {
   STORAGE_KEY,
   STORAGE_VERSION,
   sanitizeStoredPositions,
+  sanitizeStoredTrashedItemIds,
   readStoredPositions,
+  readStoredTrashedItemIds,
 } from "./storage";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -37,6 +41,7 @@ import {
 interface FileSystemStore {
   items: Record<string, FileSystemItem>;
   itemPositions: Record<string, Position>;
+  trashedItemIds: string[];
   activeItemId: string | null;
   getChildren: (parentId: string | null) => FileSystemItem[];
   getItemById: (id: string) => FileSystemItem | undefined;
@@ -45,6 +50,9 @@ interface FileSystemStore {
   moveItem: (id: string, position: Position) => void;
   upsertSavedIconItem: (icon: SavedDesktopIcon) => void;
   deleteSavedIconItem: (id: string) => void;
+  moveToTrash: (id: string) => void;
+  restoreFromTrash: (id: string, position: Position) => void;
+  emptyTrash: () => void;
   addExtraRootItem: (itemId: string) => void;
   addGeneratedFile: (record: GeneratedFileRecord) => void;
   deleteGeneratedFile: (id: string) => void;
@@ -91,15 +99,58 @@ const applyRootUpdate = (
   return recalculateRootPositions(baseItems, itemPositions);
 };
 
+const detachFromParent = (
+  items: Record<string, FileSystemItem>,
+  itemId: string,
+  parentId?: string | null,
+) => {
+  const parent = parentId ? items[parentId] : undefined;
+  if (parent?.type !== "folder" && parent?.type !== "system") return items;
+
+  return {
+    ...items,
+    [parent.id]: {
+      ...parent,
+      children: parent.children.filter((childId) => childId !== itemId),
+    },
+  };
+};
+
+const addToFolderChildren = (
+  items: Record<string, FileSystemItem>,
+  folderId: string,
+  itemId: string,
+) => {
+  const folder = items[folderId];
+  if (folder?.type !== "folder" && folder?.type !== "system") return items;
+  if (folder.children.includes(itemId)) return items;
+
+  return {
+    ...items,
+    [folderId]: {
+      ...folder,
+      children: [...folder.children, itemId],
+    },
+  };
+};
+
+const syncGeneratedParent = (item: FileSystemItem, parentId: string) => {
+  if (isGeneratedMediaItemId(item.id)) {
+    setGeneratedFileParentId(item.id, parentId);
+  }
+};
+
 // ─── Store ────────────────────────────────────────────────────────────────────
 
 const storedPositions = readStoredPositions();
+const storedTrashedItemIds = readStoredTrashedItemIds();
 
 export const useFileSystem = create<FileSystemStore>()(
   persist(
     (set, get) => ({
-      items: createInitialItems(storedPositions),
+      items: createInitialItems(storedPositions, storedTrashedItemIds),
       itemPositions: storedPositions,
+      trashedItemIds: storedTrashedItemIds,
       activeItemId: null,
 
       getChildren: (parentId) => getChildItems(get().items, parentId),
@@ -153,9 +204,14 @@ export const useFileSystem = create<FileSystemStore>()(
           const generatedFileIds = lists.generatedFileIds.includes(itemId)
             ? lists.generatedFileIds
             : [...lists.generatedFileIds, itemId];
+          const detached = detachFromParent(
+            state.items,
+            itemId,
+            state.items[itemId]?.parentId,
+          );
 
           const baseItems: Record<string, FileSystemItem> = {
-            ...state.items,
+            ...detached,
             [itemId]: {
               id: itemId,
               name: icon.name,
@@ -174,6 +230,9 @@ export const useFileSystem = create<FileSystemStore>()(
               generatedFileIds,
               lists.extraItemIds,
               lists.generatedMediaIds,
+            ),
+            trashedItemIds: state.trashedItemIds.filter(
+              (trashedId) => trashedId !== itemId,
             ),
           };
         });
@@ -199,17 +258,195 @@ export const useFileSystem = create<FileSystemStore>()(
           const generatedFileIds = lists.generatedFileIds.filter(
             (childId) => childId !== id,
           );
+          const afterDetach = detachFromParent(
+            nextItems,
+            id,
+            item.parentId,
+          );
 
           return {
             items: applyRootUpdate(
-              nextItems,
+              afterDetach,
               nextPositions,
               generatedFileIds,
               lists.extraItemIds,
               lists.generatedMediaIds,
             ),
             itemPositions: nextPositions,
+            trashedItemIds: state.trashedItemIds.filter(
+              (trashedId) => trashedId !== id,
+            ),
             activeItemId: state.activeItemId === id ? null : state.activeItemId,
+          };
+        });
+      },
+
+      moveToTrash: (id) => {
+        set((state) => {
+          const item = state.items[id];
+          const trash = state.items.trash;
+          if (
+            !canTrashItem(item) ||
+            !item ||
+            item.parentId === "trash" ||
+            trash?.type !== "folder"
+          ) {
+            return state;
+          }
+
+          syncGeneratedParent(item, "trash");
+
+          let nextItems = detachFromParent(state.items, id, item.parentId);
+          nextItems = {
+            ...nextItems,
+            [id]: { ...item, parentId: "trash", position: { x: 0, y: 0 } },
+          };
+          nextItems = addToFolderChildren(nextItems, "trash", id);
+
+          const root = nextItems.root;
+          if (root?.type !== "folder") {
+            return {
+              items: nextItems,
+              trashedItemIds: state.trashedItemIds.includes(id)
+                ? state.trashedItemIds
+                : [...state.trashedItemIds, id],
+            };
+          }
+
+          const lists = collectRootLists(root.children);
+
+          return {
+            items: applyRootUpdate(
+              nextItems,
+              state.itemPositions,
+              lists.generatedFileIds.filter((childId) => childId !== id),
+              lists.extraItemIds.filter((childId) => childId !== id),
+              lists.generatedMediaIds.filter((childId) => childId !== id),
+            ),
+            trashedItemIds: state.trashedItemIds.includes(id)
+              ? state.trashedItemIds
+              : [...state.trashedItemIds, id],
+            activeItemId: state.activeItemId === id ? null : state.activeItemId,
+          };
+        });
+      },
+
+      restoreFromTrash: (id, position) => {
+        set((state) => {
+          const item = state.items[id];
+          const trash = state.items.trash;
+          const root = state.items.root;
+          if (
+            !item ||
+            item.parentId !== "trash" ||
+            trash?.type !== "folder" ||
+            root?.type !== "folder"
+          ) {
+            return state;
+          }
+
+          syncGeneratedParent(item, "root");
+
+          let nextItems = detachFromParent(state.items, id, "trash");
+          nextItems = {
+            ...nextItems,
+            [id]: { ...item, parentId: "root", position },
+          };
+
+          const lists = collectRootLists(root.children);
+          const generatedFileIds = isGeneratedFileItemId(id)
+            ? lists.generatedFileIds.includes(id)
+              ? lists.generatedFileIds
+              : [...lists.generatedFileIds, id]
+            : lists.generatedFileIds;
+          const generatedMediaIds = isGeneratedMediaItemId(id)
+            ? lists.generatedMediaIds.includes(id)
+              ? lists.generatedMediaIds
+              : [...lists.generatedMediaIds, id]
+            : lists.generatedMediaIds;
+          const extraItemIds =
+            !isGeneratedFileItemId(id) && !isGeneratedMediaItemId(id)
+              ? lists.extraItemIds.includes(id)
+                ? lists.extraItemIds
+                : [...lists.extraItemIds, id]
+              : lists.extraItemIds;
+
+          const nextPositions = {
+            ...state.itemPositions,
+            [id]: position,
+          };
+
+          return {
+            items: applyRootUpdate(
+              nextItems,
+              nextPositions,
+              generatedFileIds,
+              extraItemIds,
+              generatedMediaIds,
+            ),
+            itemPositions: shouldPersistItemPosition({
+              ...item,
+              parentId: "root",
+            })
+              ? nextPositions
+              : state.itemPositions,
+            trashedItemIds: state.trashedItemIds.filter(
+              (trashedId) => trashedId !== id,
+            ),
+          };
+        });
+      },
+
+      emptyTrash: () => {
+        set((state) => {
+          const trash = state.items.trash;
+          if (trash?.type !== "folder" || trash.children.length === 0) {
+            return state;
+          }
+
+          const nextItems = { ...state.items };
+          const nextPositions = { ...state.itemPositions };
+          let activeItemId = state.activeItemId;
+
+          for (const childId of trash.children) {
+            const child = nextItems[childId];
+            if (child?.type === "app" && child.savedIconId) {
+              deleteSavedIcon(child.savedIconId);
+            }
+            if (isGeneratedMediaItemId(childId)) {
+              deleteGeneratedFileRecord(childId);
+            }
+
+            delete nextItems[childId];
+            delete nextPositions[childId];
+            if (activeItemId === childId) activeItemId = null;
+          }
+
+          nextItems.trash = { ...trash, children: [] };
+
+          const root = nextItems.root;
+          if (root?.type !== "folder") {
+            return {
+              items: nextItems,
+              itemPositions: nextPositions,
+              trashedItemIds: [],
+              activeItemId,
+            };
+          }
+
+          const lists = collectRootLists(root.children);
+
+          return {
+            items: applyRootUpdate(
+              nextItems,
+              nextPositions,
+              lists.generatedFileIds,
+              lists.extraItemIds,
+              lists.generatedMediaIds,
+            ),
+            itemPositions: nextPositions,
+            trashedItemIds: [],
+            activeItemId,
           };
         });
       },
@@ -334,6 +571,9 @@ export const useFileSystem = create<FileSystemStore>()(
               lists.generatedMediaIds.filter((childId) => childId !== id),
             ),
             itemPositions: nextPositions,
+            trashedItemIds: state.trashedItemIds.filter(
+              (trashedId) => trashedId !== id,
+            ),
             activeItemId: state.activeItemId === id ? null : state.activeItemId,
           };
         });
@@ -385,7 +625,7 @@ export const useFileSystem = create<FileSystemStore>()(
               ? getExtraRootItemIds(currentRoot.children)
               : [];
 
-          const initialItems = createInitialItems();
+          const initialItems = createInitialItems({}, state.trashedItemIds);
 
           if (extraRootItems.length > 0) {
             const newRoot = initialItems.root;
@@ -413,7 +653,12 @@ export const useFileSystem = create<FileSystemStore>()(
             }
           }
 
-          return { items: initialItems, itemPositions: {}, activeItemId: null };
+          return {
+            items: initialItems,
+            itemPositions: {},
+            trashedItemIds: state.trashedItemIds,
+            activeItemId: null,
+          };
         });
       },
     }),
@@ -427,9 +672,16 @@ export const useFileSystem = create<FileSystemStore>()(
 
         return {
           itemPositions: sanitizeStoredPositions(itemPositions, version),
+          trashedItemIds: sanitizeStoredTrashedItemIds(
+            state?.trashedItemIds,
+            version,
+          ),
         } as Partial<FileSystemStore>;
       },
-      partialize: (state) => ({ itemPositions: state.itemPositions }),
+      partialize: (state) => ({
+        itemPositions: state.itemPositions,
+        trashedItemIds: state.trashedItemIds,
+      }),
     },
   ),
 );

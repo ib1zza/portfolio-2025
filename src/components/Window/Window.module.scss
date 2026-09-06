@@ -229,6 +229,30 @@
   }
 }
 
+.finderDataTrash {
+  justify-content: flex-start;
+
+  .finderItemsCount {
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: ui(6px);
+  }
+}
+
+.finderTrashIcon {
+  display: flex;
+  width: ui(16px);
+  height: ui(16px);
+  flex-shrink: 0;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
 .content {
   --controls-size: var(--window-scrollbar-size);
   display: grid;
@@ -565,37 +589,34 @@
   figure {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: min(100%, var(--document-text-width));
     gap: ui(4px);
     border: var(--line-size) solid $black;
     padding: ui(4px);
     background: $white;
-
-    @include mobile-touch {
-      box-sizing: border-box;
-      max-width: 100%;
-    }
   }
 
   img {
     display: block;
-    width: var(--document-image-width);
-    max-width: none;
+    width: auto;
+    max-width: 100%;
+    height: auto;
     image-rendering: auto;
     filter: grayscale(1) contrast(1.2);
-
-    @include mobile-touch {
-      width: 100% !important;
-      max-width: 100% !important;
-      height: auto !important;
-    }
   }
 }
 
 .documentText {
-  min-width: var(--document-text-width);
+  width: var(--document-text-width);
+  min-width: 0;
+  max-width: min(100%, var(--document-text-width));
 
   @include mobile-touch {
-    min-width: 0;
+    width: 100%;
+    max-width: 100%;
     padding: var(--app-padding) var(--app-gap) 0 !important;
   }
 }

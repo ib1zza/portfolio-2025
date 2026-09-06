@@ -71,6 +71,11 @@ export function Topbar() {
   );
   const cleanUpChildren = useFileSystem((state) => state.cleanUpChildren);
   const resetLayout = useFileSystem((state) => state.resetLayout);
+  const emptyTrash = useFileSystem((state) => state.emptyTrash);
+  const trashCount = useFileSystem((state) => {
+    const trash = state.items.trash;
+    return trash?.type === "folder" ? trash.children.length : 0;
+  });
   const {
     canRevealLastDisk,
     isShiftHeld,
@@ -343,7 +348,11 @@ export function Topbar() {
         submenu: [
           {
             title: "Empty Trash",
-            action: () => soundManager.playTrashEmptySound(),
+            disabled: trashCount === 0,
+            action: () => {
+              emptyTrash();
+              soundManager.playTrashEmptySound();
+            },
           },
           {
             title: "Sound Enabled",
@@ -404,6 +413,8 @@ export function Topbar() {
       balloonsEnabled,
       toggleBalloons,
       isCvFocused,
+      emptyTrash,
+      trashCount,
     ],
   );
 

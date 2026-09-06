@@ -61,6 +61,63 @@ describe('useWindowManager', () => {
     expect(state.windowIds.filter((id) => id === 'win1').length).toBe(1);
   });
 
+  it('openWindow does not cascade an already-open window', () => {
+    const { openWindow } = useWindowManager.getState();
+    openWindow('win1', 'Window');
+    const firstPosition = useWindowManager.getState().windows['win1'].position;
+
+    openWindow('win1', 'Window');
+
+    expect(useWindowManager.getState().windows['win1'].position).toEqual(
+      firstPosition,
+    );
+  });
+
+  it('openWindow cascades each new window down and right', () => {
+    const { openWindow } = useWindowManager.getState();
+    openWindow('folder-a', 'Folder A');
+    openWindow('folder-b', 'Folder B');
+
+    const state = useWindowManager.getState();
+    const first = state.windows['folder-a'].position;
+    const second = state.windows['folder-b'].position;
+
+    expect(second.x).toBeGreaterThan(first.x);
+    expect(second.y).toBeGreaterThan(first.y);
+  });
+
+  it('openWindow cascades again after close when the user never moved the window', () => {
+    const { openWindow, closeWindow } = useWindowManager.getState();
+    openWindow('folder-a', 'Folder A');
+    openWindow('folder-b', 'Folder B');
+    const firstOpen = useWindowManager.getState().windows['folder-a'].position;
+
+    closeWindow('folder-a');
+    closeWindow('folder-b');
+    openWindow('folder-a', 'Folder A');
+
+    expect(useWindowManager.getState().windows['folder-a'].position).toEqual(
+      firstOpen,
+    );
+  });
+
+  it('openWindow restores a user-moved position from history', () => {
+    useWindowManager.setState({
+      ...initialStoreState,
+      windowHistory: {
+        'folder-a': { position: { x: 40, y: 80 }, size: { width: 400, height: 300 } },
+      },
+    });
+
+    const { openWindow } = useWindowManager.getState();
+    openWindow('folder-a', 'Folder A');
+
+    expect(useWindowManager.getState().windows['folder-a'].position).toEqual({
+      x: 40,
+      y: 80,
+    });
+  });
+
   it('openWindow uses provided position and size', () => {
     const position = { x: 100, y: 200 };
     const size = { width: 500, height: 400 };
@@ -71,6 +128,28 @@ describe('useWindowManager', () => {
     const win = useWindowManager.getState().windows['win1'];
     expect(win.position).toEqual(position);
     expect(win.size).toEqual(size);
+  });
+
+  it('openWindow keeps oversized windows inside the viewport', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 768 });
+
+    const { openWindow } = useWindowManager.getState();
+    openWindow(
+      'readme',
+      'Read Me',
+      null,
+      { x: 600, y: 400 },
+      { width: 1800, height: 880 },
+    );
+
+    const win = useWindowManager.getState().windows['readme'];
+    expect(win.position.x).toBeGreaterThanOrEqual(0);
+    expect(win.position.y).toBeGreaterThanOrEqual(0);
+    expect(win.position.x + win.size.width).toBeLessThanOrEqual(1024);
+    expect(win.position.y + win.size.height).toBeLessThanOrEqual(768);
+    expect(win.size.width).toBeLessThanOrEqual(1024);
+    expect(win.size.height).toBeLessThanOrEqual(768);
   });
 
   it('focusWindow updates focusedWindowId', () => {
@@ -200,7 +279,7 @@ describe('useWindowManager', () => {
     expect(state.windowHistory).toEqual({});
   });
 
-  it('updateWindowBounds updates position and size and saves to history', () => {
+  it('updateWindowBounds updates live bounds but only persists size', () => {
     const { openWindow, updateWindowBounds } = useWindowManager.getState();
     openWindow('win1', 'Window');
 
@@ -209,7 +288,20 @@ describe('useWindowManager', () => {
     const state = useWindowManager.getState();
     expect(state.windows['win1'].position).toEqual({ x: 50, y: 60 });
     expect(state.windows['win1'].size).toEqual({ width: 300, height: 200 });
-    expect(state.windowHistory['win1']?.position).toEqual({ x: 50, y: 60 });
+    expect(state.windowHistory['win1']?.position).toBeUndefined();
+    expect(state.windowHistory['win1']?.size).toEqual({ width: 300, height: 200 });
+  });
+
+  it('updateWindowBounds keeps a previously saved user position', () => {
+    const { openWindow, moveWindow, updateWindowBounds } = useWindowManager.getState();
+    openWindow('win1', 'Window');
+    moveWindow('win1', { x: 40, y: 80 });
+
+    updateWindowBounds('win1', { size: { width: 320, height: 220 } });
+
+    const state = useWindowManager.getState();
+    expect(state.windowHistory['win1']?.position).toEqual({ x: 40, y: 80 });
+    expect(state.windowHistory['win1']?.size).toEqual({ width: 320, height: 220 });
   });
 
   it('updateWindowBounds for unknown window is no-op', () => {

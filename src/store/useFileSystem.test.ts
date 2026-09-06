@@ -51,6 +51,7 @@ describe('useFileSystem', () => {
 
   it('mounts work disks and System Folder extensions', () => {
     const state = useFileSystem.getState();
+    expect(state.items.outletHd?.type).toBe('system');
     expect(state.items.grokhotovHd?.type).toBe('system');
     expect(state.items.apexHd?.type).toBe('system');
     expect(state.items.systemFolder?.type).toBe('folder');
@@ -61,6 +62,13 @@ describe('useFileSystem', () => {
     if (simplexAlias?.type === 'alias') {
       expect(simplexAlias.targetId).toBe('project-simplex');
     }
+
+    const outletAlias = state.items['alias-outletHd-3d-outlet'];
+    expect(outletAlias?.type).toBe('alias');
+    if (outletAlias?.type === 'alias') {
+      expect(outletAlias.targetId).toBe('project-3d-outlet');
+    }
+    expect(state.items['alias-grokhotovHd-3d-outlet']).toBeUndefined();
 
     expect(state.items.apexHdRole?.type).toBe('file');
     expect(state.items['ext-nuxt']?.name).toBe('Nuxt.ext');
@@ -236,6 +244,70 @@ describe('useFileSystem', () => {
     ).toBe(true);
 
     deleteGeneratedFile('generated-file-visitor');
+  });
+
+  it('moves a generated file to trash and restores it to the desktop', () => {
+    const { addGeneratedFile, moveToTrash, restoreFromTrash, deleteGeneratedFile } =
+      useFileSystem.getState();
+    addGeneratedFile({
+      id: 'generated-file-trash-me',
+      name: 'dither.png',
+      parentId: 'root',
+      fileUrl: 'blob:test',
+      openWithApp: 'dither-studio',
+      createdAt: Date.now(),
+    });
+
+    moveToTrash('generated-file-trash-me');
+
+    let state = useFileSystem.getState();
+    const trash = state.items.trash;
+    expect(state.items['generated-file-trash-me']?.parentId).toBe('trash');
+    expect(trash?.type === 'folder' && trash.children.includes('generated-file-trash-me')).toBe(true);
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('generated-file-trash-me'),
+    ).toBe(false);
+    expect(state.trashedItemIds).toContain('generated-file-trash-me');
+
+    restoreFromTrash('generated-file-trash-me', { x: 40, y: 80 });
+
+    state = useFileSystem.getState();
+    expect(state.items['generated-file-trash-me']?.parentId).toBe('root');
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('generated-file-trash-me'),
+    ).toBe(true);
+    expect(state.trashedItemIds).not.toContain('generated-file-trash-me');
+
+    deleteGeneratedFile('generated-file-trash-me');
+  });
+
+  it('empties trash by permanently deleting generated files', () => {
+    const { addGeneratedFile, moveToTrash, emptyTrash } = useFileSystem.getState();
+    addGeneratedFile({
+      id: 'generated-file-empty-me',
+      name: 'snap.png',
+      parentId: 'root',
+      fileUrl: 'blob:empty',
+      createdAt: Date.now(),
+    });
+    moveToTrash('generated-file-empty-me');
+    emptyTrash();
+
+    const state = useFileSystem.getState();
+    expect(state.items['generated-file-empty-me']).toBeUndefined();
+    expect(state.items.trash?.type === 'folder' && state.items.trash.children).toEqual([]);
+    expect(state.trashedItemIds).toEqual([]);
+  });
+
+  it('does not trash built-in desktop folders', () => {
+    const { moveToTrash } = useFileSystem.getState();
+    moveToTrash('about');
+
+    const state = useFileSystem.getState();
+    expect(state.items.about.parentId).toBe('root');
+    expect(state.trashedItemIds).toEqual([]);
   });
 });
 

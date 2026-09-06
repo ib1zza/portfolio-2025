@@ -12,6 +12,8 @@ import {
   getTopbarHeight,
   getWindowTitlebarHeight,
   getDefaultWindowPosition,
+  getCascadedWindowPosition,
+  getWindowCascadeOffset,
   getDefaultWindowSize,
   getWindowMinSize,
   getWindowResizeHandleSize,
@@ -24,6 +26,7 @@ import {
   getProjectModelWindowSize,
   getMobileWindowBounds,
   getWindowTargetBounds,
+  fitWindowToViewport,
   type WindowAppId,
 } from './windowLayout';
 
@@ -32,6 +35,7 @@ describe('windowLayout', () => {
     vi.stubGlobal('window', {
       matchMedia: vi.fn(),
       innerWidth: 1024,
+      innerHeight: 768,
     });
   });
 
@@ -49,6 +53,31 @@ describe('windowLayout', () => {
 
   it('getDefaultWindowPosition returns scaled position', () => {
     expect(getDefaultWindowPosition()).toEqual({ x: 400, y: 200 });
+  });
+
+  it('getCascadedWindowPosition starts at the default when nothing is open', () => {
+    expect(getCascadedWindowPosition()).toEqual({ x: 400, y: 200 });
+  });
+
+  it('getCascadedWindowPosition offsets down and right from the previous window', () => {
+    const offset = getWindowCascadeOffset();
+    expect(getCascadedWindowPosition({ x: 400, y: 200 })).toEqual({
+      x: 400 + offset,
+      y: 200 + offset,
+    });
+  });
+
+  it('getCascadedWindowPosition wraps to the origin near the screen edge', () => {
+    vi.stubGlobal('window', {
+      matchMedia: vi.fn(),
+      innerWidth: 500,
+      innerHeight: 400,
+    });
+
+    expect(getCascadedWindowPosition({ x: 420, y: 320 })).toEqual({
+      x: 400,
+      y: 200,
+    });
   });
 
   it('getDefaultWindowSize returns scaled size', () => {
@@ -138,5 +167,29 @@ describe('windowLayout', () => {
       { width: 400, height: 300 },
     );
     expect(bounds).toEqual({ x: 100, y: 100, width: 400, height: 300 });
+  });
+
+  it('fitWindowToViewport shifts a window up and left to stay on screen', () => {
+    const bounds = fitWindowToViewport(
+      { x: 500, y: 400 },
+      { width: 800, height: 500 },
+    );
+
+    expect(bounds.x).toBeLessThan(500);
+    expect(bounds.y).toBeLessThan(400);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(1024);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(768);
+  });
+
+  it('fitWindowToViewport shrinks a window that is larger than the viewport', () => {
+    const bounds = fitWindowToViewport(
+      { x: 400, y: 200 },
+      { width: 1800, height: 880 },
+    );
+
+    expect(bounds.width).toBeLessThanOrEqual(1024);
+    expect(bounds.height).toBeLessThanOrEqual(768);
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(768);
   });
 });

@@ -349,11 +349,6 @@ function DesktopContent() {
       return;
     }
 
-    if (item.id === "trash") {
-      setActive(item.id);
-      return;
-    }
-
     if (item.type === "link") {
       window.open(item.href, "_blank", "noopener,noreferrer");
       setActive(item.id);
@@ -434,7 +429,12 @@ function DesktopContent() {
   }, [navigateActiveItem, openActiveItem, removeActive, unfocusAll, focusedWindowId]);
 
   return (
-    <div className={s.desktop} ref={desktopRef} onClick={handleBgClick}>
+    <div
+      className={s.desktop}
+      ref={desktopRef}
+      data-desktop=""
+      onClick={handleBgClick}
+    >
       <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }}>
         <OpenedPattern id="opened-pattern" />
       </svg>

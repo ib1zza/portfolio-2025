@@ -269,8 +269,52 @@ const buildSavedIconItem = (icon: SavedDesktopIcon): FileSystemItem => ({
 
 // ─── createInitialItems ───────────────────────────────────────────────────────
 
+export const applyTrashedItemIds = (
+  items: Record<string, FileSystemItem>,
+  trashedItemIds: string[],
+): Record<string, FileSystemItem> => {
+  const trash = items.trash;
+  if (trash?.type !== "folder" || trashedItemIds.length === 0) {
+    return items;
+  }
+
+  const next: Record<string, FileSystemItem> = { ...items };
+  const trashChildren = new Set(trash.children);
+
+  for (const id of trashedItemIds) {
+    const item = next[id];
+    if (!item || item.id === "trash") continue;
+
+    const parent = item.parentId ? next[item.parentId] : undefined;
+    if (
+      parent &&
+      parent.id !== "trash" &&
+      (parent.type === "folder" || parent.type === "system")
+    ) {
+      next[parent.id] = {
+        ...parent,
+        children: parent.children.filter((childId) => childId !== id),
+      };
+    }
+
+    next[id] = { ...item, parentId: "trash" };
+    trashChildren.add(id);
+  }
+
+  const nextTrash = next.trash;
+  if (nextTrash?.type === "folder") {
+    next.trash = {
+      ...nextTrash,
+      children: [...trashChildren],
+    };
+  }
+
+  return next;
+};
+
 export const createInitialItems = (
   itemPositions: Record<string, Position> = {},
+  trashedItemIds: string[] = [],
 ): Record<string, FileSystemItem> => {
   const savedIcons = readSavedIcons();
   const savedIconIds = savedIcons.map((icon) => savedIconItemId(icon.id));
@@ -689,5 +733,8 @@ export const createInitialItems = (
     };
   }
 
-  return recalculateRootPositions(items, itemPositions);
+  return recalculateRootPositions(
+    applyTrashedItemIds(items, trashedItemIds),
+    itemPositions,
+  );
 };

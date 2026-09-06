@@ -72,6 +72,11 @@ describe('FinderIcon', () => {
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
+  test('renders empty trash icon', () => {
+    const container = renderIcon('trash-empty');
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
   test('renders disk icon', () => {
     const container = renderIcon('disk');
     expect(container.querySelector('svg')).toBeInTheDocument();

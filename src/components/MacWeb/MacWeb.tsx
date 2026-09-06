@@ -1,7 +1,6 @@
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 
 import { MacButton, MacTextInput } from "../UIKit";
-import { drawDitheredImageToSize } from "../DitherStudio/ditherCanvas";
 import { getAssetPath } from "../../utils/assets";
 import {
   getMacWebPages,
@@ -10,64 +9,15 @@ import {
 } from "../../features/macweb/macWebPages";
 import s from "./MacWeb.module.scss";
 
-const SHEET_WIDTH = 480;
-const SHEET_MAX_HEIGHT = 4096;
-
 const openLive = (href: string) => {
   window.open(href, "_blank", "noopener,noreferrer");
 };
-
-const sheetSize = (image: HTMLImageElement) => {
-  const scale = SHEET_WIDTH / Math.max(1, image.width);
-  return {
-    width: SHEET_WIDTH,
-    height: Math.min(
-      SHEET_MAX_HEIGHT,
-      Math.max(1, Math.round(image.height * scale)),
-    ),
-  };
-};
-
-const DitheredSheet = memo(function DitheredSheet({
-  src,
-  isActive,
-}: {
-  src: string;
-  isActive: boolean;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!isActive || !canvas) return;
-
-    const image = new Image();
-    image.src = getAssetPath(src);
-    const handleLoad = () => {
-      const { width, height } = sheetSize(image);
-      drawDitheredImageToSize(
-        canvas,
-        image,
-        "bayer",
-        128,
-        0,
-        false,
-        width,
-        height,
-      );
-    };
-    image.addEventListener("load", handleLoad);
-    return () => image.removeEventListener("load", handleLoad);
-  }, [isActive, src]);
-
-  return <canvas ref={canvasRef} className={s.sheet} />;
-});
 
 interface MacWebProps {
   isActive: boolean;
 }
 
-export const MacWeb = memo(function MacWeb({ isActive }: MacWebProps) {
+export const MacWeb = memo(function MacWeb({ isActive: _isActive }: MacWebProps) {
   const filterId = useId().replace(/:/g, "");
   const pages = useMemo(() => getMacWebPages(), []);
   const [history, setHistory] = useState<string[]>(() =>
@@ -158,12 +108,18 @@ export const MacWeb = memo(function MacWeb({ isActive }: MacWebProps) {
           ) : hasSnapshots ? (
             <div className={s.scroll}>
               {page.snapshotSrcs.map((src) => (
-                <DitheredSheet key={src} src={src} isActive={isActive} />
+                <img
+                  key={src}
+                  className={s.sheet}
+                  src={getAssetPath(src)}
+                  alt=""
+                  style={{ filter: `url(#${filterId})` }}
+                />
               ))}
             </div>
           ) : (
             <div className={s.error}>
-              <p>The page could not be dithered.</p>
+              <p>No snapshot for this bookmark.</p>
               <p>Error: {MACWEB_DITHER_ERROR}</p>
               <MacButton type="button" onClick={() => setMode("live")}>
                 Try Live
@@ -175,7 +131,7 @@ export const MacWeb = memo(function MacWeb({ isActive }: MacWebProps) {
       <p className={s.note}>
         {mode === "live"
           ? "Live is an iframe with a 1-bit threshold filter. Real Bayer needs pixels; CORS blocks that. If the frame is blank, the site forbids embedding."
-          : "Snapshots scroll. Add macWebSnapshots in portfolio.ts — one tall capture or several page slices."}
+          : "Snapshots scroll in 1-bit. Add macWebSnapshots in portfolio.ts — one tall capture or several page slices."}
       </p>
     </div>
   );

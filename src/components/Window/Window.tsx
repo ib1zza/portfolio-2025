@@ -181,6 +181,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
             title={currentItem.name}
             windowId={id}
             fileUrl={currentItem.fileUrl}
+            fileId={currentItem.id}
           />
         );
       }
@@ -209,6 +210,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
       <motion.div
         ref={windowRef}
         data-window-id={id}
+        data-file-id={fileId}
         data-drop-accept={dropAccept ?? undefined}
         className={clsx(
           s.window,
@@ -239,7 +241,10 @@ export const Window = memo(function Window({ data }: WindowProps) {
         />
 
         {showFinderData && (
-          <WindowFinderData files={fileId ? childItems.length : 0} />
+          <WindowFinderData
+            files={fileId ? childItems.length : 0}
+            variant={fileId === "trash" ? "trash" : "default"}
+          />
         )}
 
         <WindowScrollbars

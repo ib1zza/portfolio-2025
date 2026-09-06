@@ -31,11 +31,32 @@
   align-items: center;
   justify-content: center;
   flex: 1;
-  min-height: 0;
+  min-height: ui(160px);
   width: 100%;
   border: $border;
   background: $white;
   overflow: hidden;
+}
+
+.withDevEditor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(ui(220px), 1fr);
+  align-items: stretch;
+
+  .previewPanel {
+    min-height: ui(200px);
+  }
+
+  .meta {
+    grid-column: 1;
+  }
+
+  .devEditor {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    height: 100%;
+    overflow: auto;
+  }
 }
 
 .preview {
@@ -50,7 +71,31 @@
 .meta {
   @include textMain(ui(11px), ui(16px));
   display: flex;
-  gap: ui(12px);
+  flex-direction: column;
+  align-items: center;
+  gap: ui(2px);
   color: $black;
   padding: ui(4px) 0;
+  text-align: center;
+}
+
+.devEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  width: 100%;
+  padding: var(--panel-padding);
+  border: $border;
+  box-sizing: border-box;
+}
+
+.devActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--section-gap);
+}
+
+.devStatus {
+  @include textMain(ui(11px), ui(16px));
 }

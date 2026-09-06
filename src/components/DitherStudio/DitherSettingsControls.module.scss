@@ -1,0 +1,43 @@
+@use "@/global/styles/vars" as *;
+@use "@/global/styles/mixins" as *;
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  min-width: 0;
+}
+
+.selects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-padding);
+  align-items: flex-start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--section-gap);
+}
+
+.sliderLabel {
+  @include textTitle(
+    var(--control-title-font-size),
+    var(--control-title-line-height)
+  );
+  display: grid;
+  grid-template-columns: auto minmax(ui(88px), 1fr) ui(32px);
+  gap: var(--section-gap);
+  align-items: center;
+}
+
+.thresholdProgress {
+  width: 100%;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: $border;
+    outline-offset: ui(2px);
+  }
+}

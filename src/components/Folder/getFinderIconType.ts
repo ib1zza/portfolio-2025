@@ -25,6 +25,11 @@ export const getFinderIconType = (
 
   if (resolved.type === "link") return resolved.icon;
   if (resolved.type === "system") return "disk";
-  if (resolved.id === "trash") return "trash";
+  if (resolved.id === "trash") {
+    const trash = items.trash;
+    const count =
+      trash?.type === "folder" ? trash.children.length : 0;
+    return count > 0 ? "trash" : "trash-empty";
+  }
   return "folder";
 };

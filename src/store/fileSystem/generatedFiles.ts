@@ -81,5 +81,12 @@ export const deleteGeneratedFileRecord = (id: string) => {
   return next;
 };
 
+export const setGeneratedFileParentId = (id: string, parentId: string) => {
+  const existing = readGeneratedFiles().find((item) => item.id === id);
+  if (!existing || existing.parentId === parentId) return existing ?? null;
+
+  return upsertGeneratedFileRecord({ ...existing, parentId });
+};
+
 export const createGeneratedFileId = () =>
   `${GENERATED_MEDIA_ID_PREFIX}${crypto.randomUUID()}`;

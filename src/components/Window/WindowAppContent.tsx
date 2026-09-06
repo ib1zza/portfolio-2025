@@ -112,6 +112,7 @@ interface WindowAppContentProps {
   title: string;
   windowId: string;
   fileUrl?: string;
+  fileId?: string;
 }
 
 export const WindowAppContent = memo(function WindowAppContent({
@@ -121,6 +122,7 @@ export const WindowAppContent = memo(function WindowAppContent({
   title,
   windowId,
   fileUrl,
+  fileId,
 }: WindowAppContentProps) {
   const IconPainter = preloadedApps.IconPainter.getLoaded() || preloadedApps.IconPainter.Component;
   const DitherStudio = preloadedApps.DitherStudio.getLoaded() || preloadedApps.DitherStudio.Component;
@@ -174,7 +176,7 @@ export const WindowAppContent = memo(function WindowAppContent({
       )}
       {app === "hypercard-stack" && <HyperCardStack windowId={windowId} />}
       {app === "image-viewer" && (
-        <ImageViewer windowId={windowId} fileUrl={fileUrl} />
+        <ImageViewer windowId={windowId} fileUrl={fileUrl} fileId={fileId} />
       )}
       {app === "video-viewer" && (
         <SimpleVideoPlayer

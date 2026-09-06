@@ -5,7 +5,7 @@ import { getBalloonCopy } from "./balloonCopy";
 describe("getBalloonCopy", () => {
   it("returns a dictionary line for known icons", () => {
     expect(getBalloonCopy("projects", "Projects")).toContain("Commercial work");
-    expect(getBalloonCopy("trash", "Trash")).toContain("saved icons");
+    expect(getBalloonCopy("trash", "Trash")).toContain("generated files");
   });
 
   it("falls back to the item name", () => {

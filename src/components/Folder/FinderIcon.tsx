@@ -12,6 +12,7 @@ import TerminalSvg from "../../assets/icons/terminal.svg?react";
 import DitherCameraSvg from "../../assets/icons/dither-camera.svg?react";
 import MacWebSvg from "../../assets/icons/macweb.svg?react";
 import ResEditSvg from "../../assets/icons/resedit.svg?react";
+import { EmptyTrashIcon } from "./FinderIcons/EmptyTrashIcon";
 import { TrashIcon } from "./FinderIcons/TrashIcon";
 import { DiskIcon } from "./FinderIcons/DiskIcon";
 import { FileAudioIcon } from "./FinderIcons/FileAudioIcon";
@@ -34,6 +35,7 @@ export type FinderIconType =
   | "file-image"
   | "saved-icon"
   | "trash"
+  | "trash-empty"
   | "vk"
   | "telegram"
   | "email"
@@ -97,6 +99,10 @@ export const FinderIcon = memo(function FinderIcon({
 
   if (type === "trash") {
     return <TrashIcon />;
+  }
+
+  if (type === "trash-empty") {
+    return <EmptyTrashIcon />;
   }
 
   if (type === "disk") {

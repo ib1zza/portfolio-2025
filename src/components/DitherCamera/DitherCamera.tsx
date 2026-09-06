@@ -25,9 +25,9 @@ const RESOLUTION_OPTIONS = [
 ];
 
 const MATRIX_OPTIONS = [
-  { value: "2", label: "2×2" },
-  { value: "4", label: "4×4" },
-  { value: "8", label: "8×8" },
+  { value: "2", label: "2x2" },
+  { value: "4", label: "4x4" },
+  { value: "8", label: "8x8" },
 ];
 
 const STRIP_FRAMES = 4;
