@@ -27,6 +27,8 @@ import {
   PointLight,
   PointLightHelper,
   SRGBColorSpace,
+  SpotLight,
+  SpotLightHelper,
   Vector3,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -217,6 +219,75 @@ function DebugPointLight({
       shadow-bias={-0.002}
       shadow-normalBias={0.03}
     />
+  );
+}
+
+function ScreenSpotLight({
+  color,
+  distance,
+  intensity,
+  position,
+  showHelper = false,
+}: {
+  color: string;
+  distance: number;
+  intensity: number;
+  position: [number, number, number];
+  showHelper?: boolean;
+  helperSize?: number;
+}) {
+  const lightRef = useRef<SpotLight>(null);
+  const targetRef = useRef<Object3D>(null);
+  const helperRef = useRef<SpotLightHelper | null>(null);
+  const { invalidate, scene } = useThree();
+
+  useEffect(() => {
+    const light = lightRef.current;
+    const target = targetRef.current;
+    if (!light || !target) return;
+
+    light.target = target;
+    invalidate();
+  }, [invalidate]);
+
+  useEffect(() => {
+    const light = lightRef.current;
+    if (!light || !EXIT_SCENE_DEBUG || !showHelper) return;
+
+    const helper = new SpotLightHelper(light, color);
+    helperRef.current = helper;
+    scene.add(helper);
+    invalidate();
+
+    return () => {
+      scene.remove(helper);
+      helper.dispose();
+      helperRef.current = null;
+    };
+  }, [color, invalidate, scene, showHelper]);
+
+  useFrame(() => {
+    helperRef.current?.update();
+  });
+
+  return (
+    <>
+      <primitive
+        object={useMemo(() => new Object3D(), [])}
+        ref={targetRef}
+        position={[0, -0.4, 1.4]}
+      />
+      <spotLight
+        ref={lightRef}
+        color={color}
+        intensity={intensity}
+        distance={distance}
+        position={position}
+        angle={Math.PI / 3.4}
+        penumbra={0.9}
+        decay={2}
+      />
+    </>
   );
 }
 
@@ -741,7 +812,7 @@ function RoomScene({
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial map={texture} toneMapped={false} />
         </mesh>
-        <DebugPointLight
+        <ScreenSpotLight
           color={sceneDebug.lights.fillColor}
           intensity={sceneDebug.lights.fillIntensity}
           distance={sceneDebug.lights.fillDistance}
