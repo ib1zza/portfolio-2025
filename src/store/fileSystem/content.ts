@@ -356,7 +356,7 @@ export const creditsContent = [
       "simplex.glb: Simplex project logo converted to GLB for case-study presentation. Treated as client/brand material used only to identify the commercial project.",
       "silkworm.glb: Silkworm project logo converted to GLB for case-study presentation. Treated as client/brand material used only to identify the commercial project.",
       "logo.glb: personal brand logo model converted to GLB for Macintosh portfolio presentation.",
-      "low-poly_macintosh_plus.glb: Low Poly Macintosh Plus 3D model for Macintosh portfolio presentation.",
+      'low-poly_macintosh_plus.glb: "Low-poly Macintosh Plus" (https://skfb.ly/o78tK) by Jostraction is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/).',
     ],
   },
   { type: "heading", text: "Fonts" },
@@ -427,6 +427,14 @@ export const creditsContent = [
       {
         label: "Office Printer",
         href: "https://www.get3dmodels.com/architecture/office-printer/",
+      },
+      {
+        label: "Low-poly Macintosh Plus by Jostraction (Sketchfab)",
+        href: "https://skfb.ly/o78tK",
+      },
+      {
+        label: "Creative Commons Attribution-ShareAlike 4.0 International",
+        href: "http://creativecommons.org/licenses/by-sa/4.0/",
       },
       {
         label: "FindersKeepers by Giles Booth",

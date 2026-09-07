@@ -1,8 +1,14 @@
 .about {
+  display: flex;
+  flex-direction: column;
+  gap: ui(10px);
+}
+
+.header {
   display: grid;
-  grid-template-columns: ui(40px) minmax(0, 1fr);
-  gap: ui(12px);
-  align-items: start;
+  grid-template-columns: ui(36px) minmax(0, 1fr);
+  gap: ui(10px);
+  align-items: center;
 }
 
 .happyMac {
@@ -13,9 +19,11 @@
   user-select: none;
 }
 
-.copy {
-  display: grid;
-  gap: ui(6px);
+.systemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: ui(4px);
+  min-width: 0;
 }
 
 .system {
@@ -25,18 +33,51 @@
 .quote {
   font-style: italic;
   font-size: ui(11px);
+  line-height: ui(14px);
   padding: ui(4px) ui(6px);
   background: #000;
   color: #fff;
   border-radius: ui(2px);
-  margin-top: ui(2px);
+  word-break: break-word;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: ui(4px);
+  font-size: ui(12px);
+  line-height: ui(16px);
 }
 
 .apps {
-  margin: ui(4px) 0 0;
+  margin: ui(2px) 0 0;
   padding-left: ui(16px);
 }
 
 .idle {
   opacity: 0.8;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: ui(8px);
+  margin-top: ui(4px);
+  width: 100%;
+}
+
+.actionButton {
+  width: 100%;
+  height: auto;
+  min-height: var(--mac-button-height);
+  padding-block: ui(4px);
+  padding-inline: ui(10px);
+  box-sizing: border-box;
+
+  span {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    word-break: normal;
+  }
 }

@@ -28,25 +28,30 @@ export const AboutThisMacintosh = memo(function AboutThisMacintosh({
   return (
     <MacAlertDialog title="About This Macintosh" hideCancel onConfirm={onClose} onCancel={onClose}>
       <div className={s.about}>
-        <img
-          className={s.happyMac}
-          src={getAssetPath(
-            isPirateMacRevealed ? "icons/pirate_mac.svg" : "icons/happy_mac.svg",
-          )}
-          alt="Macintosh Icon"
-          width={32}
-          height={32}
-          onClick={(event) =>
-            recordAboutHappyMacClick({ altKey: event.altKey })
-          }
-        />
+        <div className={s.header}>
+          <img
+            className={s.happyMac}
+            src={getAssetPath(
+              isPirateMacRevealed ? "icons/pirate_mac.svg" : "icons/happy_mac.svg",
+            )}
+            alt="Macintosh Icon"
+            width={32}
+            height={32}
+            onClick={(event) =>
+              recordAboutHappyMacClick({ altKey: event.altKey })
+            }
+          />
+          <div className={s.systemInfo}>
+            <p className={s.system}>System Software 7.5.3</p>
+            {isPirateMacRevealed && (
+              <p className={s.quote}>
+                “Why join the navy if you can be a pirate?” — 1983
+              </p>
+            )}
+          </div>
+        </div>
+
         <div className={s.copy}>
-          <p className={s.system}>System Software 7.5.3</p>
-          {isPirateMacRevealed && (
-            <p className={s.quote}>
-              “Why join the navy if you can be a pirate?” — 1983
-            </p>
-          )}
           <p>Built with React 19</p>
           <p>Memory: {formatMemoryKb(memory.usedKb)} used</p>
           <p>Largest Unused Block: {formatMemoryKb(memory.unusedKb)}</p>
@@ -59,10 +64,17 @@ export const AboutThisMacintosh = memo(function AboutThisMacintosh({
           ) : (
             <p className={s.idle}>Finder only.</p>
           )}
-          <MacButton type="button" onClick={onHire}>
+        </div>
+
+        <div className={s.actions}>
+          <MacButton className={s.actionButton} type="button" onClick={onHire}>
             This Macintosh is available for hire
           </MacButton>
-          <MacButton type="button" onClick={() => void downloadMikhailDisk()}>
+          <MacButton
+            className={s.actionButton}
+            type="button"
+            onClick={() => void downloadMikhailDisk()}
+          >
             Download Disk
           </MacButton>
         </div>
