@@ -324,7 +324,6 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         title: "Commands",
         submenu: [
           { title: "Clear", action: () => executeCommand("clear") },
-          { title: "Matrix", action: () => executeCommand("matrix") },
         ],
       },
     ],
