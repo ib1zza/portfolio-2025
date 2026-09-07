@@ -812,14 +812,26 @@ function RoomScene({
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial map={texture} toneMapped={false} />
         </mesh>
-        <ScreenSpotLight
-          color={sceneDebug.lights.fillColor}
-          intensity={sceneDebug.lights.fillIntensity}
-          distance={sceneDebug.lights.fillDistance}
-          position={sceneDebug.lights.fillOffset}
-          showHelper={EXIT_SCENE_DEBUG && sceneDebug.lights.showHelpers}
-          helperSize={sceneDebug.lights.helperSize}
-        />
+        {sceneDebug.lights.spotIntensity > 0 && (
+          <ScreenSpotLight
+            color={sceneDebug.lights.fillColor}
+            intensity={sceneDebug.lights.spotIntensity}
+            distance={sceneDebug.lights.spotDistance}
+            position={sceneDebug.lights.fillOffset}
+            showHelper={EXIT_SCENE_DEBUG && sceneDebug.lights.showHelpers}
+            helperSize={sceneDebug.lights.helperSize}
+          />
+        )}
+        {sceneDebug.lights.pointIntensity > 0 && (
+          <DebugPointLight
+            color={sceneDebug.lights.fillColor}
+            intensity={sceneDebug.lights.pointIntensity}
+            distance={sceneDebug.lights.pointDistance}
+            position={sceneDebug.lights.fillOffset}
+            showHelper={EXIT_SCENE_DEBUG && sceneDebug.lights.showHelpers}
+            helperSize={sceneDebug.lights.helperSize}
+          />
+        )}
       </group>
       {EXIT_SCENE_DEBUG && phase === "exploring" && (
         <DevOrbitControls target={layout.orbitTarget} />

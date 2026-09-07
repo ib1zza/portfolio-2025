@@ -27,8 +27,10 @@ export interface ExitSceneLightDebug {
   directionalIntensity: number;
   directionalPosition: [number, number, number];
   fillColor: string;
-  fillIntensity: number;
-  fillDistance: number;
+  spotIntensity: number;
+  spotDistance: number;
+  pointIntensity: number;
+  pointDistance: number;
   /** Local to the CRT plane (+Z = out of the glass). */
   fillOffset: [number, number, number];
   showHelpers: boolean;
@@ -69,8 +71,10 @@ export const DEFAULT_EXIT_SCENE_DEBUG: ExitSceneDebugState = {
     directionalIntensity: 1.3,
     directionalPosition: [-2.8, 5.2, 2.5],
     fillColor: "#82b9c7",
-    fillIntensity: 3.2,
-    fillDistance: 4.8,
+    spotIntensity: 23.2,
+    spotDistance: 2.3,
+    pointIntensity: 3.5,
+    pointDistance: 5.8,
     fillOffset: [0, 0, 0.06],
     showHelpers: false,
     helperSize: 0.2,

@@ -148,17 +148,33 @@ export function ExitSceneLeva({ onChange }: ExitSceneLevaProps) {
       label: "dir position",
     },
     fillColor: DEFAULT_EXIT_SCENE_DEBUG.lights.fillColor,
-    fillIntensity: {
-      value: DEFAULT_EXIT_SCENE_DEBUG.lights.fillIntensity,
+    spotIntensity: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.lights.spotIntensity,
       min: 0,
-      max: 30,
+      max: 40,
       step: 0.1,
+      label: "spot intensity (new)",
     },
-    fillDistance: {
-      value: DEFAULT_EXIT_SCENE_DEBUG.lights.fillDistance,
+    spotDistance: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.lights.spotDistance,
       min: 0,
       max: 20,
       step: 0.1,
+      label: "spot distance (new)",
+    },
+    pointIntensity: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.lights.pointIntensity,
+      min: 0,
+      max: 20,
+      step: 0.1,
+      label: "point intensity (old)",
+    },
+    pointDistance: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.lights.pointDistance,
+      min: 0,
+      max: 20,
+      step: 0.1,
+      label: "point distance (old)",
     },
     fillOffset: {
       value: [...DEFAULT_EXIT_SCENE_DEBUG.lights.fillOffset] as [
@@ -199,8 +215,10 @@ export function ExitSceneLeva({ onChange }: ExitSceneLevaProps) {
         directionalIntensity: lights.directionalIntensity,
         directionalPosition: lights.directionalPosition,
         fillColor: lights.fillColor,
-        fillIntensity: lights.fillIntensity,
-        fillDistance: lights.fillDistance,
+        spotIntensity: lights.spotIntensity,
+        spotDistance: lights.spotDistance,
+        pointIntensity: lights.pointIntensity,
+        pointDistance: lights.pointDistance,
         fillOffset: lights.fillOffset,
         showHelpers: lights.showHelpers,
         helperSize: lights.helperSize,
