@@ -20,6 +20,7 @@ import {
   getWindowOpenStartWidth,
   getWindowTargetBounds,
 } from "../../constants/windowLayout";
+import { getStageViewport } from "../../utils/stageViewport";
 
 interface AnimationFrame {
   key: string;
@@ -27,12 +28,15 @@ interface AnimationFrame {
   to: WindowInstance["position"] & WindowInstance["size"];
 }
 
-const rectToBounds = (rect: DOMRect) => ({
-  x: rect.left,
-  y: rect.top,
-  width: rect.width,
-  height: rect.height,
-});
+const rectToBounds = (rect: DOMRect) => {
+  const stage = getStageViewport();
+  return {
+    x: rect.left - stage.left,
+    y: rect.top - stage.top,
+    width: rect.width,
+    height: rect.height,
+  };
+};
 
 const getStartBounds = (
   sourceRect: DOMRect | null | undefined,
@@ -41,12 +45,14 @@ const getStartBounds = (
   const aspectRatio = targetSize.width / targetSize.height;
   const startWidth = getWindowOpenStartWidth();
   const startHeight = Math.max(10, startWidth / aspectRatio);
-  const centerX = sourceRect
-    ? sourceRect.left + sourceRect.width / 2
-    : window.innerWidth / 2;
-  const centerY = sourceRect
-    ? sourceRect.top + sourceRect.height / 2
-    : window.innerHeight / 2;
+  const stage = getStageViewport();
+  const localSource = sourceRect ? rectToBounds(sourceRect) : null;
+  const centerX = localSource
+    ? localSource.x + localSource.width / 2
+    : stage.width / 2;
+  const centerY = localSource
+    ? localSource.y + localSource.height / 2
+    : stage.height / 2;
 
   return {
     x: centerX - startWidth / 2,

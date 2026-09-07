@@ -38,7 +38,7 @@ Guides for the architecture, systems, and maintenance workflows of this Macintos
   Safe edit rules for AI agents and developers.
 
 - [**Easter Eggs**](./easter-eggs.md)
-  Six implemented secrets and guidelines for new ones.
+  Nine implemented secrets culminating in the 3D room exit experience.
 
 - [**Testing Coverage Plan**](./plans/plan-testing-coverage.md)
   Roadmap toward higher unit and E2E coverage.

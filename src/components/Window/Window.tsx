@@ -34,6 +34,7 @@ import {
 } from "../../constants/windowLayout";
 import type { WindowAppId } from "../../constants/windowLayout";
 import { useHaptics } from "../../hooks/useHaptics";
+import { getStageSize } from "../../utils/stageViewport";
 
 interface WindowProps {
   data: WindowInstance;
@@ -136,11 +137,12 @@ export const Window = memo(function Window({ data }: WindowProps) {
       if (itemAppId) {
         const targetSize = getAppWindowSize(itemAppId);
         const topbarHeight = getTopbarHeight();
+        const { width: stageWidth, height: stageHeight } = getStageSize();
         const nextPosition = {
-          x: Math.min(position.x, Math.max(0, window.innerWidth - targetSize.width)),
+          x: Math.min(position.x, Math.max(0, stageWidth - targetSize.width)),
           y: Math.min(
             Math.max(topbarHeight, position.y),
-            Math.max(topbarHeight, window.innerHeight - targetSize.height),
+            Math.max(topbarHeight, stageHeight - targetSize.height),
           ),
         };
         commitWindowDimensions(targetSize);

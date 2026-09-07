@@ -8,9 +8,9 @@ import {
 } from './easterEggDefinitions';
 
 describe('easterEggDefinitions', () => {
-  test('defines 8 eggs', () => {
-    expect(EASTER_EGG_DEFINITIONS).toHaveLength(8);
-    expect(EASTER_EGG_COUNT).toBe(8);
+  test('defines 9 eggs', () => {
+    expect(EASTER_EGG_DEFINITIONS).toHaveLength(9);
+    expect(EASTER_EGG_COUNT).toBe(9);
   });
 
   test('each egg has id and label', () => {
@@ -37,6 +37,7 @@ describe('easterEggDefinitions', () => {
       'terminal-matrix',
       'konami-code',
       'pirate-mac',
+      'exit-room',
     ];
     expect(ids.sort()).toEqual(expected.sort());
   });

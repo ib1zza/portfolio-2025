@@ -42,9 +42,11 @@ TypeScript mirrors this in `src/utils/uiScale.ts`. Use `ui()` in SCSS and `scale
 
 The Topbar mute button and Sound control panel share `soundManager`. Volume is 0–7 visually, 0–1 internally.
 
-## Viewport and zoom
+## Viewport, zoom, and fullscreen
 
-`index.html` uses `width=device-width, initial-scale=1, viewport-fit=cover` so Lighthouse and browser zoom work. Multi-touch pinch is still cancelled in script so the desktop layout does not scale under fingers.
+- `index.html` uses `width=device-width, initial-scale=1, viewport-fit=cover` so Lighthouse and browser zoom work. Multi-touch pinch is still cancelled in script so the desktop layout does not scale under fingers.
+- **Fullscreen Mode:** Managed by `src/hooks/useFullscreen.ts` with cross-browser prefixes and localStorage persistence (`portfolio-2025-fullscreen`). Toggleable via Welcome Dialog.
+- **3D Exit Experience Overlay:** Rendered by `ExitSceneOverlay.tsx` over the desktop. Applies `inert` attribute to the desktop container to freeze interaction while keeping the cursor active.
 
 ## Safe UI changes
 

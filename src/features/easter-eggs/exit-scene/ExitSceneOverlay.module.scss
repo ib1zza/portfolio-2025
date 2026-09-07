@@ -1,0 +1,151 @@
+.shell {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: #000;
+  cursor: none !important;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+
+  &:active {
+    cursor: none !important;
+  }
+}
+
+.snapshotFrame {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.curtain {
+  position: absolute;
+  background: #000;
+  z-index: 10;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.curtainLeft {
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.curtainRight {
+  top: 0;
+  bottom: 0;
+  right: 0;
+}
+
+.curtainTop {
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.curtainBottom {
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
+:global(body.exit-scene-active) .shell,
+:global(body.exit-scene-active) .shell * {
+  cursor: none !important;
+}
+
+:global(body.exit-scene-active) .shell:active,
+:global(body.exit-scene-active) .shell:active * {
+  cursor: none !important;
+}
+
+:global(body.exit-scene-active) [data-custom-cursor] {
+  display: none !important;
+}
+
+.canvas,
+.snapshot {
+  position: absolute !important;
+  inset: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.canvas {
+  z-index: 1;
+  image-rendering: pixelated;
+  background: #10141b;
+}
+
+.snapshot {
+  z-index: 2;
+  background: transparent;
+  image-rendering: pixelated;
+  object-fit: fill;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 160ms linear;
+}
+
+.snapshotHidden {
+  opacity: 0;
+}
+
+.snapshotInstant {
+  transition: none;
+  opacity: 1;
+}
+
+.returnButton {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snapshot {
+    transition-duration: 80ms;
+  }
+}
+
+.levaContainer {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100002;
+  touch-action: auto;
+  user-select: auto;
+
+  &,
+  & * {
+    cursor: auto !important;
+    user-select: auto !important;
+    touch-action: auto !important;
+  }
+}
+
+:global(body.exit-scene-active) .levaContainer,
+:global(body.exit-scene-active) .levaContainer * {
+  cursor: auto !important;
+  user-select: auto !important;
+  touch-action: auto !important;
+}
+
+:global(#leva__root) {
+  position: relative;
+  z-index: 100002 !important;
+}

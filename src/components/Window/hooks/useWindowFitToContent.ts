@@ -9,6 +9,7 @@ import {
   getTopbarHeight,
   getWindowMinSize,
 } from "../../../constants/windowLayout";
+import { getStageSize } from "../../../utils/stageViewport";
 
 interface UseWindowFitToContentParams {
   contentRef: RefObject<HTMLDivElement | null>;
@@ -149,8 +150,9 @@ export const useWindowFitToContent = ({
       const chromeHeight = size.height - node.clientHeight;
       const minSize = getWindowMinSize();
       const topbarHeight = getTopbarHeight();
-      const maxWidth = window.innerWidth;
-      const maxHeight = window.innerHeight - topbarHeight;
+      const { width: stageWidth, height: stageHeight } = getStageSize();
+      const maxWidth = stageWidth;
+      const maxHeight = stageHeight - topbarHeight;
       const nextWidth = Math.min(
         maxWidth,
         Math.max(minSize.width, contentSize.width + chromeWidth)
@@ -160,10 +162,10 @@ export const useWindowFitToContent = ({
         Math.max(minSize.height, contentSize.height + chromeHeight)
       );
       const nextPosition = {
-        x: Math.min(position.x, Math.max(0, window.innerWidth - nextWidth)),
+        x: Math.min(position.x, Math.max(0, stageWidth - nextWidth)),
         y: Math.min(
           Math.max(topbarHeight, position.y),
-          Math.max(topbarHeight, window.innerHeight - nextHeight)
+          Math.max(topbarHeight, stageHeight - nextHeight)
         ),
       };
 

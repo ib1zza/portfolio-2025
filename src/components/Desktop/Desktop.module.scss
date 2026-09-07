@@ -3,11 +3,14 @@
   // Grid size variable - easily change this to adjust the pattern scale
   @include pattern;
   position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 
   // Optional: Add some noise texture for authenticity
   &::before {
-    content: "";
+    display: none;;
+    // content: "";
     position: absolute;
     top: 0;
     left: 0;

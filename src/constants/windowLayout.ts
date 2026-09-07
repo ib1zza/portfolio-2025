@@ -1,6 +1,7 @@
 import type { WindowInstance } from "../store/useWindowManager";
 import { isMobilePointerMode } from "./responsive";
 import { scaleUiSize, scaleUiValue } from "../utils/uiScale";
+import { getStageSize } from "../utils/stageViewport";
 
 export type WindowAppId =
   | "icon-painter"
@@ -142,9 +143,10 @@ export const getCascadedWindowPosition = (
   if (typeof window === "undefined") return next;
 
   const minVisible = scaleUiValue(SIZE.cascadeMinVisible);
+  const { width: stageWidth, height: stageHeight } = getStageSize();
   if (
-    next.x > window.innerWidth - minVisible ||
-    next.y > window.innerHeight - minVisible
+    next.x > stageWidth - minVisible ||
+    next.y > stageHeight - minVisible
   ) {
     return origin;
   }
@@ -173,7 +175,7 @@ export const getDocumentNoteWindowSize = () =>
   scaleUiSize(SIZE.documentNoteSize);
 
 export const getProjectModelWindowSize = () => ({
-  width: Math.min(scaleUiValue(SIZE.projectModelSize.width), window.innerWidth),
+  width: Math.min(scaleUiValue(SIZE.projectModelSize.width), getStageSize().width),
   height: scaleUiValue(SIZE.projectModelSize.height),
 });
 
@@ -191,17 +193,18 @@ export const fitWindowToViewport = (
   }
 
   const topbarHeight = getTopbarHeight();
-  const maxWidth = Math.max(0, window.innerWidth);
-  const maxHeight = Math.max(0, window.innerHeight - topbarHeight);
+  const { width: stageWidth, height: stageHeight } = getStageSize();
+  const maxWidth = Math.max(0, stageWidth);
+  const maxHeight = Math.max(0, stageHeight - topbarHeight);
   const width = Math.min(size.width, maxWidth);
   const height = Math.min(size.height, maxHeight);
 
   return {
-    x: clamp(position.x, 0, Math.max(0, window.innerWidth - width)),
+    x: clamp(position.x, 0, Math.max(0, stageWidth - width)),
     y: clamp(
       position.y,
       topbarHeight,
-      Math.max(topbarHeight, window.innerHeight - height),
+      Math.max(topbarHeight, stageHeight - height),
     ),
     width,
     height,

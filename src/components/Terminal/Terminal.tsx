@@ -8,6 +8,7 @@ import {
 } from "../../store/fileSystem/resolveItem";
 import { useWindowManager } from "../../store/useWindowManager";
 import { useHaptics } from "../../hooks/useHaptics";
+import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { useEasterEggProgress } from "../../features/easter-eggs/useEasterEggProgress";
 import s from "./Terminal.module.scss";
 
@@ -22,6 +23,7 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
   const openWindow = useWindowManager((state) => state.openWindow);
   const haptics = useHaptics();
   const markFound = useEasterEggProgress((state) => state.markFound);
+  const { requestExitExperience } = useEasterEggs();
 
   const [currentFolderId, setCurrentFolderId] = useState<string>("root");
   const [inputValue, setInputValue] = useState<string>("");
@@ -292,11 +294,29 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         setLines([]);
         break;
 
+      case "exit": {
+        const activated = requestExitExperience((message) => {
+          printOutput(message, "system");
+        });
+
+        if (!activated) {
+          printOutput("logout: 3D session is available on desktop only", "system");
+        }
+        break;
+      }
+
       default:
         printOutput(`shell: command not found: ${command}`, "error");
         break;
     }
-  }, [currentFolderId, fileSystemItems, openWindow, haptics, markFound]);
+  }, [
+    currentFolderId,
+    fileSystemItems,
+    openWindow,
+    haptics,
+    markFound,
+    requestExitExperience,
+  ]);
 
   const commandsMenu = useMemo(
     () => [
@@ -304,7 +324,6 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         title: "Commands",
         submenu: [
           { title: "Clear", action: () => executeCommand("clear") },
-          { title: "Matrix", action: () => executeCommand("matrix") },
         ],
       },
     ],

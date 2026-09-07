@@ -10,6 +10,7 @@ export interface EasterEggContextValue {
   canRevealLastDisk: boolean;
   isShiftHeld: boolean;
   isPirateMacRevealed: boolean;
+  requestExitExperience: (onFailure?: (message: string) => void) => boolean;
   recordAboutHappyMacClick: (event: { altKey: boolean }) => void;
   recordDesktopBackgroundClick: (event: { altKey: boolean }) => void;
   recordItemOpenRequest: (itemId: string) => void;

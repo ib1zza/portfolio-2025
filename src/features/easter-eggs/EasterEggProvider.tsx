@@ -1,4 +1,5 @@
 import {
+  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -13,6 +14,7 @@ import {
   getDocumentNoteWindowSize,
 } from "../../constants/windowLayout";
 import { useHaptics } from "../../hooks/useHaptics";
+import { FINE_POINTER_QUERY } from "../../constants/responsive";
 import { useFileSystem } from "../../store/useFileSystem";
 import { useWindowOpenAnimation } from "../../components/WindowOpenAnimation";
 import { EASTER_EGG_LOG_FILE_ID } from "./easterEggDefinitions";
@@ -23,6 +25,8 @@ import {
 } from "./EasterEggContext";
 
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
+import { unlockExitDesktop } from "./exit-scene/unlockExitDesktop";
+import { isExitSceneTestPath } from "../../utils/routing";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const preloadedEasterEggs = {
@@ -37,6 +41,12 @@ export const preloadedEasterEggs = {
     })),
   ),
 };
+
+const ExitExperienceHost = lazy(() =>
+  import("./exit-scene/ExitExperienceHost").then((module) => ({
+    default: module.ExitExperienceHost,
+  })),
+);
 
 const EASTER_EGGS_ENABLED = true;
 const HYPERCARD_SEQUENCE = "HYPERCARD";
@@ -73,6 +83,29 @@ const isEditableTarget = (target: EventTarget | null) => {
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement
   );
+};
+
+interface ExitRequest {
+  id: number;
+  onFailure?: (message: string) => void;
+}
+
+const supportsExitExperience = () => {
+  if (
+    typeof window === "undefined" ||
+    !window.matchMedia(FINE_POINTER_QUERY).matches
+  ) {
+    return false;
+  }
+
+  const canvas = document.createElement("canvas");
+  const context =
+    canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+
+  if (!context) return false;
+
+  context.getExtension("WEBGL_lose_context")?.loseContext();
+  return true;
 };
 
 const reduceHyperCardSequence = (current: string, nextKey: string) => {
@@ -114,6 +147,9 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
   const [systemCrash, setSystemCrash] = useState<{ sourceRect?: DOMRect } | null>(
     null,
   );
+  const [exitRequest, setExitRequest] = useState<ExitRequest | null>(null);
+  const exitBusyRef = useRef(false);
+  const exitRequestIdRef = useRef(0);
   const hyperCardSequenceRef = useRef("");
   const lastHyperCardKeyAtRef = useRef(0);
   const konamiIndexRef = useRef(0);
@@ -333,7 +369,7 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("keyup", syncShiftState);
       window.removeEventListener("blur", resetShiftState);
     };
-  }, [haptics, markFound, openHyperCardStack]);
+  }, [openHyperCardStack, openKonamiArcade]);
 
   const recordDesktopBackgroundClick = useCallback(
     (event: { altKey: boolean }) => {
@@ -397,11 +433,89 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
     setActiveSpecialAction(action);
   }, []);
 
+  const requestExitExperience = useCallback(
+    (onFailure?: (message: string) => void) => {
+      if (
+        !EASTER_EGGS_ENABLED ||
+        exitBusyRef.current ||
+        !supportsExitExperience()
+      ) {
+        return false;
+      }
+
+      const desktop = document.querySelector<HTMLElement>("[data-desktop]");
+      if (!desktop) return false;
+
+      exitBusyRef.current = true;
+      exitRequestIdRef.current += 1;
+      setExitRequest({
+        id: exitRequestIdRef.current,
+        onFailure,
+      });
+      return true;
+    },
+    [],
+  );
+
+  const handleExitSceneReady = useCallback(() => {
+    markFound("exit-room");
+    void haptics.easterEgg("startupChime");
+  }, [haptics, markFound]);
+
+  const finishExitExperience = useCallback(() => {
+    exitBusyRef.current = false;
+    unlockExitDesktop();
+    setExitRequest(null);
+  }, []);
+
+  const failExitExperience = useCallback(
+    (message: string) => {
+      exitRequest?.onFailure?.(message);
+      finishExitExperience();
+    },
+    [exitRequest, finishExitExperience],
+  );
+
+  // Test deep-link: open /3d to boot straight into the exit scene.
+  useEffect(() => {
+    if (!isExitSceneTestPath(window.location.pathname)) return;
+
+    let cancelled = false;
+    let attempts = 0;
+    let timer = 0;
+
+    const tryStart = () => {
+      if (cancelled) return;
+
+      const desktopReady = Boolean(
+        document.querySelector<HTMLElement>("[data-desktop]"),
+      );
+      const loaderGone = !document.querySelector("[data-boot-loader]");
+
+      if (!desktopReady || !loaderGone) {
+        attempts += 1;
+        if (attempts < 180) {
+          timer = window.setTimeout(tryStart, 50);
+        }
+        return;
+      }
+
+      requestExitExperience();
+    };
+
+    timer = window.setTimeout(tryStart, 100);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [requestExitExperience]);
+
   const value = useMemo(
     () => ({
       canRevealLastDisk,
       isShiftHeld,
       isPirateMacRevealed,
+      requestExitExperience,
       recordAboutHappyMacClick,
       recordDesktopBackgroundClick,
       recordItemOpenRequest,
@@ -413,6 +527,7 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
       canRevealLastDisk,
       isShiftHeld,
       isPirateMacRevealed,
+      requestExitExperience,
       recordAboutHappyMacClick,
       recordDesktopBackgroundClick,
       recordItemOpenRequest,
@@ -446,6 +561,15 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
           <SystemCrashOverlay
             sourceRect={systemCrash.sourceRect}
             onDismiss={clearSystemCrash}
+          />
+        </Suspense>
+      )}
+      {exitRequest && (
+        <Suspense fallback={null}>
+          <ExitExperienceHost
+            onReady={handleExitSceneReady}
+            onComplete={finishExitExperience}
+            onFailure={failExitExperience}
           />
         </Suspense>
       )}
