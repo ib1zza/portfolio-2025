@@ -166,7 +166,7 @@ test.describe('Retro Portfolio E2E Tests', () => {
     const fileChooserPromise = page.waitForEvent('filechooser');
     await dither.getByRole('button', { name: /^open$/i }).click();
     const fileChooser = await fileChooserPromise;
-    await fileChooser.setFiles('public/projects/simplex/home.png');
+    await fileChooser.setFiles('public/projects/simplex/home.webp');
 
     await expect(dither.getByRole('button', { name: /^clear$/i })).toBeEnabled({
       timeout: 8000,

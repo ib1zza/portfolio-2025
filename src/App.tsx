@@ -57,7 +57,7 @@ function App() {
 
     const path = focusedWindowId ? getItemPathFromId(focusedWindowId) : "";
     const meta = ROUTE_METADATA[path] || ROUTE_METADATA[""];
-    const siteUrl = import.meta.env.VITE_SITE_URL || "https://ib1zza.com";
+    const siteUrl = import.meta.env.VITE_SITE_URL || "https://ib1zza.me";
     const routePath = path ? `${path}/` : "";
 
     // 1. Title

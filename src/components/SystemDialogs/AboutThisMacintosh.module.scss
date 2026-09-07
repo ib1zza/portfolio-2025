@@ -9,6 +9,8 @@
   width: ui(32px);
   height: ui(32px);
   image-rendering: pixelated;
+  cursor: pointer;
+  user-select: none;
 }
 
 .copy {
@@ -18,6 +20,16 @@
 
 .system {
   font-weight: bold;
+}
+
+.quote {
+  font-style: italic;
+  font-size: ui(11px);
+  padding: ui(4px) ui(6px);
+  background: #000;
+  color: #fff;
+  border-radius: ui(2px);
+  margin-top: ui(2px);
 }
 
 .apps {

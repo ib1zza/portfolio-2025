@@ -12,6 +12,7 @@ export const MACWEB_DITHER_ERROR = -400;
 
 export const getMacWebPages = (): MacWebPage[] =>
   portfolio.projects.flatMap((project: PortfolioProject) => {
+    if (project.kind === "legacy") return [];
     const live = project.links.find((link) => link.label === "Live");
     if (!live) return [];
 

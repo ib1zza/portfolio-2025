@@ -41,6 +41,19 @@ export const preloadedEasterEggs = {
 const EASTER_EGGS_ENABLED = true;
 const HYPERCARD_SEQUENCE = "HYPERCARD";
 const HYPERCARD_KEY_TIMEOUT_MS = 1600;
+const KONAMI_CODE = [
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowLeft",
+  "ArrowRight",
+  "b",
+  "a",
+];
+const KONAMI_KEY_TIMEOUT_MS = 2000;
 const TIME_MACHINE_CLICK_WINDOW_MS = 4000;
 const TIME_MACHINE_REQUIRED_CLICKS = 5;
 const TRASH_CLICK_WINDOW_MS = 4000;
@@ -49,6 +62,7 @@ const TRASH_REQUIRED_CLICKS = 5;
 const TIME_MACHINE_HD_ID = "timeMachineHd";
 const TIME_MACHINE_LAST_DISK_ID = "tmLastDisk";
 const HYPERCARD_STACK_ID = "hypercardStack";
+const SPACE_INVADERS_ID = "spaceInvaders";
 
 const isEditableTarget = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false;
@@ -93,6 +107,7 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
   });
   const haptics = useHaptics({ throttleMs: 80 });
   const [isShiftHeld, setIsShiftHeld] = useState(false);
+  const [isPirateMacRevealed, setIsPirateMacRevealed] = useState(false);
   const [hasOpenedTimeMachineHd, setHasOpenedTimeMachineHd] = useState(false);
   const [activeSpecialAction, setActiveSpecialAction] =
     useState<SpecialAction | null>(null);
@@ -101,6 +116,8 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
   );
   const hyperCardSequenceRef = useRef("");
   const lastHyperCardKeyAtRef = useRef(0);
+  const konamiIndexRef = useRef(0);
+  const lastKonamiKeyAtRef = useRef(0);
   const timeMachineClicksRef = useRef<number[]>([]);
   const trashClicksRef = useRef<number[]>([]);
   const canRevealLastDisk =
@@ -116,12 +133,22 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
     void haptics.easterEgg("finderClick");
   }, [haptics, markFound]);
 
+  const prevFoundCountRef = useRef(foundEggCount);
+
   useEffect(() => {
+    if (foundEggCount === 0 && prevFoundCountRef.current > 0) {
+      setIsPirateMacRevealed(false);
+    }
+    prevFoundCountRef.current = foundEggCount;
+
     if (foundEggCount > 0) {
       revealEasterEggLog();
     }
     if (foundEggIds.includes("time-machine-hd")) {
       revealTimeMachineHd();
+    }
+    if (foundEggIds.includes("pirate-mac")) {
+      setIsPirateMacRevealed(true);
     }
   }, [foundEggCount, foundEggIds, revealEasterEggLog, revealTimeMachineHd]);
 
@@ -136,6 +163,16 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
       markFound("last-disk");
     }
   }, [isLastDiskRevealed, markFound]);
+
+  const recordAboutHappyMacClick = useCallback(
+    (event: { altKey: boolean }) => {
+      if (!EASTER_EGGS_ENABLED || !event.altKey) return;
+      markFound("pirate-mac");
+      setIsPirateMacRevealed(true);
+      void haptics.easterEgg("startupChime");
+    },
+    [haptics, markFound],
+  );
 
   const revealLastDisk = useCallback(() => {
     useFileSystem.setState((state) => {
@@ -199,13 +236,27 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
     });
   }, [markFound, openWindowAnimated, setActive]);
 
+  const openKonamiArcade = useCallback(() => {
+    markFound("konami-code");
+    setActive(SPACE_INVADERS_ID);
+    openWindowAnimated({
+      id: SPACE_INVADERS_ID,
+      title: "Space Invaders",
+      parentId: SPACE_INVADERS_ID,
+      preferredSize: getAppWindowSize("space-invaders"),
+      windowOptions: {
+        resizable: false,
+      },
+    });
+    void haptics.easterEgg("bootSequence");
+  }, [haptics, markFound, openWindowAnimated, setActive]);
+
   useEffect(() => {
     if (!EASTER_EGGS_ENABLED) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       setIsShiftHeld(event.shiftKey);
 
-      // Trigger: type H Y P E R C A R D while not editing text.
       if (
         event.repeat ||
         event.metaKey ||
@@ -216,22 +267,52 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const key = event.key.length === 1 ? event.key.toUpperCase() : "";
-      if (!/^[A-Z]$/.test(key)) return;
-
       const now = Date.now();
-      const previous =
-        now - lastHyperCardKeyAtRef.current > HYPERCARD_KEY_TIMEOUT_MS
-          ? ""
-          : hyperCardSequenceRef.current;
-      const nextSequence = reduceHyperCardSequence(previous, key);
 
-      lastHyperCardKeyAtRef.current = now;
-      hyperCardSequenceRef.current = nextSequence;
+      // Trigger: Konami sequence (↑ ↑ ↓ ↓ ← → ← → B A)
+      let konamiKey = "";
+      if (event.key === "ArrowUp" || event.key === "Up") konamiKey = "ArrowUp";
+      else if (event.key === "ArrowDown" || event.key === "Down") konamiKey = "ArrowDown";
+      else if (event.key === "ArrowLeft" || event.key === "Left") konamiKey = "ArrowLeft";
+      else if (event.key === "ArrowRight" || event.key === "Right") konamiKey = "ArrowRight";
+      else if (event.key.length === 1) {
+        const lower = event.key.toLowerCase();
+        if (lower === "b" || lower === "a") konamiKey = lower;
+      }
 
-      if (nextSequence === HYPERCARD_SEQUENCE) {
-        hyperCardSequenceRef.current = "";
-        openHyperCardStack();
+      if (konamiKey) {
+        if (now - lastKonamiKeyAtRef.current > KONAMI_KEY_TIMEOUT_MS) {
+          konamiIndexRef.current = 0;
+        }
+        lastKonamiKeyAtRef.current = now;
+
+        if (konamiKey === KONAMI_CODE[konamiIndexRef.current]) {
+          konamiIndexRef.current += 1;
+          if (konamiIndexRef.current === KONAMI_CODE.length) {
+            konamiIndexRef.current = 0;
+            openKonamiArcade();
+          }
+        } else {
+          konamiIndexRef.current = konamiKey === KONAMI_CODE[0] ? 1 : 0;
+        }
+      }
+
+      // Trigger: type H Y P E R C A R D while not editing text.
+      const key = event.key.length === 1 ? event.key.toUpperCase() : "";
+      if (/^[A-Z]$/.test(key)) {
+        const previous =
+          now - lastHyperCardKeyAtRef.current > HYPERCARD_KEY_TIMEOUT_MS
+            ? ""
+            : hyperCardSequenceRef.current;
+        const nextSequence = reduceHyperCardSequence(previous, key);
+
+        lastHyperCardKeyAtRef.current = now;
+        hyperCardSequenceRef.current = nextSequence;
+
+        if (nextSequence === HYPERCARD_SEQUENCE) {
+          hyperCardSequenceRef.current = "";
+          openHyperCardStack();
+        }
       }
     };
 
@@ -252,7 +333,7 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("keyup", syncShiftState);
       window.removeEventListener("blur", resetShiftState);
     };
-  }, [openHyperCardStack]);
+  }, [haptics, markFound, openHyperCardStack]);
 
   const recordDesktopBackgroundClick = useCallback(
     (event: { altKey: boolean }) => {
@@ -320,6 +401,8 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
     () => ({
       canRevealLastDisk,
       isShiftHeld,
+      isPirateMacRevealed,
+      recordAboutHappyMacClick,
       recordDesktopBackgroundClick,
       recordItemOpenRequest,
       recordTrashClick,
@@ -329,6 +412,8 @@ export function EasterEggProvider({ children }: { children: ReactNode }) {
     [
       canRevealLastDisk,
       isShiftHeld,
+      isPirateMacRevealed,
+      recordAboutHappyMacClick,
       recordDesktopBackgroundClick,
       recordItemOpenRequest,
       recordTrashClick,

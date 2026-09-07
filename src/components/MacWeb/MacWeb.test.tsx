@@ -42,19 +42,19 @@ describe("MacWeb", () => {
     expect(page.querySelector("canvas")).toBeNull();
   });
 
-  it("shows the missing-snapshot error for the portfolio bookmark and can switch to Live", async () => {
+  it("shows a snapshot for the portfolio bookmark and can switch to Live", async () => {
     render(<MacWeb isActive />);
 
     await userEvent.click(
       screen.getByRole("button", { name: "Macintosh Portfolio" }),
     );
 
-    expect(screen.getByText("No snapshot for this bookmark.")).toBeInTheDocument();
-    expect(screen.getByText("Error: -400")).toBeInTheDocument();
+    const page = screen.getByLabelText("Page");
+    const snapshot = page.querySelector("img");
+    expect(snapshot).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Try Live" }));
+    await userEvent.click(screen.getByRole("button", { name: "Live" }));
     expect(screen.getByTitle("Macintosh Portfolio")).toBeInTheDocument();
-    expect(screen.getByText(/iframe/i)).toBeInTheDocument();
   });
 
   it("keeps the Open Window action with a shorter mobile label", () => {
@@ -71,6 +71,5 @@ describe("MacWeb", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Silkworm" }));
     expect(screen.getByLabelText("Page").querySelector("img")).toBeTruthy();
-    expect(screen.getByText(/macWebSnapshots/i)).toBeInTheDocument();
   });
 });

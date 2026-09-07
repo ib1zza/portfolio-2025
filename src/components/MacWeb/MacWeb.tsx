@@ -134,11 +134,6 @@ export const MacWeb = memo(function MacWeb({ isActive: _isActive }: MacWebProps)
           )}
         </section>
       </div>
-      <p className={s.note}>
-        {mode === "live"
-          ? "Live is an iframe with a 1-bit threshold filter. Real Bayer needs pixels; CORS blocks that. If the frame is blank, the site forbids embedding."
-          : "Snapshots scroll in grayscale. Add macWebSnapshots in portfolio.ts — one tall capture or several page slices."}
-      </p>
     </div>
   );
 });

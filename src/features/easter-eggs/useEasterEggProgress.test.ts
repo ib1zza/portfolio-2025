@@ -40,4 +40,11 @@ describe('useEasterEggProgress', () => {
     markFound('special-menu');
     expect(useEasterEggProgress.getState().foundEggIds).toHaveLength(3);
   });
+
+  test('resetProgress clears all found eggs', () => {
+    useEasterEggProgress.setState({ foundEggIds: ['hypercard-stack', 'time-machine-hd'] });
+    const { resetProgress } = useEasterEggProgress.getState();
+    resetProgress();
+    expect(useEasterEggProgress.getState().foundEggIds).toEqual([]);
+  });
 });

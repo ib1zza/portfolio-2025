@@ -2,7 +2,7 @@
 
 [← Назад к README](./README.md)
 
-## Статус: 6/6 реализовано ✅
+## Статус: 8/8 реализовано ✅
 
 ---
 
@@ -10,42 +10,56 @@
 
 - **Триггер:** Набрать `HYPERCARD` на клавиатуре (последовательно, не в текстовом поле, таймаут ~1.6с между клавишами)
 - **Эффект:** Открывается окно HyperCard с 4 карточками: Welcome, Tools, Developer Notes, Credits
-- **Архитектура:** `EasterEggProvider.tsx:245-298` — keyboard listener с debounce и prefix-matching
+- **Намёк в системе:** `About Me -> Skills` (упоминание HyperCard как ключевого источника вдохновения)
 - **Статус:** 🟢 Реализовано
 
 ## 2. Time Machine HD
 
 - **Триггер:** Option(Alt) + клик по пустому рабочему столу 5 раз за 4 секунды
 - **Эффект:** На рабочем столе появляется иконка диска «Time Machine HD»; внутри — screenshot_1988.png, future_projects.txt, README_FROM_2035.txt, и скрытый LAST_DISK.img
-- **Архитектура:** `EasterEggProvider.tsx:300-318` — click counter c временным окном
+- **Намёк в системе:** `GROKHOTOV -> Readme` (мысль про альтернативный взгляд на пустой холст и скрытые слои истории)
 - **Статус:** 🟢 Реализовано
 
 ## 3. Special Menu
 
-- **Триггер:** Shift + клик по меню Apple (¤)
+- **Триггер:** Shift + клик по меню Apple ()
 - **Эффект:** Вместо обычного меню — 4 шуточных пункта: Defragment Reality, Increase Creativity, Reboot Universe, Calibrate Inspiration
-- **Архитектура:** `Topbar.tsx:124-146` — условный рендеринг при зажатом Shift
+- **Намёк в системе:** `README_FROM_2035.txt` (намёк на shifted perspective в системном меню)
 - **Статус:** 🟢 Реализовано
 
 ## 4. LAST_DISK.img
 
 - **Триггер:** Открыть Time Machine HD → в меню File → Special → «Reveal Last Disk»
 - **Эффект:** Внутри Time Machine HD появляется файл LAST_DISK.img с философским текстом («Every computer becomes a museum piece eventually...»)
-- **Архитектура:** `EasterEggProvider.tsx:206-228` — условная кнопка при `hasOpenedTimeMachineHd && !isLastDiskRevealed`
+- **Намёк в системе:** `future_projects.txt` (пункт про поиск последнего диска в архивах)
 - **Статус:** 🟢 Реализовано
 
 ## 5. Trash Bomb (системный сбой)
 
 - **Триггер:** Клик по иконке Trash 5 раз за 4 секунды
 - **Эффект:** Анимация падающей бомбы → экран «Sad Mac» с кодами ошибок `00000539` / `000007D5`. Любой клик/клавиша сбрасывает
-- **Архитектура:** `EasterEggProvider` + lazy `SystemCrashOverlay`
+- **Намёк в системе:** `Credits & Licenses` (упоминание экранов сбоя Sad Mac)
 - **Статус:** 🟢 Реализовано
 
 ## 6. Terminal Matrix
 
 - **Триггер:** В Terminal выполнить `matrix` (есть и пункт меню Terminal)
 - **Эффект:** Полноэкранная matrix-анимация; яйцо отмечается найденным
-- **Архитектура:** `src/components/Terminal/` + `markFound("terminal-matrix")` в `easterEggDefinitions.ts`
+- **Намёк в системе:** `ApexNovaTech -> Readme` (любовь к эстетике командной строки)
+- **Статус:** 🟢 Реализовано
+
+## 7. Konami Arcade Mode
+
+- **Триггер:** Ввести `↑ ↑ ↓ ↓ ← → ← → B A` на клавиатуре
+- **Эффект:** Открывает игру Space Invaders, аркадный отклик и регистрация пасхалки
+- **Намёк в системе:** `ApexNovaTech -> Readme` и `Space Invaders` (любовь к классическим ретро-аркадам)
+- **Статус:** 🟢 Реализовано
+
+## 8. Pirate Macintosh
+
+- **Триггер:** Зажать Option (Alt) и кликнуть по иконке Happy Mac в диалоге «About This Macintosh» ( → About)
+- **Эффект:** Happy Mac трансформируется в 1-битный пиратский флаг Сьюзен Кэр 1983 года, проигрывается Startup Chime и появляется цитата «Why join the navy if you can be a pirate?»
+- **Намёк в системе:** `Credits & Licenses` (история флага Сьюзен Кэр и дух пиратства)
 - **Статус:** 🟢 Реализовано
 
 ---
@@ -54,7 +68,7 @@
 
 ### Easter Egg Log
 
-- **Эффект:** После нахождения первой пасхалки на рабочем столе появляется файл «Easter Eggs» с прогресс-баром (found X of 6)
+- **Эффект:** После нахождения первой пасхалки на рабочем столе появляется файл «Easter Eggs» с прогресс-баром (found X of 8)
 - **Файл:** `EasterEggLogDocument.tsx`
 
 ### Haptics

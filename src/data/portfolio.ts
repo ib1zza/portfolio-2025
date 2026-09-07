@@ -25,7 +25,14 @@ interface CaseStudyBlock {
 }
 
 export interface ProjectModel {
-  kind: "tooth" | "shirt" | "printer" | "chat-bubble" | "kanban-board";
+  kind:
+    | "tooth"
+    | "shirt"
+    | "printer"
+    | "chat-bubble"
+    | "kanban-board"
+    | "logo"
+    | "macintosh";
   label: string;
   src?: string;
   scale?: number;
@@ -272,8 +279,36 @@ export const portfolio = {
         "Combines a nostalgic OS metaphor with a modern React 19 and Vite stack.",
         "Includes tests, Storybook, and CI around the desktop shell.",
       ],
+      macWebSnapshots: [
+        { src: "/projects/macintosh-portfolio/fullsize-mac.webp" },
+      ],
+      images: [
+        {
+          src: "/projects/macintosh-portfolio/fullsize-mac.webp",
+          alt: "Macintosh Portfolio desktop interface",
+          caption: "Desktop interface",
+        },
+        {
+          src: "/projects/macintosh-portfolio/fullsize-mac2.webp",
+          alt: "Macintosh Portfolio windows and apps",
+          caption: "System apps and windows",
+        },
+      ],
+      model: {
+        kind: "macintosh",
+        label: "1-bit Macintosh computer model",
+        src: "/models/low-poly_macintosh_plus.glb",
+        scale: 1.15,
+        position: [0, -0.28, 0],
+        logo: {
+          src: "/models/logo.glb",
+          scale: 0.6,
+          position: [0, 0.92, 0],
+          rotationSpeed: 0.7,
+        },
+      },
       links: [
-        { label: "Live", href: "https://ib1zza.com" },
+        { label: "Live", href: "https://ib1zza.me" },
         { label: "GitHub", href: "https://github.com/ib1zza/portfolio-2025" },
       ],
     },
@@ -324,27 +359,27 @@ export const portfolio = {
         "Shared media components and accessibility labels across main commercial pages.",
         "Load and scroll work on home, portfolio, and services after launch.",
       ],
-      macWebSnapshots: [{ src: "/projects/simplex/macweb-home.png" }],
+      macWebSnapshots: [{ src: "/projects/simplex/simplex-fullsize.webp" }],
       images: [
         {
-          src: "/projects/simplex/home.png",
+          src: "/projects/simplex/home.webp",
           alt: "Simplex Clinic home page",
           caption: "Home",
         },
         {
-          src: "/projects/simplex/services.png",
+          src: "/projects/simplex/services.webp",
           alt: "Simplex Clinic services page",
           caption: "Services",
         },
         {
-          src: "/projects/simplex/portfolio.png",
-          alt: "Simplex Clinic portfolio page",
-          caption: "Portfolio",
+          src: "/projects/simplex/o-klinike.webp",
+          alt: "Simplex Clinic about page",
+          caption: "About",
         },
         {
-          src: "/projects/simplex/doctors.png",
-          alt: "Simplex Clinic doctors page",
-          caption: "Doctors",
+          src: "/projects/simplex/stoma-tourism.webp",
+          alt: "Simplex Clinic dental tourism page",
+          caption: "Dental tourism",
         },
       ],
       caseStudy: {
@@ -357,7 +392,7 @@ export const portfolio = {
       },
       model: {
         kind: "tooth",
-        label: "Interactive 1-bit dental model",
+        label: "1-bit dental model",
         src: "/models/cartoon-teeth-set.glb",
         scale: 1.85,
         position: [0, -0.3, 0],
@@ -413,7 +448,7 @@ export const portfolio = {
       },
       model: {
         kind: "shirt",
-        label: "Interactive 1-bit clothing model",
+        label: "1-bit clothing model",
         src: "/models/t-shirt.glb",
         scale: 1.2,
         position: [-0.4, -0.4, 0],
@@ -432,14 +467,20 @@ export const portfolio = {
           rotationSpeed: 0.65,
         },
       },
-      links: [{ label: "Live", href: "https://xn--b1algdhloc.xn--p1ai/" }],
+      macWebSnapshots: [{ src: "/projects/silkworm/fullsize.webp" }],
       images: [
         {
-          src: "/projects/silkworm/preview.webp",
-          alt: "Silkworm website home screen",
-          caption: "Production website reference",
+          src: "/projects/silkworm/catalog.webp",
+          alt: "Silkworm catalog",
+          caption: "Catalog",
+        },
+        {
+          src: "/projects/silkworm/product-page.webp",
+          alt: "Silkworm product page",
+          caption: "Product",
         },
       ],
+      links: [{ label: "Live", href: "https://xn--b1algdhloc.xn--p1ai/" }],
     },
     {
       id: "3d-outlet",
@@ -492,27 +533,37 @@ export const portfolio = {
         "Pragmatic adoption of AI developer tooling with strong risk mitigation and production code standards.",
         "SSR/SSG route caching and catalog performance work.",
       ],
-      macWebSnapshots: [{ src: "/projects/3d-outlet/macweb-home.png" }],
+      macWebSnapshots: [{ src: "/projects/3d-outlet/fullsize.webp" }],
       images: [
         {
-          src: "/projects/3d-outlet/home.png",
+          src: "/projects/3d-outlet/index.webp",
           alt: "3D Outlet home page",
           caption: "Home",
         },
         {
-          src: "/projects/3d-outlet/catalog.png",
+          src: "/projects/3d-outlet/catalog.webp",
           alt: "3D Outlet catalog",
           caption: "Catalog",
         },
         {
-          src: "/projects/3d-outlet/product.png",
-          alt: "3D Outlet printers catalog",
-          caption: "Printers",
+          src: "/projects/3d-outlet/product_page.webp",
+          alt: "3D Outlet product page",
+          caption: "Product",
         },
         {
-          src: "/projects/3d-outlet/wholesale.png",
-          alt: "3D Outlet wholesale page",
-          caption: "Wholesale",
+          src: "/projects/3d-outlet/cart.webp",
+          alt: "3D Outlet cart",
+          caption: "Cart",
+        },
+        {
+          src: "/projects/3d-outlet/account.webp",
+          alt: "3D Outlet account page",
+          caption: "Account",
+        },
+        {
+          src: "/projects/3d-outlet/login.webp",
+          alt: "3D Outlet login page",
+          caption: "Login",
         },
       ],
       caseStudy: {
@@ -525,7 +576,7 @@ export const portfolio = {
       },
       model: {
         kind: "printer",
-        label: "Interactive 1-bit printer model",
+        label: "1-bit printer model",
         src: "/models/printer-scanner.glb",
         scale: 2.2,
       },
@@ -536,7 +587,7 @@ export const portfolio = {
       title: "Realtime Chat App",
       year: "2024",
       status: "Legacy portfolio project",
-      kind: "pet",
+      kind: "legacy",
       availability: "public",
       featured: false,
       priority: 4,
@@ -572,7 +623,7 @@ export const portfolio = {
         "File sending, chat deletion, profile editing, and app themes.",
         "Responsive layout for mobile and desktop screens.",
       ],
-      model: { kind: "chat-bubble", label: "Interactive 1-bit chat model" },
+      model: { kind: "chat-bubble", label: "1-bit chat model" },
       links: [
         { label: "Live", href: "https://react-chat-dusky.vercel.app" },
         { label: "GitHub", href: "https://github.com/ib1zza/react-chat" },
@@ -624,7 +675,7 @@ export const portfolio = {
         "Built with Feature-Sliced Design structure.",
         "Includes Storybook and Jest coverage.",
       ],
-      model: { kind: "kanban-board", label: "Interactive 1-bit Kanban model" },
+      model: { kind: "kanban-board", label: "1-bit Kanban model" },
       links: [
         { label: "Live", href: "https://react-kanban-delta.vercel.app/" },
         { label: "GitHub", href: "https://github.com/ib1zza/react-kanban" },

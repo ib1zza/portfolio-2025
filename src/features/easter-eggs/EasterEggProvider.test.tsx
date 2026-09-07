@@ -261,6 +261,66 @@ describe('EasterEggProvider', () => {
     );
   });
 
+  test('keyboard sequence Konami Code triggers konami-code egg', () => {
+    renderWithProvider();
+
+    const konamiKeys = [
+      'ArrowUp',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowLeft',
+      'ArrowRight',
+      'b',
+      'a',
+    ];
+
+    for (const key of konamiKeys) {
+      fireEvent.keyDown(document, { key });
+    }
+
+    expect(mocks.markFound).toHaveBeenCalledWith('konami-code');
+    expect(mocks.openWindowAnimated).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'spaceInvaders' }),
+    );
+    expect(mocks.hapticsEasterEgg).toHaveBeenCalledWith('bootSequence');
+  });
+
+  test('recordAboutHappyMacClick triggers pirate-mac with altKey', () => {
+    function TestPirateConsumer() {
+      const ctx = useEasterEggs();
+      return (
+        <div>
+          <span data-testid="is-pirate">{String(ctx.isPirateMacRevealed)}</span>
+          <button
+            data-testid="click-happy-mac"
+            onClick={(e) => ctx.recordAboutHappyMacClick({ altKey: e.altKey })}
+          />
+        </div>
+      );
+    }
+
+    render(
+      <EasterEggProvider>
+        <TestPirateConsumer />
+      </EasterEggProvider>,
+    );
+
+    expect(screen.getByTestId('is-pirate')).toHaveTextContent('false');
+
+    // Click without altKey -> does nothing
+    fireEvent.click(screen.getByTestId('click-happy-mac'));
+    expect(mocks.markFound).not.toHaveBeenCalledWith('pirate-mac');
+
+    // Click with altKey -> marks found and reveals pirate mac
+    fireEvent.click(screen.getByTestId('click-happy-mac'), { altKey: true });
+    expect(mocks.markFound).toHaveBeenCalledWith('pirate-mac');
+    expect(mocks.hapticsEasterEgg).toHaveBeenCalledWith('startupChime');
+    expect(screen.getByTestId('is-pirate')).toHaveTextContent('true');
+  });
+
   test('runSpecialAction renders dialog', async () => {
     renderWithProvider();
     expect(screen.queryByTestId('special-dialog')).not.toBeInTheDocument();

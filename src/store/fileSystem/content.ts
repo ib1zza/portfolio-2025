@@ -113,7 +113,7 @@ export const aboutContent = [
   { type: "heading", text: "Skills" },
   {
     type: "paragraph",
-    text: "Installed in System Folder -> Extensions. Open Nuxt.ext to see the projects that ship it.",
+    text: "Installed in System Folder -> Extensions. Deeply inspired by Bill Atkinson's HyperCard, classic pixel aesthetics, and early Macintosh software culture.",
   },
   { type: "heading", text: "Experience" },
   ...portfolio.experience.flatMap<DocumentBlock>((item) => [
@@ -193,6 +193,10 @@ export const formatWorkDiskReadme = (
           "VLCode (vlcode.ru)",
         ],
       },
+      {
+        type: "paragraph",
+        text: "Working with vintage design and archives taught me that looking at empty canvases with an alternate perspective often reveals hidden layers of history.",
+      },
     ];
   }
 
@@ -212,6 +216,10 @@ export const formatWorkDiskReadme = (
       {
         type: "paragraph",
         text: "My responsibilities were typical for an early-career engineer: getting comfortable with team workflows and collaboration tools, implementing UI layouts, developing frontend logic, and coordinating with teammates during regular team syncs and standups.",
+      },
+      {
+        type: "paragraph",
+        text: "Built on foundational web tech and a lifelong appreciation for retro arcade gaming and command line aesthetics.",
       },
     ];
   }
@@ -285,7 +293,8 @@ export const futureProjectsContent = `Future Project Ideas
 
 * Build software that feels physical
 * Explore procedural art
-* Make smaller things with more care`;
+* Make smaller things with more care
+* Discover what remains hidden in the archive disks`;
 
 export const readmeFrom2035Content = `React 37 is finally stable.
 
@@ -293,7 +302,9 @@ CSS now has only 14 ways to center a div.
 
 Most AI assistants spend their time helping people rename variables.
 
-Somehow floppy disks are cool again.`;
+Somehow floppy disks are cool again.
+
+Looking at familiar menus from a shifted perspective still holds surprises.`;
 
 export const lastDiskContent = `Every computer becomes a museum piece eventually.
 
@@ -315,6 +326,10 @@ export const creditsContent = [
   {
     type: "paragraph",
     text: "Special thanks to Apple and the designers of the original Macintosh, Finder, MacPaint, and System 6/System 7 interface language. The monochrome windows, menu bar, title stripes, pixel cursors, scrollbars, document metaphors, and interaction patterns in this site are built as a modern web tribute to that design era.",
+  },
+  {
+    type: "paragraph",
+    text: "In 1983, Susan Kare crafted the iconic pirate flag for the Macintosh team under Steve Jobs' motto: 'Why join the navy if you can be a pirate?'. We carry that rebel spirit across this entire interface — from the cheerful Happy Mac to the system crash dialogs.",
   },
   {
     type: "paragraph",
@@ -340,6 +355,8 @@ export const creditsContent = [
       "t-shirt.glb: local GLB contains mesh names based on Shirt_adid, but no reliable source/license metadata was found in the asset or public search results. Treat as source-to-verify before final production attribution, or replace with a model that has explicit license data.",
       "simplex.glb: Simplex project logo converted to GLB for case-study presentation. Treated as client/brand material used only to identify the commercial project.",
       "silkworm.glb: Silkworm project logo converted to GLB for case-study presentation. Treated as client/brand material used only to identify the commercial project.",
+      "logo.glb: personal brand logo model converted to GLB for Macintosh portfolio presentation.",
+      "low-poly_macintosh_plus.glb: Low Poly Macintosh Plus 3D model for Macintosh portfolio presentation.",
     ],
   },
   { type: "heading", text: "Fonts" },

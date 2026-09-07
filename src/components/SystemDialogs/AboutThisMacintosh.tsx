@@ -4,6 +4,7 @@ import { MacAlertDialog, MacButton } from "../UIKit";
 import { getAssetPath } from "../../utils/assets";
 import { formatMemoryKb, getMacintoshMemory } from "../../utils/macintoshMemory";
 import { downloadMikhailDisk } from "../../features/disk-copy/diskCopy";
+import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { useWindowManager } from "../../store/useWindowManager";
 import s from "./AboutThisMacintosh.module.scss";
 
@@ -18,6 +19,7 @@ export const AboutThisMacintosh = memo(function AboutThisMacintosh({
 }: AboutThisMacintoshProps) {
   const windowIds = useWindowManager((state) => state.windowIds);
   const windows = useWindowManager((state) => state.windows);
+  const { isPirateMacRevealed, recordAboutHappyMacClick } = useEasterEggs();
   const memory = getMacintoshMemory(windowIds.length);
   const openApps = windowIds
     .map((id) => windows[id]?.title)
@@ -28,13 +30,23 @@ export const AboutThisMacintosh = memo(function AboutThisMacintosh({
       <div className={s.about}>
         <img
           className={s.happyMac}
-          src={getAssetPath("icons/happy_mac.svg")}
-          alt=""
+          src={getAssetPath(
+            isPirateMacRevealed ? "icons/pirate_mac.svg" : "icons/happy_mac.svg",
+          )}
+          alt="Macintosh Icon"
           width={32}
           height={32}
+          onClick={(event) =>
+            recordAboutHappyMacClick({ altKey: event.altKey })
+          }
         />
         <div className={s.copy}>
           <p className={s.system}>System Software 7.5.3</p>
+          {isPirateMacRevealed && (
+            <p className={s.quote}>
+              “Why join the navy if you can be a pirate?” — 1983
+            </p>
+          )}
           <p>Built with React 19</p>
           <p>Memory: {formatMemoryKb(memory.usedKb)} used</p>
           <p>Largest Unused Block: {formatMemoryKb(memory.unusedKb)}</p>

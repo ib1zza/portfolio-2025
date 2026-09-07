@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { CSSProperties } from "react";
 
-import { MacProgress } from "../../../components/UIKit";
+import { MacButton, MacProgress } from "../../../components/UIKit";
 import {
   EASTER_EGG_COUNT,
   EASTER_EGG_DEFINITIONS,
@@ -11,6 +11,9 @@ import s from "./EasterEggLogDocument.module.scss";
 
 export const EasterEggLogDocument = memo(function EasterEggLogDocument() {
   const foundEggIds = useEasterEggProgress((state) => state.foundEggIds);
+  const resetProgress = useEasterEggProgress((state) => state.resetProgress);
+  const isDev = Boolean(import.meta.env.DEV);
+
   const foundEggs = foundEggIds
     .map((eggId) => EASTER_EGG_DEFINITIONS.find((egg) => egg.id === eggId))
     .filter(
@@ -43,6 +46,18 @@ export const EasterEggLogDocument = memo(function EasterEggLogDocument() {
           ))}
         </ul>
       </section>
+
+      {isDev && (
+        <section className={s.devSection}>
+          <MacButton
+            type="button"
+            className={s.resetButton}
+            onClick={resetProgress}
+          >
+            Reset Easter Eggs (Dev)
+          </MacButton>
+        </section>
+      )}
     </article>
   );
 });
