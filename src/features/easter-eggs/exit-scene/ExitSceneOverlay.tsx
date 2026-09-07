@@ -1,0 +1,1004 @@
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import {
+  Box3,
+  CanvasTexture,
+  Color,
+  DirectionalLight,
+  DirectionalLightHelper,
+  Euler,
+  LinearFilter,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PCFSoftShadowMap,
+  PointLight,
+  PointLightHelper,
+  SRGBColorSpace,
+  Vector3,
+} from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import { getAssetPath } from "../../../utils/assets";
+import { getStageSize, getStageViewport } from "../../../utils/stageViewport";
+import {
+  DEFAULT_EXIT_SCENE_DEBUG,
+  type ExitSceneDebugState,
+  type ExitSceneLampDebug,
+  type ExitSceneLightDebug,
+} from "./exitSceneDebugDefaults";
+import {
+  disposeObject,
+  type MacintoshModel,
+  preloadMacintoshModel,
+} from "./macintoshModelLoader";
+import s from "./ExitSceneOverlay.module.scss";
+
+const EXIT_SCENE_DEBUG = import.meta.env.VITE_EXIT_SCENE_DEBUG === "true";
+const ExitSceneLeva = EXIT_SCENE_DEBUG
+  ? lazy(() =>
+      import("./ExitSceneLeva").then((module) => ({
+        default: module.ExitSceneLeva,
+      })),
+    )
+  : null;
+const DESK_LAMP_PATH = "/models/desk-lamp.glb";
+/** Target world height for the Poly Pizza desk lamp after normalize. */
+const DESK_LAMP_HEIGHT = 1.15;
+
+type ScenePhase = "entering" | "exploring" | "returning";
+
+interface ExitSceneOverlayProps {
+  snapshotCanvas: HTMLCanvasElement;
+  reducedMotion: boolean;
+  onReady: () => void;
+  onComplete: () => void;
+  onFailure: () => void;
+}
+
+interface CameraInput {
+  yaw: number;
+  pitch: number;
+}
+
+
+
+interface RoomSceneProps {
+  cameraInput: CameraInput;
+  macintosh: MacintoshModel;
+  onEntered: () => void;
+  onFirstFrame: () => void;
+  onMacClick: () => void;
+  onReturned: () => void;
+  phase: ScenePhase;
+  reducedMotion: boolean;
+  sceneDebug: ExitSceneDebugState;
+  snapshotCanvas: HTMLCanvasElement;
+}
+
+const ENTER_DURATION_MS = 2900;
+const RETURN_DURATION_MS = 2500;
+const REDUCED_MOTION_DURATION_MS = 120;
+
+const DESK_TOP_Y = 2.45;
+const DESK_THICKNESS = 0.16;
+const DESK_DEPTH = 3.2;
+const DESK_SHIFT_Z = -0.3;
+const LEG_HEIGHT = 2.35;
+const MAC_Z = -0.15;
+const ORBIT_RADIUS = 5.2;
+const CAMERA_FOV = 42;
+
+/** Distance at which a fixed CRT-sized plane fills the camera lens. */
+const getNearDistance = (
+  displayWidth: number,
+  displayHeight: number,
+  aspect: number,
+  fovDeg = CAMERA_FOV,
+) => {
+  const halfFov = MathUtils.degToRad(fovDeg) / 2;
+  const distanceForHeight = displayHeight / (2 * Math.tan(halfFov));
+  const distanceForWidth = displayWidth / (2 * Math.tan(halfFov) * aspect);
+  // Exact fit — any closer overzooms the CRT and pops when the 2D snapshot lands.
+  return Math.min(distanceForHeight, distanceForWidth);
+};
+
+/** Local +Z / +Y of the CRT plane in world space (for a camera flush with the glass). */
+const getScreenBasis = (rotX: number, rotY: number, rotZ: number) => {
+  const euler = new Euler(rotX, rotY, rotZ, "XYZ");
+  return {
+    normal: new Vector3(0, 0, 1).applyEuler(euler).normalize(),
+    up: new Vector3(0, 1, 0).applyEuler(euler).normalize(),
+  };
+};
+
+const easeInOutCubic = (value: number) =>
+  value < 0.5
+    ? 4 * value * value * value
+    : 1 - Math.pow(-2 * value + 2, 3) / 2;
+
+
+
+function SnapshotLayer({
+  canvas,
+  hidden,
+  instant,
+}: {
+  canvas: HTMLCanvasElement;
+  hidden: boolean;
+  instant?: boolean;
+}) {
+  const layerRef = useRef<HTMLCanvasElement | null>(null);
+
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    if (!layer) return;
+
+    layer.width = canvas.width;
+    layer.height = canvas.height;
+    layer.getContext("2d")?.drawImage(canvas, 0, 0);
+  }, [canvas]);
+
+  return (
+    <canvas
+      ref={layerRef}
+      className={`${s.snapshot} ${hidden ? s.snapshotHidden : ""} ${instant ? s.snapshotInstant : ""}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+function DebugPointLight({
+  castShadow = false,
+  color,
+  distance,
+  helperSize,
+  intensity,
+  position,
+  showHelper,
+}: {
+  castShadow?: boolean;
+  color: string;
+  distance: number;
+  helperSize: number;
+  intensity: number;
+  position: [number, number, number];
+  showHelper: boolean;
+}) {
+  const lightRef = useRef<PointLight>(null);
+  const helperRef = useRef<PointLightHelper | null>(null);
+  const { invalidate, scene } = useThree();
+
+  useEffect(() => {
+    const light = lightRef.current;
+    if (!light || !EXIT_SCENE_DEBUG || !showHelper) return;
+
+    const helper = new PointLightHelper(light, helperSize, color);
+    helperRef.current = helper;
+    scene.add(helper);
+    invalidate();
+
+    return () => {
+      scene.remove(helper);
+      helper.dispose();
+      helperRef.current = null;
+    };
+  }, [color, helperSize, invalidate, scene, showHelper]);
+
+  useFrame(() => {
+    helperRef.current?.update();
+  });
+
+  return (
+    <pointLight
+      ref={lightRef}
+      color={color}
+      intensity={intensity}
+      distance={distance}
+      position={position}
+      castShadow={castShadow}
+      shadow-mapSize-width={1024}
+      shadow-mapSize-height={1024}
+      shadow-camera-near={0.05}
+      shadow-camera-far={distance > 0 ? distance : 15}
+      shadow-bias={-0.002}
+      shadow-normalBias={0.03}
+    />
+  );
+}
+
+function DebugDirectionalLight({
+  color,
+  helperSize,
+  intensity,
+  position,
+  showHelper,
+}: {
+  color: string;
+  helperSize: number;
+  intensity: number;
+  position: [number, number, number];
+  showHelper: boolean;
+}) {
+  const lightRef = useRef<DirectionalLight>(null);
+  const helperRef = useRef<DirectionalLightHelper | null>(null);
+  const { invalidate, scene } = useThree();
+
+  useEffect(() => {
+    const light = lightRef.current;
+    if (!light) return;
+
+    light.target.position.set(0, DESK_TOP_Y, 0);
+    scene.add(light.target);
+
+    if (!EXIT_SCENE_DEBUG || !showHelper) {
+      return () => {
+        scene.remove(light.target);
+      };
+    }
+
+    const helper = new DirectionalLightHelper(light, helperSize, color);
+    helperRef.current = helper;
+    scene.add(helper);
+    invalidate();
+
+    return () => {
+      scene.remove(helper);
+      helper.dispose();
+      helperRef.current = null;
+      scene.remove(light.target);
+    };
+  }, [color, helperSize, invalidate, scene, showHelper]);
+
+  useFrame(() => {
+    const light = lightRef.current;
+    if (light) {
+      light.target.position.set(0, DESK_TOP_Y, 0);
+      light.target.updateMatrixWorld();
+    }
+    helperRef.current?.update();
+  });
+
+  return (
+    <directionalLight
+      ref={lightRef}
+      color={color}
+      intensity={intensity}
+      position={position}
+      castShadow
+      shadow-mapSize-width={2048}
+      shadow-mapSize-height={2048}
+      shadow-camera-near={0.5}
+      shadow-camera-far={25}
+      shadow-camera-left={-6}
+      shadow-camera-right={6}
+      shadow-camera-top={6}
+      shadow-camera-bottom={-6}
+      shadow-bias={-0.0005}
+      shadow-normalBias={0.02}
+    />
+  );
+}
+
+function DeskLamp({
+  lamp,
+  lights,
+}: {
+  lamp: ExitSceneLampDebug;
+  lights: ExitSceneLightDebug;
+}) {
+  const [root, setRoot] = useState<Object3D | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let loaded: Object3D | null = null;
+
+    new GLTFLoader()
+      .loadAsync(getAssetPath(DESK_LAMP_PATH))
+      .then((gltf) => {
+        const object = gltf.scene;
+        object.traverse((child) => {
+          if (!(child instanceof Mesh)) return;
+          child.castShadow = true;
+          child.receiveShadow = true;
+          const source = Array.isArray(child.material)
+            ? child.material
+            : [child.material];
+          const cloned = source.map((material) => {
+            const clone = material.clone();
+            if (clone instanceof MeshStandardMaterial) {
+              clone.flatShading = true;
+              clone.roughness = Math.min(clone.roughness ?? 0.7, 0.85);
+            }
+            return clone;
+          });
+          child.material = Array.isArray(child.material) ? cloned : cloned[0];
+        });
+
+        const box = new Box3().setFromObject(object);
+        const size = box.getSize(new Vector3());
+        const normalize = DESK_LAMP_HEIGHT / Math.max(size.y, 0.001);
+        object.scale.setScalar(normalize);
+        object.updateMatrixWorld(true);
+        const seated = new Box3().setFromObject(object);
+        object.position.y -= seated.min.y;
+
+        loaded = object;
+        if (cancelled) {
+          disposeObject(object);
+          return;
+        }
+        setRoot(object);
+      })
+      .catch((error) => {
+        console.error("Desk lamp model failed to load:", error);
+      });
+
+    return () => {
+      cancelled = true;
+      if (loaded) disposeObject(loaded);
+    };
+  }, []);
+
+  const rotation = [
+    MathUtils.degToRad(lamp.rotationDeg[0]),
+    MathUtils.degToRad(lamp.rotationDeg[1]),
+    MathUtils.degToRad(lamp.rotationDeg[2]),
+  ] as [number, number, number];
+
+  return (
+    <group position={lamp.position} rotation={rotation} scale={lamp.scale}>
+      {root && <primitive object={root} dispose={null} />}
+      <DebugPointLight
+        color={lamp.bulbColor}
+        intensity={lamp.bulbIntensity}
+        distance={lamp.bulbDistance}
+        position={lamp.bulbOffset}
+        showHelper={EXIT_SCENE_DEBUG && lights.showHelpers}
+        helperSize={lights.helperSize * 0.7}
+        castShadow
+      />
+    </group>
+  );
+}
+
+function RoomPrimitives({
+  lamp,
+  lights,
+}: {
+  lamp: ExitSceneLampDebug;
+  lights: ExitSceneLightDebug;
+}) {
+  const legOffsetY = -(DESK_THICKNESS / 2 + LEG_HEIGHT / 2);
+  const legSpreadZ = DESK_DEPTH * 0.38;
+
+  return (
+    <>
+      <color attach="background" args={["#10141b"]} />
+      <fog attach="fog" args={["#10141b", 7, 16]} />
+      <ambientLight
+        color={lights.ambientColor}
+        intensity={lights.ambientIntensity}
+      />
+      <DebugDirectionalLight
+        color={lights.directionalColor}
+        intensity={lights.directionalIntensity}
+        position={lights.directionalPosition}
+        showHelper={EXIT_SCENE_DEBUG && lights.showHelpers}
+        helperSize={lights.helperSize * 2}
+      />
+
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[26, 26]} />
+        <meshStandardMaterial color="#000" roughness={1} />
+      </mesh>
+
+      <group position={[0, DESK_TOP_Y - DESK_THICKNESS / 2, DESK_SHIFT_Z]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[4.4, DESK_THICKNESS, DESK_DEPTH]} />
+          <meshStandardMaterial color="#765840" roughness={0.92} />
+        </mesh>
+        {[-1.8, 1.8].flatMap((x) =>
+          [-legSpreadZ, legSpreadZ].map((z) => (
+            <mesh key={`${x}-${z}`} position={[x, legOffsetY, z]} castShadow receiveShadow>
+              <boxGeometry args={[0.18, LEG_HEIGHT, 0.18]} />
+              <meshStandardMaterial color="#4b392f" roughness={1} />
+            </mesh>
+          )),
+        )}
+      </group>
+
+      <DeskLamp lamp={lamp} lights={lights} />
+    </>
+  );
+}
+
+function DevOrbitControls({ target }: { target: Vector3 }) {
+  const { camera, gl, invalidate } = useThree();
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const targetRef = useRef(target);
+  targetRef.current = target;
+
+  useEffect(() => {
+    const controls = new OrbitControls(camera, gl.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = true;
+    controls.enableZoom = true;
+    controls.enableRotate = true;
+    controls.screenSpacePanning = true;
+    controls.minDistance = 0.35;
+    controls.maxDistance = 16;
+    controls.target.copy(targetRef.current);
+    controls.update();
+    controlsRef.current = controls;
+
+    const onChange = () => invalidate();
+    controls.addEventListener("change", onChange);
+    invalidate();
+
+    return () => {
+      controls.removeEventListener("change", onChange);
+      controls.dispose();
+      controlsRef.current = null;
+    };
+  }, [camera, gl, invalidate]);
+
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    controls.target.copy(target);
+    controls.update();
+    invalidate();
+  }, [invalidate, target]);
+
+  useFrame(() => {
+    controlsRef.current?.update();
+  });
+
+  return null;
+}
+
+function RoomScene({
+  cameraInput,
+  macintosh,
+  onEntered,
+  onFirstFrame,
+  onMacClick,
+  onReturned,
+  phase,
+  reducedMotion,
+  sceneDebug,
+  snapshotCanvas,
+}: RoomSceneProps) {
+  const { camera, gl, invalidate, size } = useThree();
+  const screenRef = useRef<Mesh>(null);
+  const phaseStartedAtRef = useRef(performance.now());
+  const firstFrameRef = useRef(false);
+  const enteredRef = useRef(false);
+  const returnedRef = useRef(false);
+  const currentYawRef = useRef(0);
+  const currentPitchRef = useRef(0);
+  const freeLookBootedRef = useRef(false);
+
+  const { screen } = macintosh;
+  const align = sceneDebug.crt;
+
+  const layout = useMemo(() => {
+    const tiltX = screen.rotX + MathUtils.degToRad(align.tiltXDeg);
+    const tiltY = screen.rotY + MathUtils.degToRad(align.tiltYDeg);
+    const tiltZ = screen.rotZ + MathUtils.degToRad(align.tiltZDeg);
+    const displayWidth = screen.width * align.widthScale;
+    const displayHeight = screen.height * align.heightScale;
+
+    // Offsets are applied in the CRT's local frame so Z pushes along the glass normal.
+    const localOffset = new Vector3(
+      align.offsetX,
+      align.offsetY,
+      align.offsetZ,
+    );
+    localOffset.applyEuler(new Euler(tiltX, tiltY, tiltZ, "XYZ"));
+
+    const screenX = screen.x + localOffset.x;
+    const screenY = DESK_TOP_Y + screen.y + localOffset.y;
+    const screenZ = MAC_Z + screen.z + localOffset.z;
+    const aspect = size.width / Math.max(size.height, 1);
+    const nearDistance = getNearDistance(displayWidth, displayHeight, aspect);
+    const { normal, up: nearUp } = getScreenBasis(tiltX, tiltY, tiltZ);
+    const nearTarget = new Vector3(screenX, screenY, screenZ);
+    // Approach along the glass normal so a tilted CRT still fills the lens
+    // without perspective skew — matches the flat 2D snapshot handoff.
+    const nearPosition = nearTarget
+      .clone()
+      .addScaledVector(normal, nearDistance);
+
+    return {
+      screenX,
+      screenY,
+      screenZ,
+      rotX: tiltX,
+      rotY: tiltY,
+      rotZ: tiltZ,
+      displayWidth,
+      displayHeight,
+      nearDistance,
+      nearPosition,
+      nearTarget,
+      nearUp,
+      farUp: new Vector3(0, 1, 0),
+      farPosition: new Vector3(0, screenY + 0.35, ORBIT_RADIUS),
+      orbitTarget: new Vector3(
+        0,
+        DESK_TOP_Y + screen.caseHeight * 0.42,
+        MAC_Z + screen.caseFront * 0.15,
+      ),
+    };
+  }, [align, screen, size.height, size.width]);
+
+  const returnStartRef = useRef(layout.farPosition.clone());
+  const returnStartUpRef = useRef(layout.farUp.clone());
+  const lookScratchRef = useRef(new Vector3());
+
+  const texture = useMemo(() => {
+    const nextTexture = new CanvasTexture(snapshotCanvas);
+    nextTexture.colorSpace = SRGBColorSpace;
+    nextTexture.minFilter = LinearFilter;
+    nextTexture.magFilter = LinearFilter;
+    nextTexture.needsUpdate = true;
+    return nextTexture;
+  }, [snapshotCanvas]);
+
+  useEffect(() => {
+    invalidate();
+  }, [invalidate, sceneDebug]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  useEffect(() => {
+    if (!EXIT_SCENE_DEBUG || freeLookBootedRef.current) return;
+    freeLookBootedRef.current = true;
+    camera.position.copy(layout.farPosition);
+    camera.up.copy(layout.farUp);
+    camera.lookAt(layout.orbitTarget);
+    if (!enteredRef.current) {
+      enteredRef.current = true;
+      onEntered();
+    }
+    invalidate();
+  }, [
+    camera,
+    invalidate,
+    layout.farPosition,
+    layout.farUp,
+    layout.orbitTarget,
+    onEntered,
+  ]);
+
+  useEffect(() => {
+    phaseStartedAtRef.current = performance.now();
+    if (phase === "returning") {
+      returnStartRef.current.copy(camera.position);
+      returnStartUpRef.current.copy(camera.up);
+      returnedRef.current = false;
+    }
+    invalidate();
+  }, [camera, invalidate, phase]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (!document.hidden) invalidate();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibility);
+  }, [invalidate]);
+
+  useEffect(() => {
+    gl.setClearColor(new Color("#10141b"), 1);
+    gl.shadowMap.enabled = true;
+    gl.shadowMap.type = PCFSoftShadowMap;
+
+    // R3F calls forceContextLoss() ~500ms after unmount, which logs
+    // "WebGLRenderer: Context Lost." Replace it with dispose-only cleanup.
+    const renderer = gl as typeof gl & {
+      forceContextLoss: () => void;
+      __exitScenePatched?: boolean;
+    };
+    if (!renderer.__exitScenePatched) {
+      renderer.__exitScenePatched = true;
+      renderer.forceContextLoss = () => {
+        try {
+          renderer.dispose();
+        } catch {
+          // Renderer may already be torn down.
+        }
+      };
+    }
+  }, [gl]);
+
+  useFrame((state, delta) => {
+    if (document.hidden) return;
+
+    if (!firstFrameRef.current) {
+      firstFrameRef.current = true;
+      phaseStartedAtRef.current = performance.now();
+      onFirstFrame();
+    }
+
+    // Virtual screen stays locked to the CRT glass — only the camera flies.
+    // Scaling the plane independently was what made the black model screen show.
+    screenRef.current?.scale.set(layout.displayWidth, layout.displayHeight, 1);
+
+    const duration = reducedMotion
+      ? REDUCED_MOTION_DURATION_MS
+      : phase === "returning"
+        ? RETURN_DURATION_MS
+        : ENTER_DURATION_MS;
+    const elapsed = performance.now() - phaseStartedAtRef.current;
+    const rawProgress = MathUtils.clamp(elapsed / duration, 0, 1);
+    const progress = easeInOutCubic(rawProgress);
+
+    if (phase === "entering" || phase === "returning") {
+      const isEntering = phase === "entering";
+      const from = isEntering ? layout.nearPosition : returnStartRef.current;
+      const to = isEntering ? layout.farPosition : layout.nearPosition;
+      const lookFrom = isEntering ? layout.nearTarget : layout.orbitTarget;
+      const lookTo = isEntering ? layout.orbitTarget : layout.nearTarget;
+      const upFrom = isEntering ? layout.nearUp : returnStartUpRef.current;
+      const upTo = isEntering ? layout.farUp : layout.nearUp;
+
+      state.camera.position.lerpVectors(from, to, progress);
+      state.camera.up.lerpVectors(upFrom, upTo, progress).normalize();
+      state.camera.lookAt(
+        lookScratchRef.current.lerpVectors(lookFrom, lookTo, progress),
+      );
+
+      if (rawProgress < 1) {
+        invalidate();
+        return;
+      }
+
+      if (isEntering && !enteredRef.current) {
+        enteredRef.current = true;
+        onEntered();
+      }
+
+      if (!isEntering && !returnedRef.current) {
+        returnedRef.current = true;
+        window.requestAnimationFrame(() => onReturned());
+      }
+      return;
+    }
+
+    // OrbitControls owns the camera in DEV while exploring.
+    if (EXIT_SCENE_DEBUG) return;
+
+    currentYawRef.current = MathUtils.damp(
+      currentYawRef.current,
+      cameraInput.yaw,
+      5,
+      delta,
+    );
+    currentPitchRef.current = MathUtils.damp(
+      currentPitchRef.current,
+      cameraInput.pitch,
+      5,
+      delta,
+    );
+
+    state.camera.position.set(
+      Math.sin(currentYawRef.current) * ORBIT_RADIUS,
+      layout.farPosition.y + currentPitchRef.current * 2.1,
+      Math.cos(currentYawRef.current) * ORBIT_RADIUS,
+    );
+    state.camera.up.copy(layout.farUp);
+    state.camera.lookAt(layout.orbitTarget);
+
+    if (
+      Math.abs(currentYawRef.current - cameraInput.yaw) > 0.0005 ||
+      Math.abs(currentPitchRef.current - cameraInput.pitch) > 0.0005
+    ) {
+      invalidate();
+    }
+  });
+
+  return (
+    <>
+      <RoomPrimitives lamp={sceneDebug.lamp} lights={sceneDebug.lights} />
+      <group position={[0, DESK_TOP_Y, MAC_Z]}>
+        <primitive
+          object={macintosh.object}
+          dispose={null}
+          onClick={EXIT_SCENE_DEBUG ? undefined : onMacClick}
+        />
+      </group>
+      <group
+        position={[layout.screenX, layout.screenY, layout.screenZ]}
+        rotation={[layout.rotX, layout.rotY, layout.rotZ]}
+      >
+        <mesh
+          ref={screenRef}
+          onClick={EXIT_SCENE_DEBUG ? undefined : onMacClick}
+          scale={[layout.displayWidth, layout.displayHeight, 1]}
+        >
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial map={texture} toneMapped={false} />
+        </mesh>
+        <DebugPointLight
+          color={sceneDebug.lights.fillColor}
+          intensity={sceneDebug.lights.fillIntensity}
+          distance={sceneDebug.lights.fillDistance}
+          position={sceneDebug.lights.fillOffset}
+          showHelper={EXIT_SCENE_DEBUG && sceneDebug.lights.showHelpers}
+          helperSize={sceneDebug.lights.helperSize}
+        />
+      </group>
+      {EXIT_SCENE_DEBUG && phase === "exploring" && (
+        <DevOrbitControls target={layout.orbitTarget} />
+      )}
+    </>
+  );
+}
+
+export function ExitSceneOverlay({
+  snapshotCanvas,
+  reducedMotion,
+  onReady,
+  onComplete,
+  onFailure,
+}: ExitSceneOverlayProps) {
+  const [macintosh, setMacintosh] = useState<MacintoshModel | null>(null);
+  const [phase, setPhase] = useState<ScenePhase>("entering");
+  const [cameraInput, setCameraInput] = useState<CameraInput>({
+    yaw: 0,
+    pitch: 0,
+  });
+  const [sceneDebug, setSceneDebug] = useState<ExitSceneDebugState>(
+    DEFAULT_EXIT_SCENE_DEBUG,
+  );
+  const [hideSnapshot, setHideSnapshot] = useState(false);
+  const [snapshotInstant, setSnapshotInstant] = useState(false);
+  const [stageFrame, setStageFrame] = useState(() => getStageViewport());
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    yaw: number;
+    pitch: number;
+  } | null>(null);
+  const didDragRef = useRef(false);
+  const readyRef = useRef(false);
+  const failureRef = useRef(onFailure);
+
+  useEffect(() => {
+    failureRef.current = onFailure;
+  }, [onFailure]);
+
+  useEffect(() => {
+    const syncStage = () => setStageFrame(getStageViewport());
+    syncStage();
+    window.addEventListener("resize", syncStage);
+    return () => window.removeEventListener("resize", syncStage);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    preloadMacintoshModel()
+      .then((loadedModel) => {
+        if (cancelled) return;
+        setMacintosh(loadedModel);
+      })
+      .catch((error) => {
+        console.error("Exit scene model failed to load:", error);
+        if (!cancelled) failureRef.current();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || phase === "returning") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPhase("returning");
+    };
+    const handleResize = () => onComplete();
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [onComplete, phase]);
+
+  const handleFirstFrame = useCallback(() => {
+    if (readyRef.current) return;
+
+    readyRef.current = true;
+    onReady();
+    window.requestAnimationFrame(() => setHideSnapshot(true));
+  }, [onReady]);
+
+  const handleReturned = useCallback(() => {
+    // Instantly cover the WebGL view with the 2D snapshot (no fade through the
+    // dark room clear-color), then hand control back to the live desktop.
+    setSnapshotInstant(true);
+    setHideSnapshot(false);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => onComplete());
+    });
+  }, [onComplete]);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (EXIT_SCENE_DEBUG || phase !== "exploring") return;
+
+    didDragRef.current = false;
+    dragStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      yaw: cameraInput.yaw,
+      pitch: cameraInput.pitch,
+    };
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (EXIT_SCENE_DEBUG) return;
+    const start = dragStartRef.current;
+    if (!start || phase !== "exploring") return;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.hypot(deltaX, deltaY) > 4) didDragRef.current = true;
+
+    setCameraInput({
+      yaw: MathUtils.clamp(
+        start.yaw - deltaX * 0.0035,
+        MathUtils.degToRad(-25),
+        MathUtils.degToRad(25),
+      ),
+      pitch: MathUtils.clamp(
+        start.pitch + deltaY * 0.0025,
+        MathUtils.degToRad(-10),
+        MathUtils.degToRad(10),
+      ),
+    });
+  };
+
+  const handlePointerUp = () => {
+    dragStartRef.current = null;
+  };
+
+  const handleMacClick = useCallback(() => {
+    if (EXIT_SCENE_DEBUG || phase !== "exploring" || didDragRef.current) return;
+    setPhase("returning");
+  }, [phase]);
+
+  return (
+    <div className={s.shell} data-exit-scene="">
+      <div
+        className={s.overlay}
+        role="dialog"
+        aria-label="A low-poly room with a Macintosh computer"
+        style={{
+          left: stageFrame.left,
+          top: stageFrame.top,
+          width: stageFrame.width,
+          height: stageFrame.height,
+        }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onClick={handleMacClick}
+      >
+        <SnapshotLayer
+          canvas={snapshotCanvas}
+          hidden={hideSnapshot}
+          instant={snapshotInstant}
+        />
+        {macintosh && (
+          <Suspense fallback={null}>
+            <Canvas
+              className={s.canvas}
+              shadows
+              camera={{
+                fov: CAMERA_FOV,
+                near: 0.05,
+                far: 30,
+                position: (() => {
+                  const crt = sceneDebug.crt;
+                  const tiltX =
+                    macintosh.screen.rotX + MathUtils.degToRad(crt.tiltXDeg);
+                  const tiltY =
+                    macintosh.screen.rotY + MathUtils.degToRad(crt.tiltYDeg);
+                  const tiltZ =
+                    macintosh.screen.rotZ + MathUtils.degToRad(crt.tiltZDeg);
+                  const localOffset = new Vector3(
+                    crt.offsetX,
+                    crt.offsetY,
+                    crt.offsetZ,
+                  ).applyEuler(new Euler(tiltX, tiltY, tiltZ, "XYZ"));
+                  const center = new Vector3(
+                    macintosh.screen.x + localOffset.x,
+                    DESK_TOP_Y + macintosh.screen.y + localOffset.y,
+                    MAC_Z + macintosh.screen.z + localOffset.z,
+                  );
+                  const stage = getStageSize();
+                  const aspect = stage.width / Math.max(stage.height, 1);
+                  const distance = getNearDistance(
+                    macintosh.screen.width * crt.widthScale,
+                    macintosh.screen.height * crt.heightScale,
+                    aspect,
+                  );
+                  const { normal } = getScreenBasis(tiltX, tiltY, tiltZ);
+                  const near = center.addScaledVector(normal, distance);
+                  return [near.x, near.y, near.z] as [
+                    number,
+                    number,
+                    number,
+                  ];
+                })(),
+              }}
+              dpr={[1, 1.25]}
+              frameloop={EXIT_SCENE_DEBUG ? "always" : "demand"}
+              gl={{
+                antialias: false,
+                powerPreference: "low-power",
+              }}
+            >
+              <RoomScene
+                cameraInput={cameraInput}
+                macintosh={macintosh}
+                onEntered={() => setPhase("exploring")}
+                onFirstFrame={handleFirstFrame}
+                onMacClick={handleMacClick}
+                onReturned={handleReturned}
+                phase={phase}
+                reducedMotion={reducedMotion}
+                sceneDebug={sceneDebug}
+                snapshotCanvas={snapshotCanvas}
+              />
+            </Canvas>
+          </Suspense>
+        )}
+        <button
+          type="button"
+          className={s.returnButton}
+          onClick={() => setPhase("returning")}
+        >
+          Return to desktop
+        </button>
+      </div>
+      {EXIT_SCENE_DEBUG && ExitSceneLeva && (
+        <Suspense fallback={null}>
+          <div
+            className={s.levaContainer}
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerMove={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ExitSceneLeva onChange={setSceneDebug} />
+          </div>
+        </Suspense>
+      )}
+    </div>
+  );
+}

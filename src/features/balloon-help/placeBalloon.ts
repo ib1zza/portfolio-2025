@@ -17,6 +17,9 @@ export interface Viewport {
   height: number;
   minTop: number;
   margin: number;
+  /** Client-space origin of the stage (0 for full-window). */
+  left?: number;
+  top?: number;
 }
 
 export interface PlaceBalloonInput {
@@ -67,15 +70,17 @@ const overflowAmount = (
   size: Size,
   viewport: Viewport,
 ) => {
-  const overflowLeft = Math.max(0, viewport.margin - left);
+  const originLeft = viewport.left ?? 0;
+  const originTop = viewport.top ?? 0;
+  const overflowLeft = Math.max(0, originLeft + viewport.margin - left);
   const overflowTop = Math.max(0, viewport.minTop - top);
   const overflowRight = Math.max(
     0,
-    left + size.width - (viewport.width - viewport.margin),
+    left + size.width - (originLeft + viewport.width - viewport.margin),
   );
   const overflowBottom = Math.max(
     0,
-    top + size.height - (viewport.height - viewport.margin),
+    top + size.height - (originTop + viewport.height - viewport.margin),
   );
   return overflowLeft + overflowTop + overflowRight + overflowBottom;
 };
@@ -85,16 +90,27 @@ const clampPlacement = (
   top: number,
   size: Size,
   viewport: Viewport,
-) => ({
-  left: Math.min(
-    Math.max(viewport.margin, left),
-    Math.max(viewport.margin, viewport.width - viewport.margin - size.width),
-  ),
-  top: Math.min(
-    Math.max(viewport.minTop, top),
-    Math.max(viewport.minTop, viewport.height - viewport.margin - size.height),
-  ),
-});
+) => {
+  const originLeft = viewport.left ?? 0;
+  const originTop = viewport.top ?? 0;
+
+  return {
+    left: Math.min(
+      Math.max(originLeft + viewport.margin, left),
+      Math.max(
+        originLeft + viewport.margin,
+        originLeft + viewport.width - viewport.margin - size.width,
+      ),
+    ),
+    top: Math.min(
+      Math.max(viewport.minTop, top),
+      Math.max(
+        viewport.minTop,
+        originTop + viewport.height - viewport.margin - size.height,
+      ),
+    ),
+  };
+};
 
 const candidateOrigin = (
   beak: BeakId,
@@ -185,6 +201,8 @@ export const placeBalloon = ({
   gap,
   scale,
 }: PlaceBalloonInput): PlaceBalloonResult => {
+  const originLeft = viewport.left ?? 0;
+  const originTop = viewport.top ?? 0;
   const targetRight = target.left + target.width;
   const targetBottom = target.top + target.height;
   const rooms: Record<Side, number> = {
@@ -194,12 +212,14 @@ export const placeBalloon = ({
       wrapSize(body, "bottomLeft", scale).height -
       gap,
     below:
+      originTop +
       viewport.height -
       viewport.margin -
       targetBottom -
       gap -
       wrapSize(body, "topLeft", scale).height,
     right:
+      originLeft +
       viewport.width -
       viewport.margin -
       targetRight -
@@ -208,7 +228,7 @@ export const placeBalloon = ({
     left:
       target.left -
       gap -
-      viewport.margin -
+      (originLeft + viewport.margin) -
       wrapSize(body, "rightTop", scale).width,
   };
 
@@ -217,8 +237,8 @@ export const placeBalloon = ({
   const centerY = target.top + target.height / 2;
   const preferStart =
     side === "above" || side === "below"
-      ? centerX <= viewport.width / 2
-      : centerY <= viewport.height / 2;
+      ? centerX <= originLeft + viewport.width / 2
+      : centerY <= originTop + viewport.height / 2;
   const [primary, secondary] = beaksForSide(side, preferStart);
   const beak = betterBeak(
     primary,

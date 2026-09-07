@@ -16,6 +16,7 @@ import { useMenuStore } from "../../store/useMenuStore";
 import { useSystemDialogs } from "../../store/useSystemDialogs";
 import { useBalloonHelp } from "../../features/balloon-help/useBalloonHelp";
 import { useSoundManagerState } from "../../hooks/useSoundManagerState";
+import { useFullscreen } from "../../hooks/useFullscreen";
 import { soundManager } from "../../utils/soundManager";
 import SpeakerSvg from "../../assets/icons/speaker.svg?react";
 import SpeakerMutedSvg from "../../assets/icons/speaker-muted.svg?react";
@@ -48,6 +49,8 @@ export function Topbar() {
     useState(false);
   const [clock, setClock] = useState(formatClock);
   const soundEnabled = useSoundManagerState().enabled;
+  const isFullscreen = useFullscreen((state) => state.isFullscreen);
+  const toggleFullscreen = useFullscreen((state) => state.toggleFullscreen);
 
   const toggleSound = useCallback(() => {
     soundManager.setSoundEnabled(!soundManager.isSoundEnabled());
@@ -201,6 +204,12 @@ export function Topbar() {
               {
                 title: "About This Portfolio...",
                 action: () => openPortfolioWindow("about", "About Me"),
+              },
+              null,
+              {
+                title: "Fullscreen",
+                action: () => void toggleFullscreen(),
+                checked: isFullscreen,
               },
               null,
               {
@@ -415,6 +424,8 @@ export function Topbar() {
       isCvFocused,
       emptyTrash,
       trashCount,
+      isFullscreen,
+      toggleFullscreen,
     ],
   );
 

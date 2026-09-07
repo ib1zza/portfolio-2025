@@ -55,10 +55,21 @@ export default defineConfig(({ command, mode }) => {
         workbox: {
           globPatterns: [
             "assets/**/*.{js,css,woff2,svg,png,webp,ico}",
-            "models/**/*.glb",
             "projects/**/*.{webp,png}",
           ],
           runtimeCaching: [
+            {
+              // Large GLBs stay out of the precache (3MB+); cache on first fetch.
+              urlPattern: /\/models\/.*\.glb$/i,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "exit-scene-models",
+                expiration: {
+                  maxEntries: 4,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/va\.vercel-scripts\.com\/.*/i,
               handler: "NetworkFirst",

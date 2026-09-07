@@ -25,12 +25,12 @@ import { EasterEggLogDocument } from './EasterEggLogDocument';
 describe('EasterEggLogDocument', () => {
   test('shows found count', () => {
     render(<EasterEggLogDocument />);
-    expect(screen.getByText('Found 2 of 8')).toBeInTheDocument();
+    expect(screen.getByText('Found 2 of 9')).toBeInTheDocument();
   });
 
   test('shows progress', () => {
     render(<EasterEggLogDocument />);
-    expect(screen.getByTestId('progress')).toHaveTextContent('2/8');
+    expect(screen.getByTestId('progress')).toHaveTextContent('2/9');
   });
 
   test('renders found egg labels', () => {

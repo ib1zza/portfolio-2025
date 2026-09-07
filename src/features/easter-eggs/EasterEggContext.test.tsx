@@ -14,6 +14,9 @@ describe('EasterEggContext', () => {
     const mockValue: EasterEggContextValue = {
       canRevealLastDisk: false,
       isShiftHeld: true,
+      isPirateMacRevealed: false,
+      requestExitExperience: vi.fn(),
+      recordAboutHappyMacClick: vi.fn(),
       recordDesktopBackgroundClick: vi.fn(),
       recordItemOpenRequest: vi.fn(),
       recordTrashClick: vi.fn(),

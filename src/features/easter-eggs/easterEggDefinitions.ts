@@ -6,7 +6,8 @@ export type EasterEggId =
   | "trash-bomb"
   | "terminal-matrix"
   | "konami-code"
-  | "pirate-mac";
+  | "pirate-mac"
+  | "exit-room";
 
 export interface EasterEggDefinition {
   id: EasterEggId;
@@ -22,6 +23,7 @@ export const EASTER_EGG_DEFINITIONS: EasterEggDefinition[] = [
   { id: "terminal-matrix", label: "Terminal Matrix" },
   { id: "konami-code", label: "Konami Code" },
   { id: "pirate-mac", label: "Pirate Macintosh" },
+  { id: "exit-room", label: "Exit the System" },
 ];
 
 export const EASTER_EGG_COUNT = EASTER_EGG_DEFINITIONS.length;

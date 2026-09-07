@@ -3,6 +3,7 @@ import { memo, useCallback } from "react";
 import { MacAlertDialog, MacButton, MacSlider } from "../../components/UIKit";
 import { useBalloonHelp } from "../balloon-help/useBalloonHelp";
 import { useSoundManagerState } from "../../hooks/useSoundManagerState";
+import { useFullscreen } from "../../hooks/useFullscreen";
 import { getAssetPath } from "../../utils/assets";
 import { soundManager } from "../../utils/soundManager";
 import { useOnboarding } from "./useOnboarding";
@@ -21,14 +22,25 @@ export const WelcomeDialog = memo(function WelcomeDialog({
   const { enabled, volume } = useSoundManagerState();
   const balloonsEnabled = useBalloonHelp((state) => state.enabled);
   const setBalloonsEnabled = useBalloonHelp((state) => state.setEnabled);
+  const isFullscreen = useFullscreen((state) => state.isFullscreen);
+  const preferredFullscreen = useFullscreen(
+    (state) => state.preferredFullscreen,
+  );
+  const toggleFullscreen = useFullscreen((state) => state.toggleFullscreen);
+  const enterFullscreen = useFullscreen((state) => state.enterFullscreen);
   const volumeSteps = Math.round(volume * 7);
+
+  const isFullscreenActiveOrPreferred = isFullscreen || preferredFullscreen;
 
   const finish = useCallback(
     (next: () => void) => {
       markSeen();
+      if (preferredFullscreen && !isFullscreen) {
+        void enterFullscreen();
+      }
       next();
     },
-    [markSeen],
+    [markSeen, preferredFullscreen, isFullscreen, enterFullscreen],
   );
 
   const handleExplore = useCallback(() => {
@@ -106,6 +118,23 @@ export const WelcomeDialog = memo(function WelcomeDialog({
                 </span>
               </div>
               <p className={s.hint}>Hover icons for short hints.</p>
+            </div>
+
+            <div className={s.row}>
+              <div className={s.toggle}>
+                <MacButton
+                  type="button"
+                  isPressed={isFullscreenActiveOrPreferred}
+                  aria-pressed={isFullscreenActiveOrPreferred}
+                  onClick={() => void toggleFullscreen()}
+                >
+                  Fullscreen
+                </MacButton>
+                <span className={s.state}>
+                  {isFullscreenActiveOrPreferred ? "On" : "Off"}
+                </span>
+              </div>
+              <p className={s.hint}>Switch to full screen mode.</p>
             </div>
           </div>
 

@@ -25,6 +25,7 @@ import { OpenedPattern } from "../Folder/FinderIcons/OpenedPattern";
 import {
   getFileSystemItemIdFromPath,
   getItemPathFromId,
+  isExitSceneTestPath,
   isStandaloneRoutePath,
 } from "../../utils/routing";
 
@@ -263,6 +264,11 @@ function DesktopContent() {
       return;
     }
 
+    if (isExitSceneTestPath(path)) {
+      hasRoutedRef.current = true;
+      return;
+    }
+
     const itemId = getFileSystemItemIdFromPath(path);
     if (!itemId) {
       hasRoutedRef.current = true;
@@ -299,6 +305,7 @@ function DesktopContent() {
   useEffect(() => {
     const path = initialPathRef.current;
     if (isStandaloneRoutePath(path)) return;
+    if (isExitSceneTestPath(path)) return;
     if (getFileSystemItemIdFromPath(path)) return;
     if (useOnboarding.getState().seen) return;
 
@@ -314,6 +321,7 @@ function DesktopContent() {
 
     const currentPath = window.location.pathname;
     if (isStandaloneRoutePath(currentPath)) return;
+    if (isExitSceneTestPath(currentPath)) return;
 
     if (focusedWindowId) {
       const targetPath = `/${getItemPathFromId(focusedWindowId)}`;

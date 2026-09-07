@@ -1,4 +1,5 @@
 import { scaleUiValue } from "../../utils/uiScale";
+import { getStageSize } from "../../utils/stageViewport";
 import type { FileSystemItem, Position } from "./types";
 import { getChildItems } from "./types";
 
@@ -105,14 +106,12 @@ const ROOT_DYNAMIC_LAYOUT_EXCLUDED_IDS = new Set<string>([
 // ─── Viewport ─────────────────────────────────────────────────────────────────
 
 export const getViewportMetrics = () => {
-  const width =
+  const stage =
     typeof window === "undefined"
-      ? FALLBACK_VIEWPORT_WIDTH
-      : Math.max(MIN_VIEWPORT_WIDTH, window.innerWidth);
-  const height =
-    typeof window === "undefined"
-      ? FALLBACK_VIEWPORT_HEIGHT
-      : Math.max(MIN_VIEWPORT_HEIGHT, window.innerHeight);
+      ? { width: FALLBACK_VIEWPORT_WIDTH, height: FALLBACK_VIEWPORT_HEIGHT }
+      : getStageSize();
+  const width = Math.max(MIN_VIEWPORT_WIDTH, stage.width);
+  const height = Math.max(MIN_VIEWPORT_HEIGHT, stage.height);
 
   return {
     width,

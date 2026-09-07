@@ -109,6 +109,10 @@ export const isStandaloneBadgePath = (pathname: string) =>
 export const isStandaloneTestPath = (pathname: string) =>
   normalizeStandalonePath(pathname) === "/test";
 
+/** Dev/test deep-link that boots straight into the exit-room 3D scene. */
+export const isExitSceneTestPath = (pathname: string) =>
+  normalizeStandalonePath(pathname) === "/3d";
+
 export const isStandaloneRoutePath = (pathname: string) =>
   isStandaloneBadgePath(pathname) || isStandaloneTestPath(pathname);
 

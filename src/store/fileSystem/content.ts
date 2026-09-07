@@ -356,7 +356,8 @@ export const creditsContent = [
       "simplex.glb: Simplex project logo converted to GLB for case-study presentation. Treated as client/brand material used only to identify the commercial project.",
       "silkworm.glb: Silkworm project logo converted to GLB for case-study presentation. Treated as client/brand material used only to identify the commercial project.",
       "logo.glb: personal brand logo model converted to GLB for Macintosh portfolio presentation.",
-      'low-poly_macintosh_plus.glb: "Low-poly Macintosh Plus" (https://skfb.ly/o78tK) by Jostraction is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/).',
+      'low-poly_macintosh_plus.glb: "Macintosh 128K Computer (1984)" (https://skfb.ly/6SLnE) by Daz is licensed under Creative Commons Attribution-NonCommercial (http://creativecommons.org/licenses/by-nc/4.0/).',
+      "desk-lamp.glb: Desk Lamp by involuntary tsetse [CC-BY] via Poly Pizza.",
     ],
   },
   { type: "heading", text: "Fonts" },
@@ -429,12 +430,20 @@ export const creditsContent = [
         href: "https://www.get3dmodels.com/architecture/office-printer/",
       },
       {
-        label: "Low-poly Macintosh Plus by Jostraction (Sketchfab)",
-        href: "https://skfb.ly/o78tK",
+        label: "Macintosh 128K Computer (1984) by Daz (Sketchfab)",
+        href: "https://skfb.ly/6SLnE",
       },
       {
-        label: "Creative Commons Attribution-ShareAlike 4.0 International",
-        href: "http://creativecommons.org/licenses/by-sa/4.0/",
+        label: "Creative Commons Attribution-NonCommercial 4.0 International",
+        href: "http://creativecommons.org/licenses/by-nc/4.0/",
+      },
+      {
+        label: "Desk Lamp by involuntary tsetse (Poly Pizza)",
+        href: "https://poly.pizza",
+      },
+      {
+        label: "Creative Commons Attribution 4.0 International",
+        href: "http://creativecommons.org/licenses/by/4.0/",
       },
       {
         label: "FindersKeepers by Giles Booth",

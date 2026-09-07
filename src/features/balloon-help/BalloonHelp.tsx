@@ -4,6 +4,7 @@ import { isMobilePointerMode } from "../../constants/responsive";
 import { getTopbarHeight } from "../../constants/windowLayout";
 import { Z_INDEX } from "../../constants/zIndex";
 import { useFileSystem } from "../../store/useFileSystem";
+import { getStageViewport } from "../../utils/stageViewport";
 import { getUiScale, scaleUiValue } from "../../utils/uiScale";
 import { Balloon } from "./Balloon";
 import { getBalloonCopy } from "./balloonCopy";
@@ -50,13 +51,16 @@ export const BalloonHelp = memo(function BalloonHelp() {
         return;
       }
 
+      const stage = getStageViewport();
       const placed = placeBalloon({
         target: node.getBoundingClientRect(),
         body: { width: body.offsetWidth, height: body.offsetHeight },
         viewport: {
-          width: window.innerWidth,
-          height: window.innerHeight,
-          minTop: getTopbarHeight() + 4,
+          left: stage.left,
+          top: stage.top,
+          width: stage.width,
+          height: stage.height,
+          minTop: stage.top + getTopbarHeight() + 4,
           margin: scaleUiValue(BALLOON_MARGIN),
         },
         gap: scaleUiValue(BALLOON_GAP),
