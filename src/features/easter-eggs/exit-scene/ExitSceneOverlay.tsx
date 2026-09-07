@@ -77,12 +77,13 @@ interface CameraInput {
 }
 
 interface RoomSceneProps {
-  cameraInput: CameraInput;
+  cameraTargetRef: React.RefObject<CameraInput>;
   macintosh: MacintoshModel;
   onCurtainsProgress: (openProgress: number) => void;
   onEntered: () => void;
   onFirstFrame: () => void;
   onMacClick: () => void;
+  onRegisterInvalidate: (invalidate: () => void) => void;
   onReturned: () => void;
   phase: ScenePhase;
   reducedMotion: boolean;
@@ -542,12 +543,13 @@ function DevOrbitControls({ target }: { target: Vector3 }) {
 }
 
 function RoomScene({
-  cameraInput,
+  cameraTargetRef,
   macintosh,
   onCurtainsProgress,
   onEntered,
   onFirstFrame,
   onMacClick,
+  onRegisterInvalidate,
   onReturned,
   phase,
   reducedMotion,
@@ -566,6 +568,10 @@ function RoomScene({
   const freeLookBootedRef = useRef(false);
   const currentCurtainsProgressRef = useRef(0);
   const returnStartCurtainsProgressRef = useRef(1);
+
+  useEffect(() => {
+    onRegisterInvalidate(invalidate);
+  }, [invalidate, onRegisterInvalidate]);
 
   const { screen } = macintosh;
   const align = sceneDebug.crt;
@@ -777,16 +783,20 @@ function RoomScene({
     // OrbitControls owns the camera in DEV while exploring.
     if (EXIT_SCENE_DEBUG) return;
 
+    const target = cameraTargetRef.current;
+    const targetYaw = target ? target.yaw : 0;
+    const targetPitch = target ? target.pitch : 0;
+
     currentYawRef.current = MathUtils.damp(
       currentYawRef.current,
-      cameraInput.yaw,
-      5,
+      targetYaw,
+      14,
       delta,
     );
     currentPitchRef.current = MathUtils.damp(
       currentPitchRef.current,
-      cameraInput.pitch,
-      5,
+      targetPitch,
+      14,
       delta,
     );
 
@@ -799,8 +809,8 @@ function RoomScene({
     state.camera.lookAt(layout.orbitTarget);
 
     if (
-      Math.abs(currentYawRef.current - cameraInput.yaw) > 0.0005 ||
-      Math.abs(currentPitchRef.current - cameraInput.pitch) > 0.0005
+      Math.abs(currentYawRef.current - targetYaw) > 0.0001 ||
+      Math.abs(currentPitchRef.current - targetPitch) > 0.0001
     ) {
       invalidate();
     }
@@ -865,10 +875,12 @@ export function ExitSceneOverlay({
 }: ExitSceneOverlayProps) {
   const [macintosh, setMacintosh] = useState<MacintoshModel | null>(null);
   const [phase, setPhase] = useState<ScenePhase>("entering");
-  const [cameraInput, setCameraInput] = useState<CameraInput>({
-    yaw: 0,
-    pitch: 0,
-  });
+  const cameraTargetRef = useRef<CameraInput>({ yaw: 0, pitch: 0 });
+  const invalidateRef = useRef<(() => void) | null>(null);
+
+  const handleRegisterInvalidate = useCallback((inv: () => void) => {
+    invalidateRef.current = inv;
+  }, []);
   const [sceneDebug, setSceneDebug] = useState<ExitSceneDebugState>(
     DEFAULT_EXIT_SCENE_DEBUG,
   );
@@ -967,13 +979,15 @@ export function ExitSceneOverlay({
     const normX = (event.clientX - width / 2) / (width / 2);
     const normY = (event.clientY - height / 2) / (height / 2);
 
-    const MAX_YAW = MathUtils.degToRad(25);
-    const MAX_PITCH = MathUtils.degToRad(10);
+    const SENSITIVITY = 1.6;
+    const MAX_YAW = MathUtils.degToRad(42);
+    const MAX_PITCH = MathUtils.degToRad(18);
 
-    setCameraInput({
-      yaw: MathUtils.clamp(-normX * MAX_YAW, -MAX_YAW, MAX_YAW),
-      pitch: MathUtils.clamp(normY * MAX_PITCH, -MAX_PITCH, MAX_PITCH),
-    });
+    cameraTargetRef.current = {
+      yaw: MathUtils.clamp(-normX * SENSITIVITY * MAX_YAW, -MAX_YAW, MAX_YAW),
+      pitch: MathUtils.clamp(normY * SENSITIVITY * MAX_PITCH, -MAX_PITCH, MAX_PITCH),
+    };
+    invalidateRef.current?.();
   };
 
   const handleClick = useCallback(() => {
@@ -1052,12 +1066,13 @@ export function ExitSceneOverlay({
             }}
           >
             <RoomScene
-              cameraInput={cameraInput}
+              cameraTargetRef={cameraTargetRef}
               macintosh={macintosh}
               onCurtainsProgress={handleCurtainsProgress}
               onEntered={() => setPhase("exploring")}
               onFirstFrame={handleFirstFrame}
               onMacClick={handleClick}
+              onRegisterInvalidate={handleRegisterInvalidate}
               onReturned={handleReturned}
               phase={phase}
               reducedMotion={reducedMotion}
