@@ -18,6 +18,7 @@ import {
   DirectionalLightHelper,
   Euler,
   LinearFilter,
+  LinearMipmapLinearFilter,
   MathUtils,
   Mesh,
   MeshStandardMaterial,
@@ -554,11 +555,14 @@ function RoomScene({
   const texture = useMemo(() => {
     const nextTexture = new CanvasTexture(snapshotCanvas);
     nextTexture.colorSpace = SRGBColorSpace;
-    nextTexture.minFilter = LinearFilter;
+    nextTexture.generateMipmaps = true;
+    nextTexture.minFilter = LinearMipmapLinearFilter;
     nextTexture.magFilter = LinearFilter;
+    const maxAnisotropy = gl.capabilities.getMaxAnisotropy?.() ?? 1;
+    nextTexture.anisotropy = Math.min(maxAnisotropy, 16);
     nextTexture.needsUpdate = true;
     return nextTexture;
-  }, [snapshotCanvas]);
+  }, [gl, snapshotCanvas]);
 
   useEffect(() => {
     invalidate();
@@ -956,11 +960,11 @@ export function ExitSceneOverlay({
                   ];
                 })(),
               }}
-              dpr={[1, 1.25]}
+              dpr={[1, 2]}
               frameloop={EXIT_SCENE_DEBUG ? "always" : "demand"}
               gl={{
-                antialias: false,
-                powerPreference: "low-power",
+                antialias: true,
+                powerPreference: "high-performance",
               }}
             >
               <RoomScene

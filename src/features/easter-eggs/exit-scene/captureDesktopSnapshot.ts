@@ -2,7 +2,7 @@ import { toCanvas } from "html-to-image";
 import { DESKTOP_FONTS_EMBED_CSS } from "./fontEmbedCss";
 
 const CAPTURE_IGNORE_ATTRIBUTE = "data-exit-capture-ignore";
-const MAX_PIXEL_RATIO = 1.5;
+const MAX_PIXEL_RATIO = 2;
 const FALLBACK_GRID_SIZE_PX = 2;
 const FALLBACK_PIXEL_COLOR = "#ffffff";
 const FALLBACK_BACKGROUND_COLOR = "#000000";
