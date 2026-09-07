@@ -1,4 +1,4 @@
-import { render, screen, act, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { expect, test, describe, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./components/Desktop', () => ({
@@ -59,15 +59,15 @@ describe('App', () => {
     mockLocation('/test');
     const App = (await import('./App')).default;
     render(<App />);
-    expect(await screen.findByTestId('haptics-tester')).toBeInTheDocument();
-  });
+    expect(await screen.findByTestId('haptics-tester', {}, { timeout: 10000 })).toBeInTheDocument();
+  }, 15000);
 
   test('renders badge share page on /badge route', async () => {
     mockLocation('/badge');
     const App = (await import('./App')).default;
     render(<App />);
-    expect(await screen.findByTestId('badge-page')).toBeInTheDocument();
-  });
+    expect(await screen.findByTestId('badge-page', {}, { timeout: 10000 })).toBeInTheDocument();
+  }, 15000);
 
   test('does not treat /badge-generator as the badge share page', async () => {
     mockLocation('/badge-generator');

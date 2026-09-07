@@ -70,7 +70,8 @@ flowchart TD
 
 | Module | Role |
 | --- | --- |
-| `easter-eggs/` | Six secrets, progress persistence, overlays |
+| `easter-eggs/` | Nine secrets, progress persistence, 3D exit room experience, overlays |
+| `onboarding/` | First-visit System 7 Welcome dialog and preferences |
 | `balloon-help/` | Hover balloons and copy |
 | `scrapbook/` | Clipping store |
 | `macweb/` | Snapshot page catalog |
@@ -80,7 +81,10 @@ flowchart TD
 
 ## 3D
 
-`ModelViewerApp`, `ProjectModelViewer`, dithered video/camera use isolated R3F or raw Three.js contexts. They must stay lazy so Three.js is not on the first paint.
+- **Model Viewer & Project Viewer:** `.glb` inspection inside an R3F canvas with retro wireframe / dither shaders.
+- **Dither Camera & Video:** live webcam / video stream processed through Three.js shaders (`useThreeDither`).
+- **Exit Room Experience (`src/features/easter-eggs/exit-scene/`):** 9th easter egg. Renders a 3D desk with a vintage Macintosh Plus (`low-poly_macintosh_plus.glb`) and Poly Pizza desk lamp (`desk-lamp.glb`). Captures a real-time DOM snapshot of the user's desktop via `html-to-image` and applies it as a `CanvasTexture` directly onto the Macintosh CRT screen mesh. Uses OrbitControls, subtle pointer parallax, camera transitions, and optional Leva debugging (`VITE_EXIT_SCENE_DEBUG`).
+- **Lazy loading:** All 3D modules and Three.js dependencies are partitioned into dedicated chunks (`three`, `react-three`) and loaded strictly on demand, ensuring zero penalty on first contentful paint.
 
 ## Deployment
 

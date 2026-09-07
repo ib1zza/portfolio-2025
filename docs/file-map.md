@@ -24,14 +24,15 @@ Start here when you need to know which folder to open.
     ├── constants/              # responsive, windowLayout, windowAnimation, zIndex
     ├── contexts/               # Cursor context
     ├── data/portfolio.ts
-    ├── hooks/                  # Scale, haptics, focused app menu, dither, drop
+    ├── hooks/                  # Scale, haptics, fullscreen, focused app menu, dither, drop
     ├── utils/
     │   ├── assets.ts           # getAssetPath
-    │   ├── routing.ts          # Slugs, standalone /badge /test, ROUTE_METADATA
+    │   ├── routing.ts          # Slugs, standalone /badge /test /3d, ROUTE_METADATA
     │   ├── soundManager.ts     # Procedural Web Audio
     │   ├── cursors.ts          # SVG → CSS data URI (keep # as %23)
     │   ├── lazyWithPreload.ts
     │   ├── storage.ts
+    │   ├── stageViewport.ts    # Stage bounds and canvas sizing
     │   └── uiScale.ts
     ├── store/
     │   ├── useFileSystem.ts    # Re-export
@@ -40,8 +41,8 @@ Start here when you need to know which folder to open.
     │   ├── useMenuStore.ts
     │   └── useSystemDialogs.ts
     ├── features/
-    │   ├── easter-eggs/
-    │   ├── onboarding/
+    │   ├── easter-eggs/        # 9 secrets, EasterEggProvider, exit-scene/ (3D room)
+    │   ├── onboarding/         # WelcomeDialog, useOnboarding
     │   ├── balloon-help/
     │   ├── scrapbook/
     │   ├── macweb/
@@ -53,7 +54,7 @@ Start here when you need to know which folder to open.
         ├── Desktop/
         ├── Topbar/
         ├── Loader/
-        ├── Folder/             # Finder icons (including disks, aliases, trash)
+        ├── Folder/             # Finder icons (including disks, aliases, trash, Time Machine)
         ├── Window/
         ├── WindowOpenAnimation/
         ├── CustomCursor/
@@ -67,11 +68,13 @@ Start here when you need to know which folder to open.
 | Module | Path | Notes |
 | --- | --- | --- |
 | Asset resolver | `src/utils/assets.ts` | Base-aware public URLs |
-| Routing | `src/utils/routing.ts` | Path ↔ item id, standalone routes, client SEO copy |
+| Routing | `src/utils/routing.ts` | Path ↔ item id, standalone /badge /test /3d, client SEO copy |
 | Sound | `src/utils/soundManager.ts` | Init on first gesture; persist volume/alert |
 | Cursors | `src/utils/cursors.ts` | Do not decode `%23` back to `#` in data URIs |
 | Lazy preload | `src/utils/lazyWithPreload.ts` | Idle prefetch, sync first paint |
 | Storage | `src/utils/storage.ts` | Throttled + versioned localStorage |
+| Fullscreen | `src/hooks/useFullscreen.ts` | Cross-browser fullscreen toggle + localStorage |
+| Stage viewport | `src/utils/stageViewport.ts` | Viewport dimensions & coordinates for 3D snapshots |
 | UI scale | `src/utils/uiScale.ts` | 1 / 1.5 / 2 |
 
 ## Where to look first

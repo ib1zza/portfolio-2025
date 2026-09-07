@@ -62,13 +62,20 @@ Opens generated or Finder image files.
 
 **Location:** `src/components/Terminal/`
 
-`cd`, `ls`, `cat`, `open`, history, tab completion. Deep links such as `/terminal` open the app. `matrix` is an easter egg.
+`cd`, `ls`, `cat`, `open`, `pwd`, `clear`, `matrix`, `exit`/`logout`, history, tab completion. Deep links such as `/terminal` open the app. `matrix` is easter egg #6; `exit` / `logout` invokes the 9th easter egg (Exit Experience 3D room).
 
 ### Portfolio Assistant
 
 **Location:** `src/components/PortfolioAssistant/`
 
 Natural-language search over projects, CV, and eggs (`assistantSearch.ts`). History is stored in `portfolio-2025-assistant-history`.
+
+### Welcome Dialog & System Dialogs
+
+**Location:** `src/features/onboarding/`, `src/components/SystemDialogs/`
+
+- **Welcome Dialog:** System 7 onboarding dialog on first visit (`portfolio-2025-onboarding`), offering quick toggles for system sounds, volume slider (0–7), Balloon Help, fullscreen mode toggle, and direct navigation to `Mikhail.cv`.
+- **About This Macintosh:** System information, memory allocation bars, 3D model attributions (credits to Poly Pizza & Sketchfab creators), and the Option-click Pirate Mac easter egg.
 
 ### Chooser
 

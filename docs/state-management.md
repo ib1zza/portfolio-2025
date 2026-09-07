@@ -103,7 +103,8 @@ interface AppItem extends BaseItem {
 | `portfolio-2025-scrapbook` | — | Scrapbook clips |
 | `portfolio-2025-balloon-help` | 1 | Balloon help on/off |
 | `portfolio-2025-onboarding` | 1 | Welcome dialog `seen` |
-| `portfolio-2025-easter-egg-progress` | — | Found egg ids |
+| `portfolio-2025-fullscreen` | 1 | Fullscreen mode preference |
+| `portfolio-2025-easter-egg-progress` | — | Found egg ids (up to 9 secrets) |
 | `portfolio-2025-assistant-history` | — | Assistant chat |
 | `portfolio-2025-space-invaders-high-score` | — | High score |
 
@@ -111,7 +112,8 @@ Writes go through throttled / versioned helpers in `src/utils/storage.ts`. Chang
 
 ## Where state belongs
 
-- **OS:** file system, window manager, system dialogs.
+- **OS:** file system (`useFileSystem`), window manager (`useWindowManager`), system dialogs (`useSystemDialogs`), fullscreen (`useFullscreen`), onboarding (`useOnboarding`).
+- **Secrets & Special Overlays:** `EasterEggContext` (`EasterEggProvider`) tracks ephemeral triggers, shift state, Pirate Mac toggle, and coordinates `requestExitExperience` to lock the desktop and mount the 3D room.
 - **Focused chrome:** `useMenuStore` only while the app is focused.
 - **App-private:** scrapbook, icon painter, sound singleton.
 - **Ephemeral UI:** `useState` for hovers and open dropdowns.

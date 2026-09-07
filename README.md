@@ -20,7 +20,7 @@ All developer documentation lives in `docs`:
 - [**Built-in Applications**](./docs/apps.md): Icon Painter, Dither Studio, MacWeb, Puzzle, Scrapbook, and the rest.
 - [**SPA Routing & SEO**](./docs/routing-and-seo.md): Deep links, standalone `/badge`, and build-time metadata.
 - [**Agent Guide**](./docs/agent-guide.md): Commands and safe-edit rules.
-- [**Easter Eggs**](./docs/easter-eggs.md): Six desktop secrets, including Terminal Matrix.
+- [**Easter Eggs**](./docs/easter-eggs.md): Nine desktop secrets, including Terminal Matrix and the 3D Exit Experience.
 - [**Testing Plan**](./docs/plans/plan-testing-coverage.md): Coverage roadmap.
 
 ---

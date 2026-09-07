@@ -20,6 +20,26 @@ describe("useFullscreen", () => {
     expect(useFullscreen.getState().isFullscreen).toBe(false);
   });
 
+  it("handles requestFullscreenMode and exitFullscreenMode utility functions", async () => {
+    const requestSpy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(document.documentElement, "requestFullscreen", {
+      configurable: true,
+      value: requestSpy,
+      writable: true,
+    });
+    expect(await requestFullscreenMode()).toBe(true);
+    expect(requestSpy).toHaveBeenCalled();
+
+    const exitSpy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value: exitSpy,
+      writable: true,
+    });
+    expect(await exitFullscreenMode()).toBe(true);
+    expect(exitSpy).toHaveBeenCalled();
+  });
+
   it("sets preferred fullscreen and triggers requestFullscreen", async () => {
     const requestSpy = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(document.documentElement, "requestFullscreen", {
