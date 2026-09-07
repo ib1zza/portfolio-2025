@@ -35,7 +35,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { getAssetPath } from "../../../utils/assets";
-import { getStageSize, getStageViewport } from "../../../utils/stageViewport";
+import { getStageViewport, type StageViewport } from "../../../utils/stageViewport";
 import {
   DEFAULT_EXIT_SCENE_DEBUG,
   type ExitSceneDebugState,
@@ -76,11 +76,10 @@ interface CameraInput {
   pitch: number;
 }
 
-
-
 interface RoomSceneProps {
   cameraInput: CameraInput;
   macintosh: MacintoshModel;
+  onCurtainsProgress: (openProgress: number) => void;
   onEntered: () => void;
   onFirstFrame: () => void;
   onMacClick: () => void;
@@ -89,6 +88,7 @@ interface RoomSceneProps {
   reducedMotion: boolean;
   sceneDebug: ExitSceneDebugState;
   snapshotCanvas: HTMLCanvasElement;
+  stageFrame: StageViewport;
 }
 
 const ENTER_DURATION_MS = 2900;
@@ -104,18 +104,16 @@ const MAC_Z = -0.15;
 const ORBIT_RADIUS = 5.2;
 const CAMERA_FOV = 42;
 
-/** Distance at which a fixed CRT-sized plane fills the camera lens. */
+/** Distance at which a fixed CRT-sized plane matches the 2D stage on screen. */
 const getNearDistance = (
-  displayWidth: number,
   displayHeight: number,
-  aspect: number,
+  canvasHeight: number,
+  stageHeight: number,
   fovDeg = CAMERA_FOV,
 ) => {
   const halfFov = MathUtils.degToRad(fovDeg) / 2;
-  const distanceForHeight = displayHeight / (2 * Math.tan(halfFov));
-  const distanceForWidth = displayWidth / (2 * Math.tan(halfFov) * aspect);
-  // Exact fit — any closer overzooms the CRT and pops when the 2D snapshot lands.
-  return Math.min(distanceForHeight, distanceForWidth);
+  const scale = canvasHeight / Math.max(stageHeight, 1);
+  return (displayHeight / (2 * Math.tan(halfFov))) * scale;
 };
 
 /** Local +Z / +Y of the CRT plane in world space (for a camera flush with the glass). */
@@ -546,6 +544,7 @@ function DevOrbitControls({ target }: { target: Vector3 }) {
 function RoomScene({
   cameraInput,
   macintosh,
+  onCurtainsProgress,
   onEntered,
   onFirstFrame,
   onMacClick,
@@ -554,6 +553,7 @@ function RoomScene({
   reducedMotion,
   sceneDebug,
   snapshotCanvas,
+  stageFrame,
 }: RoomSceneProps) {
   const { camera, gl, invalidate, size } = useThree();
   const screenRef = useRef<Mesh>(null);
@@ -564,6 +564,8 @@ function RoomScene({
   const currentYawRef = useRef(0);
   const currentPitchRef = useRef(0);
   const freeLookBootedRef = useRef(false);
+  const currentCurtainsProgressRef = useRef(0);
+  const returnStartCurtainsProgressRef = useRef(1);
 
   const { screen } = macintosh;
   const align = sceneDebug.crt;
@@ -586,8 +588,11 @@ function RoomScene({
     const screenX = screen.x + localOffset.x;
     const screenY = DESK_TOP_Y + screen.y + localOffset.y;
     const screenZ = MAC_Z + screen.z + localOffset.z;
-    const aspect = size.width / Math.max(size.height, 1);
-    const nearDistance = getNearDistance(displayWidth, displayHeight, aspect);
+    const nearDistance = getNearDistance(
+      displayHeight,
+      size.height,
+      stageFrame.height,
+    );
     const { normal, up: nearUp } = getScreenBasis(tiltX, tiltY, tiltZ);
     const nearTarget = new Vector3(screenX, screenY, screenZ);
     // Approach along the glass normal so a tilted CRT still fills the lens
@@ -617,7 +622,7 @@ function RoomScene({
         MAC_Z + screen.caseFront * 0.15,
       ),
     };
-  }, [align, screen, size.height, size.width]);
+  }, [align, screen, size.height, stageFrame.height]);
 
   const returnStartRef = useRef(layout.farPosition.clone());
   const returnStartUpRef = useRef(layout.farUp.clone());
@@ -666,6 +671,7 @@ function RoomScene({
     if (phase === "returning") {
       returnStartRef.current.copy(camera.position);
       returnStartUpRef.current.copy(camera.up);
+      returnStartCurtainsProgressRef.current = currentCurtainsProgressRef.current;
       returnedRef.current = false;
     }
     invalidate();
@@ -725,6 +731,16 @@ function RoomScene({
     const elapsed = performance.now() - phaseStartedAtRef.current;
     const rawProgress = MathUtils.clamp(elapsed / duration, 0, 1);
     const progress = easeInOutCubic(rawProgress);
+
+    const openProgress =
+      phase === "entering"
+        ? progress
+        : phase === "returning"
+          ? returnStartCurtainsProgressRef.current * (1 - progress)
+          : 1;
+
+    currentCurtainsProgressRef.current = openProgress;
+    onCurtainsProgress(openProgress);
 
     if (phase === "entering" || phase === "returning") {
       const isEntering = phase === "entering";
@@ -859,6 +875,10 @@ export function ExitSceneOverlay({
   const [hideSnapshot, setHideSnapshot] = useState(false);
   const [snapshotInstant, setSnapshotInstant] = useState(false);
   const [stageFrame, setStageFrame] = useState(() => getStageViewport());
+  const curtainLeftRef = useRef<HTMLDivElement>(null);
+  const curtainRightRef = useRef<HTMLDivElement>(null);
+  const curtainTopRef = useRef<HTMLDivElement>(null);
+  const curtainBottomRef = useRef<HTMLDivElement>(null);
   const dragStartRef = useRef<{
     x: number;
     y: number;
@@ -868,6 +888,19 @@ export function ExitSceneOverlay({
   const didDragRef = useRef(false);
   const readyRef = useRef(false);
   const failureRef = useRef(onFailure);
+
+  const handleCurtainsProgress = useCallback((openProgress: number) => {
+    const p = MathUtils.clamp(openProgress, 0, 1);
+    const leftEl = curtainLeftRef.current;
+    const rightEl = curtainRightRef.current;
+    const topEl = curtainTopRef.current;
+    const bottomEl = curtainBottomRef.current;
+
+    if (leftEl) leftEl.style.transform = `translate3d(-${p * 100}%, 0, 0)`;
+    if (rightEl) rightEl.style.transform = `translate3d(${p * 100}%, 0, 0)`;
+    if (topEl) topEl.style.transform = `translate3d(0, -${p * 100}%, 0)`;
+    if (bottomEl) bottomEl.style.transform = `translate3d(0, ${p * 100}%, 0)`;
+  }, []);
 
   useEffect(() => {
     failureRef.current = onFailure;
@@ -977,102 +1010,148 @@ export function ExitSceneOverlay({
     setPhase("returning");
   }, [phase]);
 
+  const rightWidth = Math.max(
+    0,
+    (typeof window !== "undefined" ? window.innerWidth : 1024) -
+      (stageFrame.left + stageFrame.width),
+  );
+  const bottomHeight = Math.max(
+    0,
+    (typeof window !== "undefined" ? window.innerHeight : 768) -
+      (stageFrame.top + stageFrame.height),
+  );
+
   return (
-    <div className={s.shell} data-exit-scene="">
+    <div
+      className={s.shell}
+      data-exit-scene=""
+      role="dialog"
+      aria-label="A low-poly room with a Macintosh computer"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onClick={handleMacClick}
+    >
+      {macintosh && (
+        <Suspense fallback={null}>
+          <Canvas
+            className={s.canvas}
+            shadows
+            camera={{
+              fov: CAMERA_FOV,
+              near: 0.05,
+              far: 30,
+              position: (() => {
+                const crt = sceneDebug.crt;
+                const tiltX =
+                  macintosh.screen.rotX + MathUtils.degToRad(crt.tiltXDeg);
+                const tiltY =
+                  macintosh.screen.rotY + MathUtils.degToRad(crt.tiltYDeg);
+                const tiltZ =
+                  macintosh.screen.rotZ + MathUtils.degToRad(crt.tiltZDeg);
+                const localOffset = new Vector3(
+                  crt.offsetX,
+                  crt.offsetY,
+                  crt.offsetZ,
+                ).applyEuler(new Euler(tiltX, tiltY, tiltZ, "XYZ"));
+                const center = new Vector3(
+                  macintosh.screen.x + localOffset.x,
+                  DESK_TOP_Y + macintosh.screen.y + localOffset.y,
+                  MAC_Z + macintosh.screen.z + localOffset.z,
+                );
+                const canvasHeight =
+                  typeof window !== "undefined" ? window.innerHeight : 768;
+                const distance = getNearDistance(
+                  macintosh.screen.height * crt.heightScale,
+                  canvasHeight,
+                  stageFrame.height,
+                );
+                const { normal } = getScreenBasis(tiltX, tiltY, tiltZ);
+                const near = center.addScaledVector(normal, distance);
+                return [near.x, near.y, near.z] as [
+                  number,
+                  number,
+                  number,
+                ];
+              })(),
+            }}
+            dpr={[1, 2]}
+            frameloop={EXIT_SCENE_DEBUG ? "always" : "demand"}
+            gl={{
+              antialias: true,
+              powerPreference: "high-performance",
+            }}
+          >
+            <RoomScene
+              cameraInput={cameraInput}
+              macintosh={macintosh}
+              onCurtainsProgress={handleCurtainsProgress}
+              onEntered={() => setPhase("exploring")}
+              onFirstFrame={handleFirstFrame}
+              onMacClick={handleMacClick}
+              onReturned={handleReturned}
+              phase={phase}
+              reducedMotion={reducedMotion}
+              sceneDebug={sceneDebug}
+              snapshotCanvas={snapshotCanvas}
+              stageFrame={stageFrame}
+            />
+          </Canvas>
+        </Suspense>
+      )}
+
+      {/* Snapshot frame matching 2D stage dimensions */}
       <div
-        className={s.overlay}
-        role="dialog"
-        aria-label="A low-poly room with a Macintosh computer"
+        className={s.snapshotFrame}
         style={{
           left: stageFrame.left,
           top: stageFrame.top,
           width: stageFrame.width,
           height: stageFrame.height,
         }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onClick={handleMacClick}
       >
         <SnapshotLayer
           canvas={snapshotCanvas}
           hidden={hideSnapshot}
           instant={snapshotInstant}
         />
-        {macintosh && (
-          <Suspense fallback={null}>
-            <Canvas
-              className={s.canvas}
-              shadows
-              camera={{
-                fov: CAMERA_FOV,
-                near: 0.05,
-                far: 30,
-                position: (() => {
-                  const crt = sceneDebug.crt;
-                  const tiltX =
-                    macintosh.screen.rotX + MathUtils.degToRad(crt.tiltXDeg);
-                  const tiltY =
-                    macintosh.screen.rotY + MathUtils.degToRad(crt.tiltYDeg);
-                  const tiltZ =
-                    macintosh.screen.rotZ + MathUtils.degToRad(crt.tiltZDeg);
-                  const localOffset = new Vector3(
-                    crt.offsetX,
-                    crt.offsetY,
-                    crt.offsetZ,
-                  ).applyEuler(new Euler(tiltX, tiltY, tiltZ, "XYZ"));
-                  const center = new Vector3(
-                    macintosh.screen.x + localOffset.x,
-                    DESK_TOP_Y + macintosh.screen.y + localOffset.y,
-                    MAC_Z + macintosh.screen.z + localOffset.z,
-                  );
-                  const stage = getStageSize();
-                  const aspect = stage.width / Math.max(stage.height, 1);
-                  const distance = getNearDistance(
-                    macintosh.screen.width * crt.widthScale,
-                    macintosh.screen.height * crt.heightScale,
-                    aspect,
-                  );
-                  const { normal } = getScreenBasis(tiltX, tiltY, tiltZ);
-                  const near = center.addScaledVector(normal, distance);
-                  return [near.x, near.y, near.z] as [
-                    number,
-                    number,
-                    number,
-                  ];
-                })(),
-              }}
-              dpr={[1, 2]}
-              frameloop={EXIT_SCENE_DEBUG ? "always" : "demand"}
-              gl={{
-                antialias: true,
-                powerPreference: "high-performance",
-              }}
-            >
-              <RoomScene
-                cameraInput={cameraInput}
-                macintosh={macintosh}
-                onEntered={() => setPhase("exploring")}
-                onFirstFrame={handleFirstFrame}
-                onMacClick={handleMacClick}
-                onReturned={handleReturned}
-                phase={phase}
-                reducedMotion={reducedMotion}
-                sceneDebug={sceneDebug}
-                snapshotCanvas={snapshotCanvas}
-              />
-            </Canvas>
-          </Suspense>
-        )}
-        <button
-          type="button"
-          className={s.returnButton}
-          onClick={() => setPhase("returning")}
-        >
-          Return to desktop
-        </button>
       </div>
+
+      {/* Letterbox / Pillarbox curtains that slide open in sync with camera */}
+      <div
+        ref={curtainLeftRef}
+        className={`${s.curtain} ${s.curtainLeft}`}
+        style={{ width: Math.ceil(stageFrame.left) }}
+        aria-hidden="true"
+      />
+      <div
+        ref={curtainRightRef}
+        className={`${s.curtain} ${s.curtainRight}`}
+        style={{ width: Math.ceil(rightWidth) }}
+        aria-hidden="true"
+      />
+      <div
+        ref={curtainTopRef}
+        className={`${s.curtain} ${s.curtainTop}`}
+        style={{ height: Math.ceil(stageFrame.top) }}
+        aria-hidden="true"
+      />
+      <div
+        ref={curtainBottomRef}
+        className={`${s.curtain} ${s.curtainBottom}`}
+        style={{ height: Math.ceil(bottomHeight) }}
+        aria-hidden="true"
+      />
+
+      <button
+        type="button"
+        className={s.returnButton}
+        onClick={() => setPhase("returning")}
+      >
+        Return to desktop
+      </button>
+
       {EXIT_SCENE_DEBUG && ExitSceneLeva && (
         <Suspense fallback={null}>
           <div

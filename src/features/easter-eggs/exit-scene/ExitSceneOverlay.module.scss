@@ -6,23 +6,50 @@
   cursor: grab !important;
   touch-action: none;
   user-select: none;
+  overflow: hidden;
 
   &:active {
     cursor: grabbing !important;
   }
 }
 
-.overlay {
+.snapshotFrame {
   position: absolute;
   overflow: hidden;
-  background: transparent;
-  cursor: grab !important;
-  touch-action: none;
-  user-select: none;
+  pointer-events: none;
+  z-index: 5;
+}
 
-  &:active {
-    cursor: grabbing !important;
-  }
+.curtain {
+  position: absolute;
+  background: #000;
+  z-index: 10;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.curtainLeft {
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.curtainRight {
+  top: 0;
+  bottom: 0;
+  right: 0;
+}
+
+.curtainTop {
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.curtainBottom {
+  bottom: 0;
+  left: 0;
+  right: 0;
 }
 
 :global(body.exit-scene-active) .shell,
