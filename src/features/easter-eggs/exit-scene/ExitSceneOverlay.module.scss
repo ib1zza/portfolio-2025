@@ -3,13 +3,13 @@
   inset: 0;
   z-index: 100000;
   background: #000;
-  cursor: grab !important;
+  cursor: none !important;
   touch-action: none;
   user-select: none;
   overflow: hidden;
 
   &:active {
-    cursor: grabbing !important;
+    cursor: none !important;
   }
 }
 
@@ -54,12 +54,16 @@
 
 :global(body.exit-scene-active) .shell,
 :global(body.exit-scene-active) .shell * {
-  cursor: grab !important;
+  cursor: none !important;
 }
 
 :global(body.exit-scene-active) .shell:active,
 :global(body.exit-scene-active) .shell:active * {
-  cursor: grabbing !important;
+  cursor: none !important;
+}
+
+:global(body.exit-scene-active) [data-custom-cursor] {
+  display: none !important;
 }
 
 .canvas,

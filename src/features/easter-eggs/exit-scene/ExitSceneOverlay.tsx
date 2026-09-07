@@ -879,13 +879,6 @@ export function ExitSceneOverlay({
   const curtainRightRef = useRef<HTMLDivElement>(null);
   const curtainTopRef = useRef<HTMLDivElement>(null);
   const curtainBottomRef = useRef<HTMLDivElement>(null);
-  const dragStartRef = useRef<{
-    x: number;
-    y: number;
-    yaw: number;
-    pitch: number;
-  } | null>(null);
-  const didDragRef = useRef(false);
   const readyRef = useRef(false);
   const failureRef = useRef(onFailure);
 
@@ -966,47 +959,25 @@ export function ExitSceneOverlay({
     });
   }, [onComplete]);
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (EXIT_SCENE_DEBUG || phase !== "exploring") return;
 
-    didDragRef.current = false;
-    dragStartRef.current = {
-      x: event.clientX,
-      y: event.clientY,
-      yaw: cameraInput.yaw,
-      pitch: cameraInput.pitch,
-    };
-  };
+    const width = window.innerWidth || 1024;
+    const height = window.innerHeight || 768;
+    const normX = (event.clientX - width / 2) / (width / 2);
+    const normY = (event.clientY - height / 2) / (height / 2);
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (EXIT_SCENE_DEBUG) return;
-    const start = dragStartRef.current;
-    if (!start || phase !== "exploring") return;
-
-    const deltaX = event.clientX - start.x;
-    const deltaY = event.clientY - start.y;
-    if (Math.hypot(deltaX, deltaY) > 4) didDragRef.current = true;
+    const MAX_YAW = MathUtils.degToRad(25);
+    const MAX_PITCH = MathUtils.degToRad(10);
 
     setCameraInput({
-      yaw: MathUtils.clamp(
-        start.yaw - deltaX * 0.0035,
-        MathUtils.degToRad(-25),
-        MathUtils.degToRad(25),
-      ),
-      pitch: MathUtils.clamp(
-        start.pitch + deltaY * 0.0025,
-        MathUtils.degToRad(-10),
-        MathUtils.degToRad(10),
-      ),
+      yaw: MathUtils.clamp(-normX * MAX_YAW, -MAX_YAW, MAX_YAW),
+      pitch: MathUtils.clamp(normY * MAX_PITCH, -MAX_PITCH, MAX_PITCH),
     });
   };
 
-  const handlePointerUp = () => {
-    dragStartRef.current = null;
-  };
-
-  const handleMacClick = useCallback(() => {
-    if (EXIT_SCENE_DEBUG || phase !== "exploring" || didDragRef.current) return;
+  const handleClick = useCallback(() => {
+    if (EXIT_SCENE_DEBUG || phase !== "exploring") return;
     setPhase("returning");
   }, [phase]);
 
@@ -1027,11 +998,8 @@ export function ExitSceneOverlay({
       data-exit-scene=""
       role="dialog"
       aria-label="A low-poly room with a Macintosh computer"
-      onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onClick={handleMacClick}
+      onClick={handleClick}
     >
       {macintosh && (
         <Suspense fallback={null}>
@@ -1089,7 +1057,7 @@ export function ExitSceneOverlay({
               onCurtainsProgress={handleCurtainsProgress}
               onEntered={() => setPhase("exploring")}
               onFirstFrame={handleFirstFrame}
-              onMacClick={handleMacClick}
+              onMacClick={handleClick}
               onReturned={handleReturned}
               phase={phase}
               reducedMotion={reducedMotion}
