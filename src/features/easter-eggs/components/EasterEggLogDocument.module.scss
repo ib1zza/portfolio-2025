@@ -40,6 +40,18 @@
   }
 }
 
+.devSection {
+  margin-top: auto;
+  padding-top: ui(12px);
+  border-top: 1px dashed rgba(0, 0, 0, 0.2);
+  display: flex;
+  justify-content: center;
+}
+
+.resetButton {
+  font-size: ui(11px);
+}
+
 @include mobile-touch {
   .document {
     gap: ui(12px);

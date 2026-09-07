@@ -41,7 +41,7 @@ export const getReadMeFirstTxt = () =>
     "Open Mikhail.txt for the one-page resume.",
     "Preview images are local case snapshots only — no 3D models or video.",
     "",
-    "Live machine: https://ib1zza.com",
+    "Live machine: https://ib1zza.me",
     ...portfolio.contacts.map((contact) => `${contact.label}: ${contact.href}`),
     "",
   ].join("\n");

@@ -10,6 +10,7 @@ import {
 interface EasterEggProgressStore {
   foundEggIds: EasterEggId[];
   markFound: (eggId: EasterEggId) => void;
+  resetProgress: () => void;
 }
 
 const STORAGE_KEY = "portfolio-2025-easter-egg-progress";
@@ -31,6 +32,9 @@ export const useEasterEggProgress = create<EasterEggProgressStore>()(
             ? state
             : { foundEggIds: [...state.foundEggIds, eggId] },
         );
+      },
+      resetProgress: () => {
+        set({ foundEggIds: [] });
       },
     }),
     {

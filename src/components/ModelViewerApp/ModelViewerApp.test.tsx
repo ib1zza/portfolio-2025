@@ -51,7 +51,7 @@ describe('ModelViewerApp', () => {
 
   test('renders preset selector with project names', () => {
     render(<ModelViewerApp isActive windowId="test-win" />);
-    expect(screen.getByText('Simplex Clinic')).toBeInTheDocument();
+    expect(screen.getByText('Macintosh Portfolio')).toBeInTheDocument();
   });
 
   test('renders open readme button', () => {

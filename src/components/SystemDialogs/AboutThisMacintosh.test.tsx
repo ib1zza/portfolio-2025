@@ -14,6 +14,17 @@ vi.mock("../../features/disk-copy/diskCopy", () => ({
   downloadMikhailDisk: vi.fn(),
 }));
 
+vi.mock("../../features/easter-eggs/EasterEggContext", () => ({
+  useEasterEggs: () => ({
+    isPirateMacRevealed: false,
+    recordAboutHappyMacClick: mocks.recordAboutHappyMacClick,
+  }),
+}));
+
+const mocks = vi.hoisted(() => ({
+  recordAboutHappyMacClick: vi.fn(),
+}));
+
 import { AboutThisMacintosh } from "./AboutThisMacintosh";
 
 describe("AboutThisMacintosh", () => {
@@ -30,5 +41,16 @@ describe("AboutThisMacintosh", () => {
       screen.getByText("This Macintosh is available for hire"),
     );
     expect(onHire).toHaveBeenCalled();
+  });
+
+  it("calls recordAboutHappyMacClick when clicking the Happy Mac icon", async () => {
+    const onClose = vi.fn();
+    const onHire = vi.fn();
+    render(<AboutThisMacintosh onClose={onClose} onHire={onHire} />);
+
+    const icon = screen.getByAltText("Macintosh Icon");
+    await userEvent.click(icon);
+
+    expect(mocks.recordAboutHappyMacClick).toHaveBeenCalled();
   });
 });
