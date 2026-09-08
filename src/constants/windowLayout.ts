@@ -60,6 +60,8 @@ const SIZE = {
   soundSize: { width: 320, height: 240 },
   macwebSize: { width: 640, height: 420 },
   reseditSize: { width: 580, height: 380 },
+  aboutMacSize: { width: 360, height: 320 },
+  welcomeSize: { width: 440, height: 510 },
 } as const;
 
 // ─── App → window size map ──────────────────────────────────────────────
@@ -173,6 +175,12 @@ export const getVideoPlayerWindowSize = () => scaleUiSize(SIZE.videoPlayerSize);
 
 export const getDocumentNoteWindowSize = () =>
   scaleUiSize(SIZE.documentNoteSize);
+
+export const getAboutMacWindowSize = () =>
+  scaleUiSize(SIZE.aboutMacSize);
+
+export const getWelcomeWindowSize = () =>
+  scaleUiSize(SIZE.welcomeSize);
 
 export const getProjectModelWindowSize = () => ({
   width: Math.min(scaleUiValue(SIZE.projectModelSize.width), getStageSize().width),

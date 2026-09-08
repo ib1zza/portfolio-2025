@@ -52,6 +52,7 @@ interface WindowManagerStore {
   closeAllWindows: () => void;
   resetWindows: () => void;
   unfocusAll: (id?: string) => void;
+  clampWindowsToViewport: () => void;
 }
 
 const arePositionsEqual = (a: Position, b: Position) =>
@@ -285,6 +286,30 @@ export const useWindowManager = create<WindowManagerStore>()(
           if (focusedWindow.parentId === triggerId) return state;
 
           return { focusedWindowId: undefined };
+        }),
+      clampWindowsToViewport: () =>
+        set((state) => {
+          let hasChanges = false;
+          const nextWindows = { ...state.windows };
+
+          for (const [id, win] of Object.entries(state.windows)) {
+            const fitted = fitWindowToViewport(win.position, win.size);
+            if (
+              fitted.x !== win.position.x ||
+              fitted.y !== win.position.y ||
+              fitted.width !== win.size.width ||
+              fitted.height !== win.size.height
+            ) {
+              hasChanges = true;
+              nextWindows[id] = {
+                ...win,
+                position: { x: fitted.x, y: fitted.y },
+                size: { width: fitted.width, height: fitted.height },
+              };
+            }
+          }
+
+          return hasChanges ? { windows: nextWindows } : state;
         }),
     }),
     {

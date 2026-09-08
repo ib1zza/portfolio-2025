@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import { getAssetPath } from "../../../utils/assets";
+import { getStageSize, getStageViewport } from "../../../utils/stageViewport";
 import s from "./SystemCrashOverlay.module.scss";
 
 interface SystemCrashOverlayProps {
@@ -19,10 +20,13 @@ const BOMB_FALL_MS = 700;
 const SAD_MAC_DELAY_MS = 300;
 const DISMISS_UNLOCK_MS = 1000;
 
-const getFallbackSource = () => ({
-  x: window.innerWidth - 72,
-  y: window.innerHeight - 88,
-});
+const getFallbackSource = () => {
+  const { width, height } = getStageSize();
+  return {
+    x: Math.max(0, width - 72),
+    y: Math.max(0, height - 88),
+  };
+};
 
 const BombIcon = () => (
   <svg
@@ -83,9 +87,10 @@ export function SystemCrashOverlay({
   const source = useMemo(() => {
     if (!sourceRect) return getFallbackSource();
 
+    const stage = getStageViewport();
     return {
-      x: sourceRect.left + sourceRect.width / 2 - 16,
-      y: sourceRect.top + sourceRect.height / 2 - 16,
+      x: sourceRect.left - stage.left + sourceRect.width / 2 - 16,
+      y: sourceRect.top - stage.top + sourceRect.height / 2 - 16,
     };
   }, [sourceRect]);
 

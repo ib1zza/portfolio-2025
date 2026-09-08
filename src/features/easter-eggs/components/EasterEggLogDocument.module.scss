@@ -6,6 +6,7 @@
   padding: ui(16px) ui(18px) ui(18px);
   background: $white;
   user-select: text;
+  box-sizing: border-box;
 }
 
 .summary {
@@ -40,14 +41,41 @@
   }
 }
 
+.finalExitPrompt {
+  margin-top: ui(6px);
+  padding: ui(10px) ui(12px);
+  border: 2px solid $black;
+  background: $white;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.15);
+  display: grid;
+  gap: ui(4px);
+}
+
+.finalExitTitle {
+  @include textTitle(ui(11px), ui(14px));
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: ui(6px);
+}
+
+.finalExitMessage {
+  @include textMain(ui(12px), ui(17px));
+  margin: 0;
+}
+
 .devSection {
   margin-top: auto;
   padding-top: ui(12px);
   border-top: 1px dashed rgba(0, 0, 0, 0.2);
   display: flex;
   justify-content: center;
+  gap: ui(8px);
+  flex-wrap: wrap;
 }
 
+.devButton,
 .resetButton {
   font-size: ui(11px);
 }

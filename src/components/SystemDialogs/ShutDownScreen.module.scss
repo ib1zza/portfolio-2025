@@ -1,11 +1,15 @@
 .screen {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 10030;
   display: grid;
   place-items: center;
   background: $black;
   color: $white;
+
+  @include mobile-touch {
+    position: fixed;
+  }
 }
 
 .card {

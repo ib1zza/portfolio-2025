@@ -19,7 +19,6 @@ import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { BalloonHelp } from "../../features/balloon-help/BalloonHelp";
 import { useOnboarding } from "../../features/onboarding/useOnboarding";
 import { SystemDialogHost } from "../SystemDialogs/SystemDialogHost";
-import { useSystemDialogs } from "../../store/useSystemDialogs";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
 import { OpenedPattern } from "../Folder/FinderIcons/OpenedPattern";
 import {
@@ -247,7 +246,6 @@ function DesktopContent() {
   const { openWindowAnimated } = useWindowOpenAnimation();
   const { recordDesktopBackgroundClick, recordItemOpenRequest } =
     useEasterEggs();
-  const openDialog = useSystemDialogs((state) => state.openDialog);
   const desktopRef = useRef<HTMLDivElement | null>(null);
   const initialPathRef = useRef(window.location.pathname);
   const hasRoutedRef = useRef(false);
@@ -311,9 +309,22 @@ function DesktopContent() {
 
     return waitForBootLoaderGone(() => {
       if (useOnboarding.getState().seen) return;
-      openDialog("welcome");
+      const target = itemsMap.welcome;
+      if (target) {
+        const { preferredSize, windowOptions } = getItemWindowOpenConfig(target);
+        openWindowAnimated({
+          id: target.id,
+          title: target.name,
+          parentId: target.id,
+          sourceRect: undefined,
+          preferredSize,
+          openerWindowId: undefined,
+          windowOptions,
+        });
+        setActive(target.id);
+      }
     });
-  }, [openDialog]);
+  }, [itemsMap, openWindowAnimated, setActive]);
 
   // 2. Window to URL (On Change)
   useEffect(() => {
@@ -334,6 +345,34 @@ function DesktopContent() {
       }
     }
   }, [focusedWindowId]);
+
+  // 3. Keep desktop icons and open windows strictly within screen bounds on resize & fullscreen
+  useEffect(() => {
+    const handleResize = () => {
+      useFileSystem.getState().syncStagePositions();
+      useWindowManager.getState().clampWindowsToViewport();
+    };
+
+    window.addEventListener("resize", handleResize);
+    document.addEventListener("fullscreenchange", handleResize);
+    document.addEventListener("webkitfullscreenchange", handleResize);
+
+    const desktopEl = desktopRef.current;
+    let observer: ResizeObserver | null = null;
+    if (desktopEl && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        handleResize();
+      });
+      observer.observe(desktopEl);
+    }
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      document.removeEventListener("fullscreenchange", handleResize);
+      document.removeEventListener("webkitfullscreenchange", handleResize);
+      observer?.disconnect();
+    };
+  }, []);
 
   const handleBgClick: MouseEventHandler<HTMLDivElement> = (e) => {
     if (e.target === desktopRef.current) {

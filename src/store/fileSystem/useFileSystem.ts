@@ -58,6 +58,7 @@ interface FileSystemStore {
   deleteGeneratedFile: (id: string) => void;
   cleanUpChildren: (parentId: string | null) => void;
   resetLayout: () => void;
+  syncStagePositions: () => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -659,6 +660,29 @@ export const useFileSystem = create<FileSystemStore>()(
             trashedItemIds: state.trashedItemIds,
             activeItemId: null,
           };
+        });
+      },
+
+      syncStagePositions: () => {
+        set((state) => {
+          const root = state.items.root;
+          if (root?.type !== "folder") return state;
+
+          const nextItems = recalculateRootPositions(
+            state.items,
+            state.itemPositions,
+          );
+          let hasChanges = false;
+          for (const id of root.children) {
+            const prev = state.items[id]?.position;
+            const next = nextItems[id]?.position;
+            if (!prev || !next || prev.x !== next.x || prev.y !== next.y) {
+              hasChanges = true;
+              break;
+            }
+          }
+
+          return hasChanges ? { items: nextItems } : state;
         });
       },
     }),

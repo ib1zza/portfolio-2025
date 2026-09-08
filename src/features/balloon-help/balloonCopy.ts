@@ -1,5 +1,8 @@
 export const BALLOON_COPY: Record<string, string> = {
-  about: "Profile, resume, and this Macintosh.",
+  about:
+    "Profile, resume, and this Macintosh. Insiders whisper that holding Option while greeting the smiling Mac reveals its inner pirate.",
+  aboutThisMacintosh:
+    "System Software 7.5.3 memory map. Holding Option while greeting the smiling Mac reveals its inner pirate.",
   projects: "Commercial work and case studies.",
   education: "School and extra courses.",
   contact: "Telegram, GitHub, and email.",
@@ -14,7 +17,8 @@ export const BALLOON_COPY: Record<string, string> = {
   apexHd: "Earlier React work. Role.txt, no cases.",
   systemFolder: "Extensions installed on this Macintosh.",
   extensions: "Each skill as a System 7 INIT.",
-  trash: "Drop saved icons and generated files here. Double-click to open.",
+  trash:
+    "Drop saved icons and generated files here. Double-click to open. Handle gently — rattling the can repeatedly in rapid succession might provoke a critical system fault.",
   iconPainter: "32x32 pixel paint.",
   ditherStudio: "Dither photos into 1-bit art.",
   ditherCamera: "Snapshot the room in 1-bit.",
@@ -22,7 +26,8 @@ export const BALLOON_COPY: Record<string, string> = {
   badgeGenerator: "Print a visitor badge.",
   audioPlayer: "Play a track from Media HD.",
   videoPlayer: "Play a clip from Media HD.",
-  spaceInvaders: "A tiny arcade on the desktop. Classic gamers feel right at home.",
+  spaceInvaders:
+    "A tiny arcade on the desktop. Classic gamers know the legendary ten-step sequence that summons it from anywhere without touching the mouse.",
   portfolioAssistant: "Local search over this disk.",
   terminal: "Type ls if you miss UNIX.",
   mikhailCv: "One-page resume. File -> Print.",

@@ -59,12 +59,11 @@ describe("ResEdit", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "DITL" }));
     await userEvent.click(
-      screen.getByRole("button", { name: "About This Macintosh" }),
+      screen.getByRole("button", { name: "Shut Down" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Try dialog" }));
 
-    expect(openDialog).toHaveBeenCalledWith("about-mac");
-    expect(screen.getByText(/Memory:/)).toBeInTheDocument();
+    expect(openDialog).toHaveBeenCalledWith("shut-down");
   });
 
   it("opens Dither Studio from a CODE resource", async () => {

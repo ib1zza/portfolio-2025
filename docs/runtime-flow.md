@@ -5,7 +5,7 @@
 ## 1. Boot
 
 1. The browser loads `index.html` (font preloads, viewport, optional `<noscript>` main).
-2. `main.tsx` mounts `CursorProvider`, `App`, and Vercel Analytics.
+2. `main.tsx` mounts `CursorProvider` and `App`.
 3. Zustand hydrates file-system and window history from localStorage.
 4. `soundManager.init()` registers a first-gesture AudioContext unlock.
 5. Production shows the Hello loader for 3s unless `prefers-reduced-motion`. Desktop mounts underneath, then the loader is removed.

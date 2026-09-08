@@ -11,6 +11,7 @@ interface EasterEggProgressStore {
   foundEggIds: EasterEggId[];
   markFound: (eggId: EasterEggId) => void;
   resetProgress: () => void;
+  unlockAll: () => void;
 }
 
 const STORAGE_KEY = "portfolio-2025-easter-egg-progress";
@@ -35,6 +36,9 @@ export const useEasterEggProgress = create<EasterEggProgressStore>()(
       },
       resetProgress: () => {
         set({ foundEggIds: [] });
+      },
+      unlockAll: () => {
+        set({ foundEggIds: EASTER_EGG_DEFINITIONS.map((egg) => egg.id) });
       },
     }),
     {

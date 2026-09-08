@@ -95,7 +95,11 @@ export const RESEDIT_RESOURCES: readonly ResEditResource[] = [
     detail: "System Software 7.5.3 memory map. Memory numbers come from the live heap.",
     dialogTitle: "About This Macintosh",
     dialogBody: "System Software 7.5.3\nBuilt with React 19",
-    action: { type: "dialog", dialog: "about-mac", label: "Try dialog" },
+    action: {
+      type: "window",
+      itemId: "aboutThisMacintosh",
+      label: "Open Window",
+    },
   },
   {
     id: "ditl-shutdown",
@@ -137,6 +141,20 @@ export const RESEDIT_RESOURCES: readonly ResEditResource[] = [
     action: { type: "window", itemId: "macWeb", label: "Open MacWeb" },
   },
   {
+    id: "ditl-special-menu",
+    kind: "DITL",
+    name: "Special (Shifted)",
+    resourceId: 131,
+    size: "512 bytes",
+    location: "System Folder:Apple Menu Items",
+    attributes: "Purgeable",
+    detail:
+      "Hidden diagnostic routines. Overrides the ¤ Apple menu when pulled down with the Shift key held down.",
+    dialogTitle: "Special (Shifted)",
+    dialogBody:
+      "Diagnostic items:\n• Defragment Reality\n• Increase Creativity\n• Reboot Universe\n• Calibrate Inspiration",
+  },
+  {
     id: "code-bayer",
     kind: "CODE",
     name: "Bayer",
@@ -163,6 +181,19 @@ export const RESEDIT_RESOURCES: readonly ResEditResource[] = [
     action: { type: "window", itemId: "ditherStudio", label: "Open Dither Studio" },
   },
   {
+    id: "code-hypercard",
+    kind: "CODE",
+    name: "HyperCard",
+    resourceId: 1987,
+    size: "1.6K",
+    location: "System:EasterEggProvider",
+    attributes: "Locked",
+    detail:
+      "Global keyboard hook listening for dormant stack wake-up call on the desktop.",
+    snippet:
+      "// System 7 global keystroke listener\nconst SEQUENCE = \"HYPERCARD\";\nif (buffer.endsWith(SEQUENCE)) {\n  openAppWindow(\"hypercard-stack\");\n}",
+  },
+  {
     id: "icn-disk",
     kind: "ICN#",
     name: "Disk",
@@ -181,8 +212,10 @@ export const RESEDIT_RESOURCES: readonly ResEditResource[] = [
     size: "256 bytes",
     location: "Desktop",
     attributes: "Locked",
-    detail: "Desktop trash can. Drop saved icons and generated files here. Double-click to open.",
+    detail:
+      "Desktop trash can. Drop saved icons here. Engineering note: sensitive spring latch. Rapid repeated agitation risks provoking an internal system error.",
     icon: "trash",
+    action: { type: "window", itemId: "trash", label: "Open Trash" },
   },
   {
     id: "icn-folder",

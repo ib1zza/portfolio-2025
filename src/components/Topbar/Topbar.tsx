@@ -199,7 +199,11 @@ export function Topbar() {
           : [
               {
                 title: "About This Macintosh...",
-                action: () => openDialog("about-mac"),
+                action: () =>
+                  openPortfolioWindow(
+                    "aboutThisMacintosh",
+                    "About This Macintosh",
+                  ),
               },
               {
                 title: "About This Portfolio...",
@@ -628,7 +632,7 @@ export function Topbar() {
               items={[
                 {
                   title: "Welcome…",
-                  action: () => openDialog("welcome"),
+                  action: () => openPortfolioWindow("welcome"),
                 },
                 {
                   title: "Show Balloons",

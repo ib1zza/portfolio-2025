@@ -1,15 +1,23 @@
 .backdrop {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 10020;
   display: grid;
   place-items: center;
   padding: ui(18px);
   pointer-events: auto;
+
+  @include mobile-touch {
+    position: fixed;
+    z-index: 100000;
+  }
 }
 
 .dialog {
-  width: min(calc(100vw - #{ui(36px)}), ui(390px));
+  width: min(calc(100% - #{ui(36px)}), ui(390px));
+  max-height: calc(100% - #{ui(36px)});
+  box-sizing: border-box;
+  overflow: auto;
   border: $border;
   background: $white;
   box-shadow: ui(3px) ui(3px) 0 $black;

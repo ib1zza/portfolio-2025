@@ -70,14 +70,6 @@ export default defineConfig(({ command, mode }) => {
                 },
               },
             },
-            {
-              urlPattern: /^https:\/\/va\.vercel-scripts\.com\/.*/i,
-              handler: "NetworkFirst",
-              options: {
-                cacheName: "vercel-analytics",
-                expiration: { maxEntries: 10, maxAgeSeconds: 86400 },
-              },
-            },
           ],
         },
       }),

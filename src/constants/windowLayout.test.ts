@@ -22,6 +22,7 @@ import {
   getAppWindowSize,
   getVideoPlayerWindowSize,
   getDocumentNoteWindowSize,
+  getWelcomeWindowSize,
   isMobileWindowMode,
   getProjectModelWindowSize,
   getMobileWindowBounds,
@@ -118,6 +119,10 @@ describe('windowLayout', () => {
 
   it('getDocumentNoteWindowSize returns scaled size', () => {
     expect(getDocumentNoteWindowSize()).toEqual({ width: 720, height: 520 });
+  });
+
+  it('getWelcomeWindowSize returns scaled value with 510 height', () => {
+    expect(getWelcomeWindowSize()).toEqual({ width: 880, height: 1020 });
   });
 
   it('isMobileWindowMode returns false on desktop', () => {

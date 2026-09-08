@@ -113,7 +113,7 @@ export const aboutContent = [
   { type: "heading", text: "Skills" },
   {
     type: "paragraph",
-    text: "Installed in System Folder -> Extensions. Deeply inspired by Bill Atkinson's HyperCard, classic pixel aesthetics, and early Macintosh software culture.",
+    text: "Installed in System Folder -> Extensions.",
   },
   { type: "heading", text: "Experience" },
   ...portfolio.experience.flatMap<DocumentBlock>((item) => [
@@ -219,7 +219,7 @@ export const formatWorkDiskReadme = (
       },
       {
         type: "paragraph",
-        text: "Built on foundational web tech and a lifelong appreciation for retro arcade gaming and command line aesthetics.",
+        text: "Built on foundational web tech, a love for classic arcade games, and an enduring fascination with command-line aesthetics — where typing the secret name of the simulated matrix into the terminal peels back reality.",
       },
     ];
   }
@@ -329,7 +329,15 @@ export const creditsContent = [
   },
   {
     type: "paragraph",
-    text: "In 1983, Susan Kare crafted the iconic pirate flag for the Macintosh team under Steve Jobs' motto: 'Why join the navy if you can be a pirate?'. We carry that rebel spirit across this entire interface — from the cheerful Happy Mac to the system crash dialogs.",
+    text: "In 1983, Susan Kare crafted the iconic pirate flag for the Macintosh team under Steve Jobs' motto: 'Why join the navy if you can be a pirate?'. We carry that rebel spirit right beneath the smile of our Happy Mac: holding an alternate (Option) view reveals the pirate within.",
+  },
+  {
+    type: "paragraph",
+    text: "In 1986, Kazuhisa Hashimoto created the legendary Konami code — a secret sequence that became a permanent part of gaming folklore. Classic arcade players might find that this desktop's keyboard still honors it.",
+  },
+  {
+    type: "paragraph",
+    text: "In 1987, Bill Atkinson introduced HyperCard — a breakthrough hypermedia environment that empowered anyone to link ideas, sound, and graphics into stacks of interactive cards. That classic stack still slumbers in this system's memory: typing its name across the desktop awakens it.",
   },
   {
     type: "paragraph",

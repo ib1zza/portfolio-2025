@@ -1,12 +1,16 @@
 .overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 10000;
   pointer-events: all;
+
+  @include mobile-touch {
+    position: fixed;
+  }
 }
 
 .bomb {
-  position: fixed;
+  position: absolute;
   top: var(--bomb-start-y);
   left: var(--bomb-start-x);
   width: ui(32px);
@@ -22,7 +26,7 @@
 }
 
 .sadMacScreen {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -30,6 +34,10 @@
   justify-content: center;
   background: #000;
   color: #fff;
+
+  @include mobile-touch {
+    position: fixed;
+  }
 }
 
 .sadMacIcon {

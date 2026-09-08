@@ -1,0 +1,124 @@
+.welcomeWindow {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: ui(14px) ui(16px) ui(16px);
+  background: $white;
+  user-select: text;
+  box-sizing: border-box;
+  gap: ui(12px);
+}
+
+.welcome {
+  display: grid;
+  grid-template-columns: ui(36px) minmax(0, 1fr);
+  gap: ui(12px);
+  align-items: start;
+  min-width: 0;
+
+  @include mobile-touch {
+    grid-template-columns: minmax(0, 1fr);
+    gap: ui(8px);
+  }
+}
+
+.happyMac {
+  width: ui(32px);
+  height: ui(32px);
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+.copy {
+  display: grid;
+  gap: ui(10px);
+  min-width: 0;
+  overflow-wrap: break-word;
+
+  p {
+    margin: 0;
+    font-size: ui(12px);
+    line-height: ui(16px);
+  }
+}
+
+.settings {
+  display: grid;
+  gap: ui(8px);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: ui(8px);
+  align-items: center;
+  min-width: 0;
+
+  @include mobile-touch {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+}
+
+.volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: ui(8px);
+  align-items: center;
+  min-width: 0;
+  font-size: ui(11px);
+}
+
+.slider {
+  width: 100%;
+  cursor: pointer;
+}
+
+.value {
+  min-width: ui(12px);
+  text-align: right;
+  font-size: ui(11px);
+}
+
+.hint,
+.tease {
+  margin: 0;
+  font-size: ui(11px);
+  line-height: ui(15px);
+}
+
+.hint {
+  opacity: 0.8;
+}
+
+.tease {
+  font-style: italic;
+  opacity: 0.9;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: ui(8px);
+  min-width: 0;
+}
+
+.state {
+  min-width: ui(22px);
+  font-size: ui(11px);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: ui(8px);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: ui(10px);
+  flex-wrap: wrap;
+}
+
+.actionButton {
+  min-height: var(--mac-button-height);
+  padding-inline: ui(14px);
+}

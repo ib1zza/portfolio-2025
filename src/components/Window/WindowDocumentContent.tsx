@@ -4,6 +4,8 @@ import type { DocumentBlock } from "../../store/useFileSystem";
 import { getAssetPath } from "../../utils/assets";
 import s from "./Window.module.scss";
 import { EasterEggLogDocument } from "../../features/easter-eggs/components/EasterEggLogDocument";
+import { AboutThisMacintosh } from "../SystemDialogs/AboutThisMacintosh";
+import { WelcomeWindowContent } from "../../features/onboarding/WelcomeWindowContent";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -17,7 +19,12 @@ export const preloadedDocs = {
 
 interface WindowDocumentContentProps {
   content: string | DocumentBlock[];
-  documentStyle?: "default" | "centered-note" | "easter-eggs-log";
+  documentStyle?:
+    | "default"
+    | "centered-note"
+    | "easter-eggs-log"
+    | "about-macintosh"
+    | "welcome";
   isActive: boolean;
   onImageLoad: () => void;
 }
@@ -34,6 +41,14 @@ export const WindowDocumentContent = memo(function WindowDocumentContent({
 
   if (documentStyle === "easter-eggs-log") {
     return <EasterEggLogDocument />;
+  }
+
+  if (documentStyle === "about-macintosh") {
+    return <AboutThisMacintosh />;
+  }
+
+  if (documentStyle === "welcome") {
+    return <WelcomeWindowContent />;
   }
 
   if (documentStyle === "centered-note" && typeof content === "string") {

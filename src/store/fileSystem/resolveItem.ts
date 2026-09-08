@@ -1,7 +1,9 @@
 import {
+  getAboutMacWindowSize,
   getAppWindowSize,
   getDocumentNoteWindowSize,
   getProjectModelWindowSize,
+  getWelcomeWindowSize,
   type WindowAppId,
 } from "../../constants/windowLayout";
 import type { FileSystemItem } from "./types";
@@ -42,25 +44,35 @@ export const getItemWindowOpenConfig = (item: FileSystemItem) => {
     item.type === "file" && item.documentStyle === "centered-note";
   const isEggLog =
     item.type === "file" && item.documentStyle === "easter-eggs-log";
+  const isAboutMac =
+    item.type === "file" && item.documentStyle === "about-macintosh";
+  const isWelcome =
+    item.type === "file" && item.documentStyle === "welcome";
   const isDeskAccessory =
     item.type === "app" && DESK_ACCESSORY_APPS.has(item.app);
 
   const preferredSize =
     item.type === "app"
       ? getAppWindowSize(item.app as WindowAppId)
-      : isCenteredNote || isEggLog
-        ? getDocumentNoteWindowSize()
-        : hasProjectModel
-          ? getProjectModelWindowSize()
-          : undefined;
+      : isAboutMac
+        ? getAboutMacWindowSize()
+        : isWelcome
+          ? getWelcomeWindowSize()
+          : isCenteredNote || isEggLog
+            ? getDocumentNoteWindowSize()
+            : hasProjectModel
+              ? getProjectModelWindowSize()
+              : undefined;
 
-  const windowOptions: WindowOpenOptions | undefined = isCenteredNote
-    ? { resizable: false, windowVariant: "note" }
-    : isEggLog
-      ? { resizable: true, windowVariant: "note" }
-      : isDeskAccessory
-        ? { resizable: false }
-        : undefined;
+  const windowOptions: WindowOpenOptions | undefined = isAboutMac || isWelcome
+    ? { resizable: false, windowVariant: "default" }
+    : isCenteredNote
+      ? { resizable: false, windowVariant: "note" }
+      : isEggLog
+        ? { resizable: true, windowVariant: "note" }
+        : isDeskAccessory
+          ? { resizable: false }
+          : undefined;
 
   return { preferredSize, windowOptions };
 };

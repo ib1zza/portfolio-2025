@@ -187,6 +187,90 @@ export function ExitSceneLeva({ onChange }: ExitSceneLevaProps) {
     },
   });
 
+  const projector = useControls("Projector Screen", {
+    position: {
+      value: [...DEFAULT_EXIT_SCENE_DEBUG.projector.position] as [
+        number,
+        number,
+        number,
+      ],
+      step: 0.02,
+      label: "pos (X, Y, Z)",
+    },
+    rotationDeg: {
+      value: [...DEFAULT_EXIT_SCENE_DEBUG.projector.rotationDeg] as [
+        number,
+        number,
+        number,
+      ],
+      step: 1,
+      label: "rotation °",
+    },
+    width: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.width,
+      min: 0.5,
+      max: 10,
+      step: 0.05,
+      label: "width",
+    },
+    height: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.height,
+      min: 0.5,
+      max: 6,
+      step: 0.05,
+      label: "height",
+    },
+    scale: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.scale,
+      min: 0.1,
+      max: 3,
+      step: 0.01,
+      label: "scale ×",
+    },
+    wallZ: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.wallZ,
+      min: -10,
+      max: 0,
+      step: 0.02,
+      label: "wall Z",
+    },
+    lightIntensity: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.lightIntensity,
+      min: 0,
+      max: 5,
+      step: 0.05,
+      label: "light intensity",
+    },
+    cameraDistance: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.cameraDistance,
+      min: 3,
+      max: 12,
+      step: 0.1,
+      label: "cam distance",
+    },
+    cameraHeightOffset: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.cameraHeightOffset,
+      min: -1,
+      max: 4,
+      step: 0.05,
+      label: "cam height +",
+    },
+    cameraTargetOffsetY: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.cameraTargetOffsetY,
+      min: -1,
+      max: 4,
+      step: 0.05,
+      label: "cam target Y +",
+    },
+    frameInset: {
+      value: DEFAULT_EXIT_SCENE_DEBUG.projector.frameInset ?? 32,
+      min: 10,
+      max: 100,
+      step: 1,
+      label: "frame inset px",
+    },
+  });
+
   useEffect(() => {
     onChange({
       crt: {
@@ -223,8 +307,21 @@ export function ExitSceneLeva({ onChange }: ExitSceneLevaProps) {
         showHelpers: lights.showHelpers,
         helperSize: lights.helperSize,
       },
+      projector: {
+        position: projector.position,
+        rotationDeg: projector.rotationDeg,
+        width: projector.width,
+        height: projector.height,
+        scale: projector.scale,
+        wallZ: projector.wallZ,
+        lightIntensity: projector.lightIntensity,
+        cameraDistance: projector.cameraDistance,
+        cameraHeightOffset: projector.cameraHeightOffset,
+        cameraTargetOffsetY: projector.cameraTargetOffsetY,
+        frameInset: projector.frameInset,
+      },
     });
-  }, [crt, lamp, lights, onChange]);
+  }, [crt, lamp, lights, onChange, projector]);
 
   return <Leva isRoot={false} />;
 }
