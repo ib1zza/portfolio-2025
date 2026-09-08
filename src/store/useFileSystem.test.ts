@@ -40,6 +40,11 @@ describe('useFileSystem', () => {
     expect(state.items['alias-cv']?.type).toBe('alias');
     expect(state.items.mikhailCv?.parentId).toBe('about');
     expect(state.items.chooser?.type).toBe('app');
+    expect(state.items.chooser?.parentId).toBe('contact');
+    expect(
+      state.items.contact?.type === 'folder' &&
+        state.items.contact.children.includes('chooser'),
+    ).toBe(true);
     expect(state.items.puzzle?.type).toBe('app');
     expect(state.items.puzzle?.parentId).toBe('applications');
     expect(

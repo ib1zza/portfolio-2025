@@ -38,4 +38,16 @@ describe("getFinderIconType", () => {
 
     expect(getFinderIconType(timeMachine)).toBe("disk-time-machine");
   });
+
+  it("uses the app-chooser icon for chooser app", () => {
+    const chooser: FileSystemItem = {
+      id: "chooser",
+      name: "Chooser",
+      type: "app",
+      parentId: "contact",
+      app: "chooser",
+    };
+
+    expect(getFinderIconType(chooser)).toBe("app-chooser");
+  });
 });

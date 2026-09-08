@@ -54,7 +54,7 @@ const SIZE = {
   projectModelSize: { width: 900, height: 440 },
   documentNoteSize: { width: 360, height: 260 },
   terminalSize: { width: 560, height: 360 },
-  chooserSize: { width: 360, height: 270 },
+  chooserSize: { width: 360, height: 280 },
   puzzleSize: { width: 360, height: 400 },
   scrapbookSize: { width: 384, height: 351 },
   soundSize: { width: 320, height: 240 },
