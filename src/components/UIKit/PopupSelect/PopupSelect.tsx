@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
+import CheckmarkSvg from "../../../assets/icons/checkmark.svg?react";
 import s from "./PopupSelect.module.scss";
 
 export interface PopupSelectOption<T extends string> {
@@ -186,7 +187,9 @@ function PopupSelectComponent<T extends string>({
                   chooseOption(option.value);
                 }}
               >
-                <span className={s.menuCheck} aria-hidden="true" />
+                <span className={s.menuCheck} aria-hidden="true">
+                  <CheckmarkSvg />
+                </span>
                 <span>{option.label}</span>
               </button>
             ))}

@@ -200,7 +200,7 @@
   }
 
   &[aria-selected="true"] .menuCheck {
-    display: block;
+    display: flex;
   }
 }
 
@@ -209,25 +209,13 @@
   top: ui(4px);
   left: ui(3px);
   display: none;
-  width: 9px;
-  height: 8px;
-  transform: scale(var(--ui-scale));
-  transform-origin: top left;
+  align-items: center;
+  justify-content: center;
+  width: ui(9px);
+  height: ui(9px);
 
-  &::before {
-    content: "";
-    position: absolute;
-    left: 1px;
-    top: 5px;
-    width: 1px;
-    height: 1px;
-    background: currentColor;
-    box-shadow:
-      1px 1px 0 currentColor,
-      2px 2px 0 currentColor,
-      3px 1px 0 currentColor,
-      4px 0 0 currentColor,
-      5px -1px 0 currentColor,
-      6px -2px 0 currentColor;
+  > svg {
+    width: ui(9px);
+    height: ui(8px);
   }
 }
