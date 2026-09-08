@@ -22,6 +22,9 @@ const RESOLUTION_OPTIONS = [
   { value: "256", label: "256" },
   { value: "320", label: "320" },
   { value: "480", label: "480" },
+  { value: "640", label: "640" },
+  { value: "720", label: "720" },
+  { value: "1080", label: "1080" },
 ];
 
 const MATRIX_OPTIONS = [
@@ -34,6 +37,29 @@ const STRIP_FRAMES = 4;
 const STRIP_COUNTDOWN = 3;
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+const playShutterSound = () => {
+  try {
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(600, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.06);
+  } catch {
+    // Ignore audio errors if blocked or not supported
+  }
+};
 
 const stitchStrip = async (frames: string[]) => {
   const images = await Promise.all(
@@ -48,11 +74,11 @@ const stitchStrip = async (frames: string[]) => {
     ),
   );
 
-  const width = Math.min(240, images[0]?.naturalWidth || images[0]?.width || 240);
-  const height = Math.round(
-    ((images[0]?.naturalHeight || images[0]?.height || width) * width) /
-      (images[0]?.naturalWidth || images[0]?.width || width),
-  );
+  const width = images[0]?.naturalWidth || images[0]?.width || 480;
+  const height =
+    images[0]?.naturalHeight ||
+    images[0]?.height ||
+    Math.round((width * 3) / 4);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height * images.length;
@@ -100,7 +126,8 @@ export const DitherCamera = memo(function DitherCamera({
     dataUrl: string;
     name: string;
   } | null>(null);
-  const [countdown, setCountdown] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState<{ frame: number; tick: number } | null>(null);
+  const [isFlashing, setIsFlashing] = useState(false);
   const capturingStripRef = useRef(false);
   const addGeneratedFile = useFileSystem((state) => state.addGeneratedFile);
 
@@ -186,6 +213,7 @@ export const DitherCamera = memo(function DitherCamera({
   }, []);
 
   // Run native dither shader with preserveDrawingBuffer enabled
+  const isPaused = !isActive && !capturingStripRef.current;
   useThreeDither(
     canvasRef,
     videoRef,
@@ -196,7 +224,7 @@ export const DitherCamera = memo(function DitherCamera({
       matrixSize: Number(matrixSize) as 2 | 4 | 8,
       preserveDrawingBuffer: true,
     },
-    !isActive,
+    isPaused,
   );
 
   const handleDeviceChange = useCallback((val: string) => {
@@ -210,6 +238,10 @@ export const DitherCamera = memo(function DitherCamera({
   const takeSnapshot = useCallback((): void => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    playShutterSound();
+    setIsFlashing(true);
+    setTimeout(() => setIsFlashing(false), 200);
 
     const dataUrl = canvas.toDataURL("image/png");
     const name = `dither-capture-${Date.now()}.png`;
@@ -228,25 +260,52 @@ export const DitherCamera = memo(function DitherCamera({
     try {
       for (let frame = 0; frame < STRIP_FRAMES; frame += 1) {
         for (let tick = STRIP_COUNTDOWN; tick >= 1; tick -= 1) {
-          setCountdown(tick);
+          setCountdown({ frame, tick });
           await wait(1000);
         }
-        setCountdown(0);
+        setCountdown({ frame, tick: 0 });
+        playShutterSound();
+        setIsFlashing(true);
+
+        // Ensure the latest webcam video frame is drawn onto the WebGL canvas before reading
+        await new Promise((resolve) => {
+          if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(resolve);
+          } else {
+            setTimeout(resolve, 16);
+          }
+        });
+
         const canvas = canvasRef.current;
         if (canvas) frames.push(canvas.toDataURL("image/png"));
-        await wait(250);
+
+        await wait(200);
+        setIsFlashing(false);
+
+        if (frame < STRIP_FRAMES - 1) {
+          // Pause between shots so user sees the flash and has time to strike a new pose
+          await wait(600);
+        }
       }
 
       if (frames.length > 0) {
         const dataUrl = await stitchStrip(frames);
+        const name = `photobooth-${Date.now()}.png`;
         setLastCapture({
           dataUrl,
-          name: `photobooth-${Date.now()}.png`,
+          name,
         });
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = name;
+        link.click();
       }
+    } catch (err) {
+      console.error("Error taking strip:", err);
     } finally {
       capturingStripRef.current = false;
       setCountdown(null);
+      setIsFlashing(false);
     }
   }, [hasPermission]);
 
@@ -361,9 +420,15 @@ export const DitherCamera = memo(function DitherCamera({
           )}
           {countdown !== null && (
             <div className={s.countdown} aria-live="assertive">
-              {countdown === 0 ? "•" : countdown}
+              <span className={s.countdownBadge}>
+                {`Shot ${countdown.frame + 1} of ${STRIP_FRAMES}`}
+              </span>
+              <span className={s.countdownNumber}>
+                {countdown.tick === 0 ? "•" : countdown.tick}
+              </span>
             </div>
           )}
+          {isFlashing && <div className={s.flash} />}
         </div>
         <div className={s.mobileAction}>
           <MacButton

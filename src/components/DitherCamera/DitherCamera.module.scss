@@ -176,10 +176,44 @@
 .countdown {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: ui(8px);
+  background: rgba(0, 0, 0, 0.4);
   color: $white;
   pointer-events: none;
+  z-index: 5;
+}
+
+.countdownBadge {
+  @include textTitle(ui(12px), ui(16px));
+  background: rgba(0, 0, 0, 0.7);
+  padding: ui(2px) ui(10px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: $white;
+  letter-spacing: 0.5px;
+}
+
+.countdownNumber {
   @include textTitle(ui(64px), ui(64px));
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: $white;
+  pointer-events: none;
+  z-index: 10;
+  animation: flashFade 200ms ease-out forwards;
+}
+
+@keyframes flashFade {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
 }

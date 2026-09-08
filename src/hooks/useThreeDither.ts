@@ -143,14 +143,18 @@ export function useThreeDither(
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (w && h) {
-        renderer.setSize(w, h, false);
+        const pe = w / h; // screen aspect ratio
+        const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio : 1, 2);
+        const targetWidth = Math.max(Math.round(w * dpr), Math.round(options.resolution));
+        const targetHeight = Math.round(targetWidth / pe);
+        renderer.setPixelRatio(1);
+        renderer.setSize(targetWidth, targetHeight, false);
 
         // Update canvas size uniforms
         material.uniforms.u_canvasSize.value.set(w, h);
         material.uniforms.u_halftoneRadius.value = Math.max(2.0, w / options.resolution);
 
         // Grid cells for standard dither modes (Bayer, Floyd)
-        const pe = w / h; // screen aspect ratio
         const re = Math.max(4, Math.floor(options.resolution));
         const ve = Math.max(4, Math.floor(re / pe));
         material.uniforms.u_res.value.set(re, ve);
@@ -221,10 +225,18 @@ export function useThreeDither(
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (w && h) {
+      const pe = w / h;
+      const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio : 1, 2);
+      const targetWidth = Math.max(Math.round(w * dpr), Math.round(options.resolution));
+      const targetHeight = Math.round(targetWidth / pe);
+      if (rendererRef.current) {
+        rendererRef.current.setPixelRatio(1);
+        rendererRef.current.setSize(targetWidth, targetHeight, false);
+      }
+
       material.uniforms.u_canvasSize.value.set(w, h);
       material.uniforms.u_halftoneRadius.value = Math.max(2.0, w / options.resolution);
 
-      const pe = w / h;
       const re = Math.max(4, Math.floor(options.resolution));
       const ve = Math.max(4, Math.floor(re / pe));
       material.uniforms.u_res.value.set(re, ve);
