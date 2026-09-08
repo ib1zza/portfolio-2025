@@ -95,32 +95,6 @@ const toGeneratedFileItem = (record: GeneratedFileRecord): FileSystemItem => ({
 
 // ─── Portfolio-derived items ───────────────────────────────────────────────────
 
-const contactShortcutItems = portfolio.contacts.reduce<
-  Record<string, FileSystemItem>
->((items, contact) => {
-  const icon = contact.label.toLowerCase();
-
-  if (
-    icon !== "vk" &&
-    icon !== "telegram" &&
-    icon !== "email" &&
-    icon !== "github"
-  ) {
-    return items;
-  }
-
-  items[`contact-${icon}`] = {
-    id: `contact-${icon}`,
-    name: contact.label,
-    type: "link",
-    parentId: "contact",
-    href: contact.href,
-    icon,
-  };
-
-  return items;
-}, {});
-
 const projectIdToSectionMap = new Map(
   portfolio.projectSections.flatMap((section) =>
     section.projectIds.map((projectId) => [projectId, section] as const),
@@ -296,7 +270,8 @@ export const applyTrashedItemIds = (
       };
     }
 
-    next[id] = { ...item, parentId: "trash" };
+    const { position: _unusedPos, ...cleanItem } = item;
+    next[id] = { ...cleanItem, parentId: "trash" };
     trashChildren.add(id);
   }
 
@@ -394,13 +369,7 @@ export const createInitialItems = (
       type: "folder",
       parentId: "root",
       position: { x: 0, y: 0 },
-      children: [
-        "contact-telegram",
-        "contact-vk",
-        "contact-email",
-        "contact-github",
-        "contactReadme",
-      ],
+      children: ["chooser", "contactReadme"],
     },
     contactReadme: {
       id: "contactReadme",
@@ -557,6 +526,24 @@ export const createInitialItems = (
       content: "",
       documentStyle: "easter-eggs-log",
     },
+    aboutThisMacintosh: {
+      id: "aboutThisMacintosh",
+      name: "About This Macintosh",
+      type: "file",
+      parentId: "systemFolder",
+      position: { x: 0, y: 0 },
+      content: "",
+      documentStyle: "about-macintosh",
+    },
+    welcome: {
+      id: "welcome",
+      name: "Welcome to This Macintosh",
+      type: "file",
+      parentId: "systemFolder",
+      position: { x: 0, y: 0 },
+      content: "",
+      documentStyle: "welcome",
+    },
     timeMachineHd: {
       id: "timeMachineHd",
       name: "Time Machine HD",
@@ -682,7 +669,7 @@ export const createInitialItems = (
       id: "chooser",
       name: "Chooser",
       type: "app",
-      parentId: "applications",
+      parentId: "contact",
       app: "chooser",
     },
     puzzle: {
@@ -716,7 +703,6 @@ export const createInitialItems = (
     },
     ...savedIconItems,
     ...generatedMediaItems,
-    ...contactShortcutItems,
     ...sectionItems,
     ...projectItems,
     ...workDiskItems,

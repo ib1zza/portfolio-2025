@@ -155,4 +155,21 @@ describe('PopupSelect', () => {
     // Should have called onChange
     expect(handleChange).toHaveBeenCalledWith('b');
   });
+
+  it('supports stacked layout and custom className', () => {
+    const { container } = render(
+      <PopupSelect
+        label="Theme"
+        value="a"
+        options={options}
+        onChange={() => {}}
+        stacked
+        className="custom-class"
+      />,
+    );
+
+    const root = container.firstElementChild;
+    expect(root).toHaveClass('custom-class');
+    expect(root?.className).toContain('stacked');
+  });
 });

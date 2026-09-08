@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
+import CheckmarkSvg from "../../../assets/icons/checkmark.svg?react";
 import s from "./PopupSelect.module.scss";
 
 export interface PopupSelectOption<T extends string> {
@@ -14,7 +15,9 @@ interface PopupSelectProps<T extends string> {
   value: T;
   options: Array<PopupSelectOption<T>>;
   onChange: (value: T) => void;
+  stacked?: boolean;
   stackedOnMobile?: boolean;
+  className?: string;
 }
 
 type PopupControlStyle = CSSProperties & {
@@ -26,7 +29,9 @@ function PopupSelectComponent<T extends string>({
   value,
   options,
   onChange,
+  stacked = false,
   stackedOnMobile = false,
+  className,
 }: PopupSelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -85,10 +90,15 @@ function PopupSelectComponent<T extends string>({
   return (
     <div
       ref={popupRef}
-      className={clsx(s.popup, {
-        [s.openRoot]: isOpen,
-        [s.stackedOnMobile]: stackedOnMobile,
-      })}
+      className={clsx(
+        s.popup,
+        {
+          [s.openRoot]: isOpen,
+          [s.stacked]: stacked,
+          [s.stackedOnMobile]: stackedOnMobile,
+        },
+        className,
+      )}
       onBlur={(event) => {
         const nextFocus = event.relatedTarget;
 
@@ -177,7 +187,9 @@ function PopupSelectComponent<T extends string>({
                   chooseOption(option.value);
                 }}
               >
-                <span className={s.menuCheck} aria-hidden="true" />
+                <span className={s.menuCheck} aria-hidden="true">
+                  <CheckmarkSvg />
+                </span>
                 <span>{option.label}</span>
               </button>
             ))}

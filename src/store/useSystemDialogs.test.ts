@@ -4,8 +4,8 @@ import { useSystemDialogs } from "./useSystemDialogs";
 
 describe("useSystemDialogs", () => {
   it("opens, shuts down, and restarts without resetting finder", () => {
-    useSystemDialogs.getState().openDialog("welcome");
-    expect(useSystemDialogs.getState().dialog).toBe("welcome");
+    useSystemDialogs.getState().openDialog("print");
+    expect(useSystemDialogs.getState().dialog).toBe("print");
 
     useSystemDialogs.getState().openDialog("shut-down");
     expect(useSystemDialogs.getState().dialog).toBe("shut-down");

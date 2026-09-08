@@ -300,6 +300,8 @@ describe("SoundManager", () => {
     manager.playSpaceInvadersPlayerHit();
     manager.playSpaceInvadersGameOver();
     manager.playSpaceInvadersWin();
+    manager.playEasterEggFound();
+    manager.playSystemCrashSound();
 
     // AudioContext should not be instantiated for actual playback if disabled
     expect(constructorSpy).not.toHaveBeenCalled();
@@ -310,5 +312,36 @@ describe("SoundManager", () => {
 
     expect(lastContextInstance).not.toBeNull();
     expect(lastContextInstance!.createOscillator).toHaveBeenCalled();
+  });
+
+  it("should play easter egg found sound", () => {
+    manager.playEasterEggFound();
+
+    expect(lastContextInstance).not.toBeNull();
+    const instance = lastContextInstance!;
+    expect(instance.createOscillator).toHaveBeenCalled();
+    expect(instance.createGain).toHaveBeenCalled();
+  });
+
+  it("should play system crash sound", () => {
+    manager.playSystemCrashSound();
+
+    expect(lastContextInstance).not.toBeNull();
+    const instance = lastContextInstance!;
+    expect(instance.createOscillator).toHaveBeenCalled();
+    expect(instance.createBufferSource).toHaveBeenCalled();
+    expect(instance.createBiquadFilter).toHaveBeenCalled();
+    expect(instance.createGain).toHaveBeenCalled();
+  });
+
+  it("should start and stop retro beat", () => {
+    expect(manager.isRetroBeatActive()).toBe(false);
+
+    manager.startRetroBeat();
+    expect(manager.isRetroBeatActive()).toBe(true);
+    expect(lastContextInstance).not.toBeNull();
+
+    manager.stopRetroBeat();
+    expect(manager.isRetroBeatActive()).toBe(false);
   });
 });

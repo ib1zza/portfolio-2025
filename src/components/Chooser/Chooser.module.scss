@@ -18,20 +18,37 @@
   padding: ui(6px);
   list-style: none;
   overflow: auto;
-}
 
-.list button {
-  display: grid;
-  grid-template-columns: ui(32px) minmax(0, 1fr);
-  align-items: center;
-  gap: ui(8px);
-  width: 100%;
-  margin: 0;
-  padding: ui(4px);
-  border: 0;
-  background: transparent;
-  text-align: left;
-  @include textMain(ui(12px), ui(16px));
+  button {
+    display: grid;
+    grid-template-columns: ui(32px) minmax(0, 1fr);
+    align-items: center;
+    gap: ui(8px);
+    width: 100%;
+    margin: 0;
+    padding: ui(4px);
+    border: 0;
+    background: transparent;
+    text-align: left;
+    outline: none;
+    @include textMain(ui(12px), ui(16px));
+
+    svg {
+      width: ui(32px);
+      height: ui(32px);
+      display: block;
+      flex-shrink: 0;
+    }
+
+    &.selected {
+      background: $black;
+      color: $white;
+
+      svg {
+        filter: invert(1);
+      }
+    }
+  }
 }
 
 .selected {

@@ -1,20 +1,60 @@
-.scrapbook {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  height: 100%;
-  min-height: ui(220px);
-  background: $white;
-}
+@use "../../global/styles/vars" as *;
+@use "../../global/styles/mixins" as *;
 
-.page {
-  display: grid;
-  place-items: center;
+.scrapbook {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: $white;
-  cursor: grab;
 }
 
-.page:active {
+.frameWrapper {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: ui(8px) ui(12px) ui(8px) ui(12px);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.frameOuter {
+  border: ui(2px) solid $black;
+  padding: ui(2px);
+  background: $white;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.frameInner {
+  border: var(--line-size) solid $black;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: $white;
+  cursor: grab;
+  position: relative;
+  overflow: hidden;
+}
+
+.frameInner:active {
   cursor: grabbing;
 }
 
@@ -22,13 +62,23 @@
   @include textMain(ui(12px), ui(16px));
   padding: ui(16px);
   text-align: center;
+  color: $black;
+  user-select: none;
 }
 
 .clip {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  width: 512px;
+  height: 512px;
   max-width: 100%;
   max-height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
   image-rendering: pixelated;
   pointer-events: none;
+  user-select: none;
 }
 
 .ghost {
@@ -40,16 +90,97 @@
   pointer-events: none;
 }
 
-.nav {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: ui(8px);
-  padding: ui(8px);
-  border-top: $border;
+.scrollBar {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  margin-inline: ui(12px);
+  width: calc(100% - #{ui(24px)});
+  height: var(--window-scrollbar-size);
+  border: var(--line-size) solid $black;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  background: $white;
 }
 
-.status {
+.navButton {
+  width: calc(var(--window-scrollbar-size) + var(--line-size));
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: $white;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+
+  svg {
+    width: ui(12px);
+    height: ui(10px);
+    display: block;
+  }
+
+  
+}
+
+.navButtonLeft {
+  border-right: var(--line-size) solid $black;
+
+  svg {
+    transform: rotate(270deg);
+  }
+}
+
+.navButtonRight {
+  border-left: var(--line-size) solid $black;
+
+  svg {
+    transform: rotate(90deg);
+  }
+}
+
+.track {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  @include pattern-scroll;
+  overflow: hidden;
+  cursor: pointer;
+
+  &.emptyTrack {
+    background: $white;
+    cursor: default;
+  }
+}
+
+.thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--window-scrollbar-size);
+  background: $white;
+  border-inline: var(--line-size) solid $black;
+  box-sizing: border-box;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: ui(3px) ui(12px) ui(4px) ui(12px);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  background: $white;
+}
+
+.counter,
+.fileType {
   @include textMain(ui(12px), ui(16px));
-  text-align: center;
+  font-family: var(--font-chicago), sans-serif;
+  color: $black;
+  user-select: none;
 }

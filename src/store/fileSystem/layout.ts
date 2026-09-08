@@ -133,7 +133,23 @@ const getDesktopGridPosition = (index: number) => {
   const startY = scaleUiValue(DESKTOP_GRID.startY);
   const stepX = scaleUiValue(DESKTOP_GRID.stepX);
   const stepY = scaleUiValue(DESKTOP_GRID.stepY);
-  const columns = Math.max(1, Math.floor((width - startX * 2) / stepX));
+  const right = scaleUiValue(DESKTOP_TRASH.right);
+  const iconWidth = scaleUiValue(DESKTOP_TRASH.width);
+
+  const trash = getTrashPosition();
+  const maxY = Math.max(startY, trash.y - stepY);
+  const availableHeight = Math.max(stepY, maxY - startY);
+  const disksPerColumn = Math.max(1, Math.floor(availableHeight / stepY) + 1);
+  const diskColumns = disksPerColumn < 2 ? 2 : 1;
+
+  // Reserve space on the right for disk columns, right margin, and safe clearance for label overhangs
+  const reservedRight =
+    right +
+    iconWidth +
+    (diskColumns - 1) * stepX +
+    scaleUiValue(48);
+
+  const columns = Math.max(1, Math.floor((width - startX - reservedRight) / stepX));
 
   return {
     x: startX + (index % columns) * stepX,
@@ -306,15 +322,31 @@ export const recalculateRootPositions = (
 
   const siblings = getChildItems(items, "root");
   const nextItems = { ...items };
+  const { width: stageWidth, height: stageHeight } = getStageSize();
+  const topbarHeight = 24;
+  const iconWidth = scaleUiValue(DESKTOP_TRASH.width);
+  const iconHeight = scaleUiValue(DESKTOP_TRASH.height);
 
   for (const child of siblings) {
     if (child.parentId === "root") {
       const isAutoLayout = isAutoLayoutRootItemId(child.id);
       const position = getCleanRootPosition(child, siblings);
 
+      let finalPosition = position;
+      if (!isAutoLayout && itemPositions[child.id]) {
+        const custom = itemPositions[child.id];
+        finalPosition = {
+          x: Math.max(0, Math.min(custom.x, Math.max(0, stageWidth - iconWidth))),
+          y: Math.max(
+            topbarHeight,
+            Math.min(custom.y, Math.max(topbarHeight, stageHeight - iconHeight)),
+          ),
+        };
+      }
+
       nextItems[child.id] = {
         ...child,
-        position: isAutoLayout ? position : (itemPositions[child.id] ?? position),
+        position: finalPosition,
       };
     }
   }

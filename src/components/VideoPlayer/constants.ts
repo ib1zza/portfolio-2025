@@ -13,6 +13,9 @@ export const RESOLUTION_OPTIONS = [
   { value: "256", label: "256" },
   { value: "320", label: "320" },
   { value: "480", label: "480" },
+  { value: "640", label: "640" },
+  { value: "720", label: "720" },
+  { value: "1080", label: "1080" },
 ];
 
 export const MATRIX_OPTIONS = [

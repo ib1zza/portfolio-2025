@@ -37,10 +37,25 @@ export interface ExitSceneLightDebug {
   helperSize: number;
 }
 
+export interface ExitSceneProjectorDebug {
+  position: [number, number, number];
+  rotationDeg: [number, number, number];
+  width: number;
+  height: number;
+  scale: number;
+  wallZ: number;
+  lightIntensity: number;
+  cameraDistance: number;
+  cameraHeightOffset: number;
+  cameraTargetOffsetY: number;
+  frameInset?: number;
+}
+
 export interface ExitSceneDebugState {
   crt: ExitSceneCrtDebug;
   lamp: ExitSceneLampDebug;
   lights: ExitSceneLightDebug;
+  projector: ExitSceneProjectorDebug;
 }
 
 /** Defaults match ExitSceneOverlay desk height (DESK_TOP_Y = 2.45). */
@@ -78,5 +93,18 @@ export const DEFAULT_EXIT_SCENE_DEBUG: ExitSceneDebugState = {
     fillOffset: [0, 0, -0.14],
     showHelpers: false,
     helperSize: 0.2,
+  },
+  projector: {
+    position: [0.18, 5.71, -3.04],
+    rotationDeg: [0, 0, 0],
+    width: 5.18,
+    height: 3.08,
+    scale: 1,
+    wallZ: -3.21,
+    lightIntensity: 2.05,
+    cameraDistance: 7.4,
+    cameraHeightOffset: 1.5,
+    cameraTargetOffsetY: 1.2,
+    frameInset: 32,
   },
 };

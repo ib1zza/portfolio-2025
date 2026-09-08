@@ -1,7 +1,7 @@
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import clsx from "clsx";
 
-import { MacButton } from "../UIKit";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 import { useScrapbook } from "../../features/scrapbook/useScrapbook";
@@ -28,16 +28,39 @@ const writeClipToClipboard = async (dataUrl: string) => {
   }
 };
 
+const ArrowIcon = () => (
+  <svg
+    width="12"
+    height="10"
+    viewBox="0 0 12 10"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M7 0H5V1H4V2H3V3H2V4H1V5H0V6H3V10H9V6H12V5H11V4H10V3H9V2H8V1H7V0ZM7 1V2H8V3H9V4H10V5H8V9H4V5H2V4H3V3H4V2H5V1H7Z"
+      fill="black"
+    />
+    <path d="M7 1H5V2H4V3H3V4H2V5H4V9H8V5H10V4H9V3H8V2H7V1Z" fill="white" />
+  </svg>
+);
+
 export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
   const clips = useScrapbook((state) => state.clips);
   const index = useScrapbook((state) => state.index);
   const prev = useScrapbook((state) => state.prev);
   const next = useScrapbook((state) => state.next);
+  const setIndex = useScrapbook((state) => state.setIndex);
   const removeCurrent = useScrapbook((state) => state.removeCurrent);
   const addFromSource = useScrapbook((state) => state.addFromSource);
   const addGeneratedFile = useFileSystem((state) => state.addGeneratedFile);
   const current = clips[index];
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
+
+  const trackRef = useRef<HTMLDivElement>(null);
+  const isDraggingThumbRef = useRef(false);
 
   const copyToDesktop = useCallback(() => {
     if (!current) return;
@@ -83,13 +106,44 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
     void addFromSource(fileUrl, name);
   });
 
+  const pointerCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(
+    () => () => {
+      pointerCleanupRef.current?.();
+    },
+    [],
+  );
+
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (!current || event.button !== 0) return;
 
       const origin = { x: event.clientX, y: event.clientY };
       let dragged = false;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      const element = event.currentTarget;
+      const pointerId = event.pointerId;
+
+      try {
+        element.setPointerCapture?.(pointerId);
+      } catch {
+        // Ignore if pointer capture fails
+      }
+
+      const cleanup = () => {
+        try {
+          if (element.hasPointerCapture?.(pointerId)) {
+            element.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignore if pointer capture is not held or element is detached
+        }
+        window.removeEventListener("pointermove", handleMove);
+        window.removeEventListener("pointerup", handleUp);
+        window.removeEventListener("pointercancel", handleUp);
+        pointerCleanupRef.current = null;
+        setGhost(null);
+      };
 
       const handleMove = (moveEvent: PointerEvent) => {
         if (
@@ -102,11 +156,8 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
       };
 
       const handleUp = (upEvent: PointerEvent) => {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-        window.removeEventListener("pointermove", handleMove);
-        window.removeEventListener("pointerup", handleUp);
-        setGhost(null);
-        if (!dragged) return;
+        cleanup();
+        if (!dragged || upEvent.type === "pointercancel") return;
 
         const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
         const overWindow = target?.closest<HTMLElement>("[data-window-id]");
@@ -115,41 +166,184 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
         copyToDesktop();
       };
 
+      pointerCleanupRef.current = cleanup;
       window.addEventListener("pointermove", handleMove);
       window.addEventListener("pointerup", handleUp);
+      window.addEventListener("pointercancel", handleUp);
     },
     [copyToDesktop, current, windowId],
   );
 
+  const handleThumbPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (clips.length <= 1 || event.button !== 0) return;
+      event.stopPropagation();
+      event.preventDefault();
+
+      const track = trackRef.current;
+      if (!track) return;
+
+      const trackRect = track.getBoundingClientRect();
+      const thumbWidth = event.currentTarget.offsetWidth || 14;
+      const travel = trackRect.width - thumbWidth;
+      if (travel <= 0) return;
+
+      isDraggingThumbRef.current = true;
+      const pointerId = event.pointerId;
+      const thumbEl = event.currentTarget;
+
+      try {
+        thumbEl.setPointerCapture?.(pointerId);
+      } catch {
+        // Ignore
+      }
+
+      const updateIndexFromPointer = (clientX: number) => {
+        const offset = clientX - trackRect.left - thumbWidth / 2;
+        const ratio = Math.max(0, Math.min(1, offset / travel));
+        const targetIndex = Math.round(ratio * (clips.length - 1));
+        setIndex(targetIndex);
+      };
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        updateIndexFromPointer(moveEvent.clientX);
+      };
+
+      const handlePointerUp = () => {
+        isDraggingThumbRef.current = false;
+        try {
+          if (thumbEl.hasPointerCapture?.(pointerId)) {
+            thumbEl.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignore
+        }
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointercancel", handlePointerUp);
+      };
+
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
+      window.addEventListener("pointercancel", handlePointerUp);
+    },
+    [clips.length, setIndex],
+  );
+
+  const handleTrackPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (clips.length <= 1 || event.button !== 0) return;
+      if (isDraggingThumbRef.current) return;
+
+      const track = trackRef.current;
+      if (!track) return;
+
+      const trackRect = track.getBoundingClientRect();
+      const thumbEl = track.querySelector<HTMLDivElement>(`.${s.thumb}`);
+      const thumbWidth = thumbEl?.offsetWidth || 14;
+      const travel = trackRect.width - thumbWidth;
+      if (travel <= 0) return;
+
+      const clickOffset = event.clientX - trackRect.left;
+      const currentThumbLeft = (index / (clips.length - 1)) * travel;
+
+      if (clickOffset < currentThumbLeft) {
+        prev();
+      } else if (clickOffset > currentThumbLeft + thumbWidth) {
+        next();
+      }
+    },
+    [clips.length, index, next, prev],
+  );
+
+  const thumbStyle = useMemo(() => {
+    if (clips.length <= 1) {
+      return { left: 0 };
+    }
+    const ratio = index / (clips.length - 1);
+    return {
+      left: `calc(${ratio * 100}% - ${ratio} * var(--window-scrollbar-size))`,
+    };
+  }, [clips.length, index]);
+
+  const hasClips = clips.length > 0;
+  const showThumb = clips.length > 0;
+
   return (
     <div className={s.scrapbook}>
-      <div
-        className={s.page}
-        onPointerDown={handlePointerDown}
-        role="img"
-        aria-label={current ? current.name : "Empty scrapbook"}
-      >
-        {current ? (
-          <img className={s.clip} src={current.dataUrl} alt={current.name} />
-        ) : (
-          <p className={s.empty}>The Scrapbook is empty.</p>
-        )}
+      <div className={s.frameWrapper}>
+        <div className={s.frameOuter}>
+          <div
+            className={s.frameInner}
+            onPointerDown={handlePointerDown}
+            role={current ? undefined : "region"}
+            aria-label={current ? undefined : "Empty scrapbook"}
+          >
+            {current ? (
+              <img
+                className={s.clip}
+                src={current.dataUrl}
+                alt={current.name}
+                width={512}
+                height={512}
+              />
+            ) : (
+              <p className={s.empty}>The Scrapbook is empty.</p>
+            )}
+          </div>
+        </div>
       </div>
-      <div className={s.nav}>
-        <MacButton type="button" onClick={prev} disabled={!current || index === 0}>
-          &lt;
-        </MacButton>
-        <span className={s.status}>
-          {clips.length === 0 ? "0 of 0" : `${index + 1} of ${clips.length}`}
-        </span>
-        <MacButton
+
+      <div className={s.scrollBar}>
+        <button
           type="button"
+          className={clsx(s.navButton, s.navButtonLeft)}
+          onClick={prev}
+          disabled={!current || index === 0}
+          aria-label="<"
+        >
+          <ArrowIcon />
+        </button>
+
+        <div
+          ref={trackRef}
+          className={clsx(s.track, {
+            [s.emptyTrack]: clips.length <= 1,
+          })}
+          onPointerDown={handleTrackPointerDown}
+        >
+          {showThumb && (
+            <div
+              className={s.thumb}
+              style={thumbStyle}
+              onPointerDown={handleThumbPointerDown}
+              role="slider"
+              aria-valuenow={hasClips ? index + 1 : 0}
+              aria-valuemin={hasClips ? 1 : 0}
+              aria-valuemax={clips.length}
+              aria-label="Scrapbook scroll"
+            />
+          )}
+        </div>
+
+        <button
+          type="button"
+          className={clsx(s.navButton, s.navButtonRight)}
           onClick={next}
           disabled={!current || index >= clips.length - 1}
+          aria-label=">"
         >
-          &gt;
-        </MacButton>
+          <ArrowIcon />
+        </button>
       </div>
+
+      <div className={s.footer}>
+        <span className={s.counter}>
+          {clips.length === 0 ? "0 / 0" : `${index + 1} / ${clips.length}`}
+        </span>
+        <span className={s.fileType}>PICT</span>
+      </div>
+
       {ghost && current ? (
         <img
           className={s.ghost}

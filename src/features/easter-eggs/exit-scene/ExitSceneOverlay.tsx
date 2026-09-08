@@ -35,6 +35,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { getAssetPath } from "../../../utils/assets";
+import { soundManager } from "../../../utils/soundManager";
 import { getStageViewport, type StageViewport } from "../../../utils/stageViewport";
 import {
   DEFAULT_EXIT_SCENE_DEBUG,
@@ -47,9 +48,23 @@ import {
   type MacintoshModel,
   preloadMacintoshModel,
 } from "./macintoshModelLoader";
+import { EASTER_EGG_DEFINITIONS } from "../easterEggDefinitions";
+import { useEasterEggProgress } from "../useEasterEggProgress";
+import { ProjectorScreen } from "./ProjectorScreen";
 import s from "./ExitSceneOverlay.module.scss";
 
-const EXIT_SCENE_DEBUG = import.meta.env.VITE_EXIT_SCENE_DEBUG === "true";
+const isExitSceneDebugActive = () => {
+  if (typeof window === "undefined") return false;
+  return (
+    import.meta.env.VITE_EXIT_SCENE_DEBUG === "true" ||
+    (import.meta.env.DEV &&
+      (new URLSearchParams(window.location.search).has("debug") ||
+        new URLSearchParams(window.location.search).has("leva") ||
+        new URLSearchParams(window.location.search).has("debug_exit")))
+  );
+};
+
+const EXIT_SCENE_DEBUG = isExitSceneDebugActive();
 const ExitSceneLeva = EXIT_SCENE_DEBUG
   ? lazy(() =>
       import("./ExitSceneLeva").then((module) => ({
@@ -573,6 +588,17 @@ function RoomScene({
     onRegisterInvalidate(invalidate);
   }, [invalidate, onRegisterInvalidate]);
 
+  const isAllPriorEggsFound = useEasterEggProgress((state) =>
+    EASTER_EGG_DEFINITIONS.filter((egg) => egg.id !== "exit-room").every((egg) =>
+      state.foundEggIds.includes(egg.id),
+    ),
+  );
+  const showProjector =
+    isAllPriorEggsFound ||
+    EXIT_SCENE_DEBUG ||
+    (typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).has("projector"));
+
   const { screen } = macintosh;
   const align = sceneDebug.crt;
 
@@ -607,6 +633,16 @@ function RoomScene({
       .clone()
       .addScaledVector(normal, nearDistance);
 
+    const orbitRadius = showProjector
+      ? sceneDebug.projector.cameraDistance
+      : ORBIT_RADIUS;
+    const farHeight = showProjector
+      ? screenY + sceneDebug.projector.cameraHeightOffset
+      : screenY + 0.35;
+    const targetOffsetY = showProjector
+      ? sceneDebug.projector.cameraTargetOffsetY
+      : 0;
+
     return {
       screenX,
       screenY,
@@ -621,14 +657,24 @@ function RoomScene({
       nearTarget,
       nearUp,
       farUp: new Vector3(0, 1, 0),
-      farPosition: new Vector3(0, screenY + 0.35, ORBIT_RADIUS),
+      farPosition: new Vector3(0, farHeight, orbitRadius),
+      orbitRadius,
       orbitTarget: new Vector3(
         0,
-        DESK_TOP_Y + screen.caseHeight * 0.42,
+        DESK_TOP_Y + screen.caseHeight * 0.42 + targetOffsetY,
         MAC_Z + screen.caseFront * 0.15,
       ),
     };
-  }, [align, screen, size.height, stageFrame.height]);
+  }, [
+    align,
+    screen,
+    sceneDebug.projector.cameraDistance,
+    sceneDebug.projector.cameraHeightOffset,
+    sceneDebug.projector.cameraTargetOffsetY,
+    showProjector,
+    size.height,
+    stageFrame.height,
+  ]);
 
   const returnStartRef = useRef(layout.farPosition.clone());
   const returnStartUpRef = useRef(layout.farUp.clone());
@@ -801,9 +847,9 @@ function RoomScene({
     );
 
     state.camera.position.set(
-      Math.sin(currentYawRef.current) * ORBIT_RADIUS,
+      Math.sin(currentYawRef.current) * layout.orbitRadius,
       layout.farPosition.y + currentPitchRef.current * 2.1,
-      Math.cos(currentYawRef.current) * ORBIT_RADIUS,
+      Math.cos(currentYawRef.current) * layout.orbitRadius,
     );
     state.camera.up.copy(layout.farUp);
     state.camera.lookAt(layout.orbitTarget);
@@ -819,6 +865,7 @@ function RoomScene({
   return (
     <>
       <RoomPrimitives lamp={sceneDebug.lamp} lights={sceneDebug.lights} />
+      {showProjector && <ProjectorScreen debug={sceneDebug.projector} />}
       <group position={[0, DESK_TOP_Y, MAC_Z]}>
         <primitive
           object={macintosh.object}
@@ -910,6 +957,19 @@ export function ExitSceneOverlay({
   useEffect(() => {
     failureRef.current = onFailure;
   }, [onFailure]);
+
+  useEffect(() => {
+    soundManager.startRetroBeat();
+    return () => {
+      soundManager.stopRetroBeat();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase === "returning") {
+      soundManager.stopRetroBeat();
+    }
+  }, [phase]);
 
   useEffect(() => {
     const syncStage = () => setStageFrame(getStageViewport());

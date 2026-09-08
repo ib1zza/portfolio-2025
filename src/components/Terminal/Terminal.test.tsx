@@ -106,6 +106,16 @@ describe('Terminal', () => {
     expect(screen.queryByText(/List directory contents/i)).not.toBeInTheDocument();
   });
 
+  test('shows exit and logout in help command output', () => {
+    render(<Terminal windowId="test-terminal" />);
+    const input = screen.getByRole('textbox');
+
+    fireEvent.change(input, { target: { value: 'help' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+
+    expect(screen.getByText(/Disconnect session and step away from desktop/i)).toBeInTheDocument();
+  });
+
   test('activates the exit experience after logging the command', () => {
     render(<Terminal windowId="test-terminal" />);
     const input = screen.getByRole('textbox');
@@ -114,6 +124,17 @@ describe('Terminal', () => {
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
 
     expect(screen.getByText(/macintosh:\/ > exit/i)).toBeInTheDocument();
+    expect(requestExitExperience).toHaveBeenCalledTimes(1);
+  });
+
+  test('activates the exit experience using logout alias', () => {
+    render(<Terminal windowId="test-terminal" />);
+    const input = screen.getByRole('textbox');
+
+    fireEvent.change(input, { target: { value: 'logout' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+
+    expect(screen.getByText(/macintosh:\/ > logout/i)).toBeInTheDocument();
     expect(requestExitExperience).toHaveBeenCalledTimes(1);
   });
 });

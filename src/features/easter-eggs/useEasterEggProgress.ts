@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { soundManager } from "../../utils/soundManager";
 import { createThrottledLocalStorage } from "../../utils/storage";
 import {
   EASTER_EGG_DEFINITIONS,
@@ -11,6 +12,7 @@ interface EasterEggProgressStore {
   foundEggIds: EasterEggId[];
   markFound: (eggId: EasterEggId) => void;
   resetProgress: () => void;
+  unlockAll: () => void;
 }
 
 const STORAGE_KEY = "portfolio-2025-easter-egg-progress";
@@ -27,14 +29,19 @@ export const useEasterEggProgress = create<EasterEggProgressStore>()(
     (set) => ({
       foundEggIds: [],
       markFound: (eggId) => {
-        set((state) =>
-          state.foundEggIds.includes(eggId)
-            ? state
-            : { foundEggIds: [...state.foundEggIds, eggId] },
-        );
+        set((state) => {
+          if (state.foundEggIds.includes(eggId)) return state;
+          if (eggId !== "trash-bomb") {
+            soundManager.playEasterEggFound();
+          }
+          return { foundEggIds: [...state.foundEggIds, eggId] };
+        });
       },
       resetProgress: () => {
         set({ foundEggIds: [] });
+      },
+      unlockAll: () => {
+        set({ foundEggIds: EASTER_EGG_DEFINITIONS.map((egg) => egg.id) });
       },
     }),
     {

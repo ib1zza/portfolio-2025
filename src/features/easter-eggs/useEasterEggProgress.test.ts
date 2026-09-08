@@ -47,4 +47,10 @@ describe('useEasterEggProgress', () => {
     resetProgress();
     expect(useEasterEggProgress.getState().foundEggIds).toEqual([]);
   });
+
+  test('unlockAll populates all easter egg ids', () => {
+    const { unlockAll } = useEasterEggProgress.getState();
+    unlockAll();
+    expect(useEasterEggProgress.getState().foundEggIds).toHaveLength(9);
+  });
 });

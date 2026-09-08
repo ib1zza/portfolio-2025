@@ -33,7 +33,12 @@ export type DocumentBlock =
 export interface FileItem extends BaseItem {
   type: "file";
   content: string | DocumentBlock[];
-  documentStyle?: "default" | "centered-note" | "easter-eggs-log";
+  documentStyle?:
+    | "default"
+    | "centered-note"
+    | "easter-eggs-log"
+    | "about-macintosh"
+    | "welcome";
   openWithApp?: WindowAppId;
   fileUrl?: string;
 }

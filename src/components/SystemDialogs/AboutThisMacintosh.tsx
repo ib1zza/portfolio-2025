@@ -1,32 +1,57 @@
-import { memo } from "react";
+import { memo, useCallback } from "react";
 
-import { MacAlertDialog, MacButton } from "../UIKit";
+import { MacButton } from "../UIKit";
 import { getAssetPath } from "../../utils/assets";
 import { formatMemoryKb, getMacintoshMemory } from "../../utils/macintoshMemory";
 import { downloadMikhailDisk } from "../../features/disk-copy/diskCopy";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
 import { useWindowManager } from "../../store/useWindowManager";
+import { useFileSystem } from "../../store/useFileSystem";
+import { getItemWindowOpenConfig } from "../../store/fileSystem/resolveItem";
 import s from "./AboutThisMacintosh.module.scss";
 
-interface AboutThisMacintoshProps {
-  onClose: () => void;
-  onHire: () => void;
+export interface AboutThisMacintoshProps {
+  onClose?: () => void;
+  onHire?: () => void;
 }
 
 export const AboutThisMacintosh = memo(function AboutThisMacintosh({
-  onClose,
+  onClose: _onClose,
   onHire,
 }: AboutThisMacintoshProps) {
   const windowIds = useWindowManager((state) => state.windowIds);
   const windows = useWindowManager((state) => state.windows);
+  const openWindow = useWindowManager((state) => state.openWindow);
   const { isPirateMacRevealed, recordAboutHappyMacClick } = useEasterEggs();
   const memory = getMacintoshMemory(windowIds.length);
   const openApps = windowIds
     .map((id) => windows[id]?.title)
     .filter((title): title is string => Boolean(title));
 
+  const openCvWindow = useCallback(() => {
+    const items = useFileSystem.getState().items;
+    const target = items.mikhailCv;
+    if (!target) {
+      openWindow("mikhailCv", "Mikhail.cv", "mikhailCv");
+      return;
+    }
+    const { preferredSize, windowOptions } = getItemWindowOpenConfig(target);
+    openWindow(
+      target.id,
+      target.name,
+      target.id,
+      undefined,
+      preferredSize,
+      undefined,
+      windowOptions,
+    );
+    useFileSystem.getState().setActive(target.id);
+  }, [openWindow]);
+
+  const handleHire = onHire ?? openCvWindow;
+
   return (
-    <MacAlertDialog title="About This Macintosh" hideCancel onConfirm={onClose} onCancel={onClose}>
+    <article className={s.aboutWindow}>
       <div className={s.about}>
         <div className={s.header}>
           <img
@@ -67,7 +92,7 @@ export const AboutThisMacintosh = memo(function AboutThisMacintosh({
         </div>
 
         <div className={s.actions}>
-          <MacButton className={s.actionButton} type="button" onClick={onHire}>
+          <MacButton className={s.actionButton} type="button" onClick={handleHire}>
             This Macintosh is available for hire
           </MacButton>
           <MacButton
@@ -79,6 +104,6 @@ export const AboutThisMacintosh = memo(function AboutThisMacintosh({
           </MacButton>
         </div>
       </div>
-    </MacAlertDialog>
+    </article>
   );
 });

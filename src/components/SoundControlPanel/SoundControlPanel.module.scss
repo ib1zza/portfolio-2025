@@ -35,9 +35,28 @@
   text-align: right;
 }
 
+.beatRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ui(8px);
+  @include textMain(ui(12px), ui(16px));
+}
+
 .actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: ui(8px);
   margin-top: ui(8px);
+
+  @include mobile-touch {
+    flex-direction: column;
+    align-items: stretch;
+
+    > * {
+      width: 100%;
+    }
+  }
 }
+

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, describe, vi, beforeEach } from 'vitest';
 
 Object.defineProperty(window, 'matchMedia', {
@@ -176,10 +176,25 @@ describe('Topbar', () => {
     );
   });
 
-  test('renders clock', () => {
+  test('renders clock and switches to date for 3 seconds on click', () => {
+    vi.useFakeTimers();
     render(<Topbar />);
     const clockPattern = /^\d{1,2}:\d{2}\s?(AM|PM)?$/i;
-    const clockElements = screen.getAllByText(clockPattern);
-    expect(clockElements.length).toBeGreaterThanOrEqual(1);
+    const clockButton = screen.getByRole('button', { name: /Current time/i });
+    expect(clockButton).toBeInTheDocument();
+    expect(clockButton.textContent).toMatch(clockPattern);
+
+    fireEvent.click(clockButton);
+
+    const now = new Date();
+    const expectedDate = `${now.getDate()}/${now.getMonth() + 1}/${String(now.getFullYear() % 100).padStart(2, '0')}`;
+    expect(clockButton.textContent).toBe(expectedDate);
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(clockButton.textContent).toMatch(clockPattern);
+    vi.useRealTimers();
   });
 });

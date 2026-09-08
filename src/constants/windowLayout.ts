@@ -54,12 +54,14 @@ const SIZE = {
   projectModelSize: { width: 900, height: 440 },
   documentNoteSize: { width: 360, height: 260 },
   terminalSize: { width: 560, height: 360 },
-  chooserSize: { width: 360, height: 270 },
+  chooserSize: { width: 360, height: 280 },
   puzzleSize: { width: 360, height: 400 },
-  scrapbookSize: { width: 380, height: 320 },
+  scrapbookSize: { width: 384, height: 351 },
   soundSize: { width: 320, height: 240 },
   macwebSize: { width: 640, height: 420 },
   reseditSize: { width: 580, height: 380 },
+  aboutMacSize: { width: 360, height: 320 },
+  welcomeSize: { width: 440, height: 255 },
 } as const;
 
 // ─── App → window size map ──────────────────────────────────────────────
@@ -173,6 +175,12 @@ export const getVideoPlayerWindowSize = () => scaleUiSize(SIZE.videoPlayerSize);
 
 export const getDocumentNoteWindowSize = () =>
   scaleUiSize(SIZE.documentNoteSize);
+
+export const getAboutMacWindowSize = () =>
+  scaleUiSize(SIZE.aboutMacSize);
+
+export const getWelcomeWindowSize = () =>
+  scaleUiSize(SIZE.welcomeSize);
 
 export const getProjectModelWindowSize = () => ({
   width: Math.min(scaleUiValue(SIZE.projectModelSize.width), getStageSize().width),

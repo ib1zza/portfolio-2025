@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { FinderIcon } from "../Folder/FinderIcon";
 import { MacButton } from "../UIKit";
@@ -48,6 +49,21 @@ const runAction = (action: ResEditAction) => {
   }
 
   openLinkedWindow(action.itemId);
+};
+
+const renderWithAppleSymbol = (text?: string): ReactNode => {
+  if (!text) return null;
+  if (!text.includes("¤") && !text.includes("")) return text;
+  const parts = text.split(/([¤])/g);
+  return parts.map((part, index) =>
+    part === "¤" || part === "" ? (
+      <span key={index} className={s.appleSymbol}>
+        ¤
+      </span>
+    ) : (
+      part
+    ),
+  );
 };
 
 export const ResEdit = memo(function ResEdit() {
@@ -113,7 +129,7 @@ export const ResEdit = memo(function ResEdit() {
               onClick={() => handleSelect(item)}
               onDoubleClick={() => item.action && runAction(item.action)}
             >
-              {item.name}
+              {renderWithAppleSymbol(item.name)}
             </button>
           </li>
         ))}
@@ -190,16 +206,18 @@ export const ResEdit = memo(function ResEdit() {
 
             {selected.dialogTitle && (
               <div className={s.miniDialog} aria-hidden>
-                <div className={s.miniTitle}>{selected.dialogTitle}</div>
+                <div className={s.miniTitle}>
+                  {renderWithAppleSymbol(selected.dialogTitle)}
+                </div>
                 <p className={s.miniBody}>
                   {selected.id === "ditl-about"
                     ? `Memory: ${formatMemoryKb(memory.usedKb)} used`
-                    : selected.dialogBody}
+                    : renderWithAppleSymbol(selected.dialogBody)}
                 </p>
               </div>
             )}
 
-            <p>{selected.detail}</p>
+            <p>{renderWithAppleSymbol(selected.detail)}</p>
             {selected.cursor && (
               <p className={s.hint}>
                 {isCoarsePointerMode()

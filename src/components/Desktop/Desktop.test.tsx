@@ -32,6 +32,13 @@ const hoisted = vi.hoisted(() => {
         children: [] as string[],
         position: { x: 0, y: 0 },
       },
+      welcome: {
+        id: 'welcome',
+        type: 'file',
+        name: 'Welcome to This Macintosh',
+        parentId: 'systemFolder',
+        documentStyle: 'welcome',
+      },
     } as Record<string, unknown>,
     activeItemId: null as string | null,
     setActive: vi.fn(),
@@ -39,6 +46,7 @@ const hoisted = vi.hoisted(() => {
     cleanUpChildren: vi.fn(),
     resetLayout: vi.fn(),
     upsertSavedIconItem: vi.fn(),
+    syncStagePositions: vi.fn(),
   };
 
   const wmState = {
@@ -56,6 +64,7 @@ const hoisted = vi.hoisted(() => {
     moveWindow: vi.fn(),
     unfocusAll: vi.fn(),
     updateWindowBounds: vi.fn(),
+    clampWindowsToViewport: vi.fn(),
   };
 
   const openWinAnimated = vi.fn();
@@ -135,6 +144,13 @@ describe('Desktop', () => {
         name: 'Desktop',
         children: [],
         position: { x: 0, y: 0 },
+      },
+      welcome: {
+        id: 'welcome',
+        type: 'file',
+        name: 'Welcome to This Macintosh',
+        parentId: 'systemFolder',
+        documentStyle: 'welcome',
       },
     };
     hoisted.wmState.windowIds = [];
@@ -236,12 +252,30 @@ describe('Desktop', () => {
   test('opens welcome on first visit at root', () => {
     useOnboarding.setState({ seen: false });
     renderDesktop();
-    expect(useSystemDialogs.getState().dialog).toBe('welcome');
+    expect(hoisted.openWinAnimated).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'welcome', title: 'Welcome to This Macintosh' }),
+    );
   });
 
   test('does not open welcome after it was seen', () => {
     renderDesktop();
-    expect(useSystemDialogs.getState().dialog).toBeNull();
+    expect(hoisted.openWinAnimated).not.toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'welcome' }),
+    );
+  });
+
+  test('syncs icons and clamps windows on window resize', () => {
+    renderDesktop();
+    fireEvent(window, new Event('resize'));
+    expect(hoisted.fsState.syncStagePositions).toHaveBeenCalled();
+    expect(hoisted.wmState.clampWindowsToViewport).toHaveBeenCalled();
+  });
+
+  test('syncs icons and clamps windows on fullscreenchange', () => {
+    renderDesktop();
+    fireEvent(document, new Event('fullscreenchange'));
+    expect(hoisted.fsState.syncStagePositions).toHaveBeenCalled();
+    expect(hoisted.wmState.clampWindowsToViewport).toHaveBeenCalled();
   });
 
 });

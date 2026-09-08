@@ -125,7 +125,7 @@ export const ModelViewerApp = memo(function ModelViewerApp({
           value={selectedPresetId}
           options={MODEL_PRESETS}
           onChange={setSelectedPresetId}
-          stackedOnMobile
+          stacked
         />
 
         <div className={s.meta}>

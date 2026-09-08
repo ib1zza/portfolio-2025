@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { memo, useEffect, useState, type ReactNode } from "react";
 
 import { MacButton, MacProgress } from "../../../components/UIKit";
@@ -13,19 +14,24 @@ interface DialogFrameProps {
   buttons: ReactNode;
   children: ReactNode;
   title: string;
+  className?: string;
 }
 
-const RESULT_MESSAGES: Record<
-  Exclude<SpecialAction, "defragment-reality" | "reboot-universe">,
-  string
-> = {
-  "increase-creativity": "Creativity increased by 12%.",
+const RESULT_MESSAGES: Record<"calibrate-inspiration", string> = {
   "calibrate-inspiration": "Inspiration levels nominal.",
 };
 
-const DialogFrame = ({ buttons, children, title }: DialogFrameProps) => (
+const DialogFrame = ({
+  buttons,
+  children,
+  title,
+  className,
+}: DialogFrameProps) => (
   <div className={s.backdrop} role="dialog" aria-modal="true" aria-label={title}>
-    <section className={s.dialog} onMouseDown={(event) => event.stopPropagation()}>
+    <section
+      className={clsx(s.dialog, className)}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
       <div className={s.titleBar}>
         <div className={s.titleLines} aria-hidden="true" />
         <div className={s.title}>{title}</div>
@@ -36,6 +42,23 @@ const DialogFrame = ({ buttons, children, title }: DialogFrameProps) => (
     </section>
   </div>
 );
+
+const IncreaseCreativityDialog = ({ onClose }: { onClose: () => void }) => {
+  const [percent] = useState(() => Math.floor(Math.random() * 100) + 1);
+
+  return (
+    <DialogFrame
+      title="Increase Creativity"
+      buttons={
+        <MacButton variant="default" onClick={onClose}>
+          OK
+        </MacButton>
+      }
+    >
+      <p>{`Creativity increased by ${percent}%.`}</p>
+    </DialogFrame>
+  );
+};
 
 const DefragmentRealityDialog = ({ onClose }: { onClose: () => void }) => {
   const [progress, setProgress] = useState(0);
@@ -69,7 +92,11 @@ const DefragmentRealityDialog = ({ onClose }: { onClose: () => void }) => {
       ) : (
         <>
           <p>Optimizing local reality map...</p>
-          <MacProgress value={progress} aria-label="Defragment reality" />
+          <MacProgress
+            className={s.progressBar}
+            value={progress}
+            aria-label="Defragment reality"
+          />
         </>
       )}
     </DialogFrame>
@@ -123,13 +150,13 @@ export const SpecialActionDialogHost = memo(function SpecialActionDialogHost({
     return <RebootUniverseDialog onClose={onClose} />;
   }
 
+  if (action === "increase-creativity") {
+    return <IncreaseCreativityDialog onClose={onClose} />;
+  }
+
   return (
     <DialogFrame
-      title={
-        action === "increase-creativity"
-          ? "Increase Creativity"
-          : "Calibrate Inspiration"
-      }
+      title="Calibrate Inspiration"
       buttons={
         <MacButton variant="default" onClick={onClose}>
           OK

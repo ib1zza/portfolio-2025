@@ -348,4 +348,16 @@ describe('useWindowManager', () => {
 
     expect(useWindowManager.getState().focusedWindowId).toBe('win1');
   });
+
+  it('clampWindowsToViewport clamps windows extending beyond viewport', () => {
+    const { openWindow, moveWindow, clampWindowsToViewport } = useWindowManager.getState();
+    openWindow('win1', 'Window');
+    moveWindow('win1', { x: 5000, y: 5000 });
+
+    clampWindowsToViewport();
+
+    const win = useWindowManager.getState().windows['win1'];
+    expect(win.position.x).toBeLessThan(5000);
+    expect(win.position.y).toBeLessThan(5000);
+  });
 });

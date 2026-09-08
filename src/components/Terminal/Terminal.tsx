@@ -110,6 +110,7 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         printOutput("  open <item>         - Open file, folder, or application in GUI");
         printOutput("  echo <text>         - Print text to console");
         printOutput("  clear, cls          - Clear screen");
+        printOutput("  exit, logout        - Disconnect session and step away from desktop");
         break;
 
       case "about":
@@ -294,7 +295,8 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         setLines([]);
         break;
 
-      case "exit": {
+      case "exit":
+      case "logout": {
         const activated = requestExitExperience((message) => {
           printOutput(message, "system");
         });
@@ -344,7 +346,7 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
       if (lastSpaceIndex === -1) {
         // Autocomplete command
         const partialCmd = val.toLowerCase();
-        const candidates = ["help", "about", "pwd", "ls", "cd", "cat", "open", "matrix", "echo", "clear", "cls"];
+        const candidates = ["help", "about", "pwd", "ls", "cd", "cat", "open", "matrix", "echo", "clear", "cls", "exit", "logout"];
         const matches = candidates.filter((c) => c.startsWith(partialCmd));
 
         if (matches.length > 0) {
