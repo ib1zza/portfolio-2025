@@ -33,6 +33,14 @@ const clockFormatter = new Intl.DateTimeFormat("en-US", {
 
 const formatClock = () => clockFormatter.format(new Date());
 
+const formatDate = () => {
+  const now = new Date();
+  const day = now.getDate();
+  const month = now.getMonth() + 1;
+  const year = String(now.getFullYear() % 100).padStart(2, "0");
+  return `${day}/${month}/${year}`;
+};
+
 const isTouchLikePointer = (event: MouseEvent | PointerEvent) =>
   "pointerType" in event &&
   (event.pointerType === "touch" || event.pointerType === "pen");
@@ -48,6 +56,27 @@ export function Topbar() {
   const [isAppleSpecialMenuActive, setIsAppleSpecialMenuActive] =
     useState(false);
   const [clock, setClock] = useState(formatClock);
+  const [showDate, setShowDate] = useState(false);
+  const dateTimeoutRef = useRef<number | null>(null);
+
+  const handleClockClick = useCallback(() => {
+    setShowDate(true);
+    if (dateTimeoutRef.current !== null) {
+      window.clearTimeout(dateTimeoutRef.current);
+    }
+    dateTimeoutRef.current = window.setTimeout(() => {
+      setShowDate(false);
+      dateTimeoutRef.current = null;
+    }, 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (dateTimeoutRef.current !== null) {
+        window.clearTimeout(dateTimeoutRef.current);
+      }
+    };
+  }, []);
   const soundEnabled = useSoundManagerState().enabled;
   const isFullscreen = useFullscreen((state) => state.isFullscreen);
   const toggleFullscreen = useFullscreen((state) => state.toggleFullscreen);
@@ -643,7 +672,14 @@ export function Topbar() {
             />
           )}
         </div>
-        <div className={s.clock}>{clock}</div>
+        <button
+          type="button"
+          className={s.clock}
+          onClick={handleClockClick}
+          aria-label={showDate ? "Current date" : "Current time"}
+        >
+          {showDate ? formatDate() : clock}
+        </button>
       </div>
     </div>
   );
