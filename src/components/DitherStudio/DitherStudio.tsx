@@ -157,7 +157,11 @@ export const DitherStudio = memo(function DitherStudio({
   const copyToScrapbookCurrent = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas || !image) return;
-    void copyToScrapbook(canvas, fileName.endsWith(".png") ? fileName : "dither-studio.png");
+    const baseName =
+      fileName && fileName !== "No image"
+        ? fileName.replace(/\.[^/.]+$/, "")
+        : "dither-studio";
+    void copyToScrapbook(canvas, `${baseName}.png`);
   }, [fileName, image]);
 
   const saveIcon = useCallback(

@@ -80,6 +80,7 @@ describe("getItemWindowOpenConfig", () => {
 
     expect(getItemWindowOpenConfig(scrapbook).windowOptions).toEqual({
       resizable: false,
+      windowVariant: "plain",
     });
   });
 });

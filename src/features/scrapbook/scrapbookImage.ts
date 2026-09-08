@@ -1,7 +1,12 @@
-export const MAX_CLIP_EDGE = 256;
+export const SCRAPBOOK_IMAGE_SIZE = 512;
+export const MAX_CLIP_EDGE = SCRAPBOOK_IMAGE_SIZE;
 export const MAX_SCRAPBOOK_CLIPS = 12;
 
-export const fitSize = (width: number, height: number, maxEdge = MAX_CLIP_EDGE) => {
+export const fitSize = (
+  width: number,
+  height: number,
+  maxEdge = SCRAPBOOK_IMAGE_SIZE,
+) => {
   const safeWidth = Math.max(1, width);
   const safeHeight = Math.max(1, height);
   const scale = Math.min(1, maxEdge / Math.max(safeWidth, safeHeight));
@@ -32,40 +37,65 @@ const loadImage = (src: string) =>
     image.src = src;
   });
 
-const drawOneBit = (
-  ctx: CanvasRenderingContext2D,
-  source: CanvasImageSource,
-  width: number,
-  height: number,
-) => {
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(source, 0, 0, width, height);
-  const imageData = ctx.getImageData(0, 0, width, height);
-  applyOneBit(imageData.data);
-  ctx.putImageData(imageData, 0, 0);
-};
-
 export const rasterizeToClip = async (
   source: HTMLCanvasElement | string,
 ): Promise<string> => {
+  if (
+    typeof source !== "string" &&
+    source.width === SCRAPBOOK_IMAGE_SIZE &&
+    source.height === SCRAPBOOK_IMAGE_SIZE
+  ) {
+    return source.toDataURL("image/png");
+  }
+
   const canvas = document.createElement("canvas");
+  canvas.width = SCRAPBOOK_IMAGE_SIZE;
+  canvas.height = SCRAPBOOK_IMAGE_SIZE;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) {
     return typeof source === "string" ? source : source.toDataURL("image/png");
   }
 
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, SCRAPBOOK_IMAGE_SIZE, SCRAPBOOK_IMAGE_SIZE);
+
+  let imageElement: CanvasImageSource;
+  let srcWidth: number;
+  let srcHeight: number;
+
   if (typeof source !== "string") {
-    const size = fitSize(source.width, source.height);
-    canvas.width = size.width;
-    canvas.height = size.height;
-    drawOneBit(ctx, source, size.width, size.height);
-    return canvas.toDataURL("image/png");
+    imageElement = source;
+    srcWidth = source.width;
+    srcHeight = source.height;
+  } else {
+    const image = await loadImage(source);
+    imageElement = image;
+    srcWidth = image.naturalWidth || image.width;
+    srcHeight = image.naturalHeight || image.height;
   }
 
-  const image = await loadImage(source);
-  const size = fitSize(image.naturalWidth || image.width, image.naturalHeight || image.height);
-  canvas.width = size.width;
-  canvas.height = size.height;
-  drawOneBit(ctx, image, size.width, size.height);
+  const scale = Math.min(
+    SCRAPBOOK_IMAGE_SIZE / Math.max(1, srcWidth),
+    SCRAPBOOK_IMAGE_SIZE / Math.max(1, srcHeight),
+  );
+  const width = Math.max(1, Math.round(srcWidth * scale));
+  const height = Math.max(1, Math.round(srcHeight * scale));
+  const x = Math.floor((SCRAPBOOK_IMAGE_SIZE - width) / 2);
+  const y = Math.floor((SCRAPBOOK_IMAGE_SIZE - height) / 2);
+
+  ctx.drawImage(imageElement, x, y, width, height);
+
+  const imageData = ctx.getImageData(
+    0,
+    0,
+    SCRAPBOOK_IMAGE_SIZE,
+    SCRAPBOOK_IMAGE_SIZE,
+  );
+  applyOneBit(imageData.data);
+  ctx.putImageData(imageData, 0, 0);
+
   return canvas.toDataURL("image/png");
 };
+
+

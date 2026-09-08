@@ -25,7 +25,7 @@ export const getResolvedOpenId = (
 
 type WindowOpenOptions = {
   resizable?: boolean;
-  windowVariant?: "default" | "hypercard" | "note";
+  windowVariant?: "default" | "hypercard" | "note" | "plain";
 };
 
 const DESK_ACCESSORY_APPS = new Set<WindowAppId>([
@@ -70,9 +70,11 @@ export const getItemWindowOpenConfig = (item: FileSystemItem) => {
       ? { resizable: false, windowVariant: "note" }
       : isEggLog
         ? { resizable: true, windowVariant: "note" }
-        : isDeskAccessory
-          ? { resizable: false }
-          : undefined;
+        : item.type === "app" && item.app === "scrapbook"
+          ? { resizable: false, windowVariant: "plain" }
+          : isDeskAccessory
+            ? { resizable: false }
+            : undefined;
 
   return { preferredSize, windowOptions };
 };

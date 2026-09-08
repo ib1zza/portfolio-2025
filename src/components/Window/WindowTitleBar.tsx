@@ -10,7 +10,7 @@ interface WindowTitleBarProps {
   onZoomToFit: MouseEventHandler<HTMLButtonElement>;
   showZoomToFit?: boolean;
   title: string;
-  variant?: "default" | "hypercard" | "note";
+  variant?: "default" | "hypercard" | "note" | "plain";
 }
 
 export const WindowTitleBar = memo(function WindowTitleBar({

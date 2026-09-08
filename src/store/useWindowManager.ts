@@ -17,7 +17,7 @@ export interface WindowInstance {
   openerWindowId?: string;
   fileId?: string;
   resizable?: boolean;
-  windowVariant?: "default" | "hypercard" | "note";
+  windowVariant?: "default" | "hypercard" | "note" | "plain";
   position: Position;
   size: { width: number; height: number };
   zIndex: number;
@@ -91,7 +91,9 @@ export const useWindowManager = create<WindowManagerStore>()(
           );
         const requestedSize =
           existingWindow?.size ??
-          savedBounds?.size ??
+          (windowOptions?.resizable === false && preferredSize
+            ? preferredSize
+            : savedBounds?.size) ??
           preferredSize ??
           getDefaultWindowSize();
         const fittedBounds = existingWindow
