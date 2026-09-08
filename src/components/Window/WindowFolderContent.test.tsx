@@ -231,4 +231,24 @@ describe('WindowFolderContent', () => {
     }
     expect(positions[0].x).not.toBe(positions[1].x);
   });
+
+  test('renders scroll spacer to provide padding after the bottom-most item', () => {
+    const items = [
+      makeItem({ id: 'file1', name: 'File 1', type: 'file', position: { x: 20, y: 30 } }),
+    ];
+
+    const { container } = render(
+      <WindowFolderContent
+        childItems={items}
+        parentWindowId="win1"
+        constraintRef={constraintRef}
+      />,
+    );
+
+    const spacer = container.querySelector('[data-scroll-spacer="true"]');
+    expect(spacer).toBeInTheDocument();
+    // Top of spacer should be greater than the item's y position (30 + height + padding)
+    const top = parseFloat((spacer as HTMLElement).style.top);
+    expect(top).toBeGreaterThan(30);
+  });
 });
