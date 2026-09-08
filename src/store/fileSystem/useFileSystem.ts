@@ -298,16 +298,21 @@ export const useFileSystem = create<FileSystemStore>()(
           syncGeneratedParent(item, "trash");
 
           let nextItems = detachFromParent(state.items, id, item.parentId);
+          const { position: _unusedPos, ...itemWithoutPos } = item;
           nextItems = {
             ...nextItems,
-            [id]: { ...item, parentId: "trash", position: { x: 0, y: 0 } },
+            [id]: { ...itemWithoutPos, parentId: "trash" },
           };
           nextItems = addToFolderChildren(nextItems, "trash", id);
+
+          const nextPositions = { ...state.itemPositions };
+          delete nextPositions[id];
 
           const root = nextItems.root;
           if (root?.type !== "folder") {
             return {
               items: nextItems,
+              itemPositions: nextPositions,
               trashedItemIds: state.trashedItemIds.includes(id)
                 ? state.trashedItemIds
                 : [...state.trashedItemIds, id],
@@ -319,11 +324,12 @@ export const useFileSystem = create<FileSystemStore>()(
           return {
             items: applyRootUpdate(
               nextItems,
-              state.itemPositions,
+              nextPositions,
               lists.generatedFileIds.filter((childId) => childId !== id),
               lists.extraItemIds.filter((childId) => childId !== id),
               lists.generatedMediaIds.filter((childId) => childId !== id),
             ),
+            itemPositions: nextPositions,
             trashedItemIds: state.trashedItemIds.includes(id)
               ? state.trashedItemIds
               : [...state.trashedItemIds, id],

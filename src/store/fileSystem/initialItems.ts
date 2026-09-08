@@ -296,7 +296,8 @@ export const applyTrashedItemIds = (
       };
     }
 
-    next[id] = { ...item, parentId: "trash" };
+    const { position: _unusedPos, ...cleanItem } = item;
+    next[id] = { ...cleanItem, parentId: "trash" };
     trashChildren.add(id);
   }
 

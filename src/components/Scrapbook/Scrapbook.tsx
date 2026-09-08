@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 import { MacButton } from "../UIKit";
@@ -83,13 +83,44 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
     void addFromSource(fileUrl, name);
   });
 
+  const pointerCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(
+    () => () => {
+      pointerCleanupRef.current?.();
+    },
+    [],
+  );
+
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (!current || event.button !== 0) return;
 
       const origin = { x: event.clientX, y: event.clientY };
       let dragged = false;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      const element = event.currentTarget;
+      const pointerId = event.pointerId;
+
+      try {
+        element.setPointerCapture?.(pointerId);
+      } catch {
+        // Ignore if pointer capture fails
+      }
+
+      const cleanup = () => {
+        try {
+          if (element.hasPointerCapture?.(pointerId)) {
+            element.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignore if pointer capture is not held or element is detached
+        }
+        window.removeEventListener("pointermove", handleMove);
+        window.removeEventListener("pointerup", handleUp);
+        window.removeEventListener("pointercancel", handleUp);
+        pointerCleanupRef.current = null;
+        setGhost(null);
+      };
 
       const handleMove = (moveEvent: PointerEvent) => {
         if (
@@ -102,11 +133,8 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
       };
 
       const handleUp = (upEvent: PointerEvent) => {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-        window.removeEventListener("pointermove", handleMove);
-        window.removeEventListener("pointerup", handleUp);
-        setGhost(null);
-        if (!dragged) return;
+        cleanup();
+        if (!dragged || upEvent.type === "pointercancel") return;
 
         const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
         const overWindow = target?.closest<HTMLElement>("[data-window-id]");
@@ -115,8 +143,10 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
         copyToDesktop();
       };
 
+      pointerCleanupRef.current = cleanup;
       window.addEventListener("pointermove", handleMove);
       window.addEventListener("pointerup", handleUp);
+      window.addEventListener("pointercancel", handleUp);
     },
     [copyToDesktop, current, windowId],
   );

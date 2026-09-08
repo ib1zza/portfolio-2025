@@ -41,7 +41,12 @@ export const WindowFolderContent = memo(function WindowFolderContent({
   return (
     <div className={s.folderContent}>
       {childItems.map((child, index) => {
-        const itemPosition = child.position ?? getDefaultPosition(index);
+        const itemPosition =
+          parentWindowId === "trash" ||
+          !child.position ||
+          (child.position.x === 0 && child.position.y === 0)
+            ? getDefaultPosition(index)
+            : child.position;
         const icon = getFinderIconType(child, items);
 
         return (

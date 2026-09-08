@@ -390,7 +390,7 @@ export const Folder = memo(function Folder({
 
       if (
         didDragRef.current &&
-        isOverTrashIcon &&
+        (isOverTrashIcon || isOverTrashWindow) &&
         canTrashItem(dragged) &&
         !isInTrash
       ) {

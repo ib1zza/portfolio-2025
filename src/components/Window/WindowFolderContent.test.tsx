@@ -23,11 +23,24 @@ vi.mock('../Folder', () => ({
     id,
     name,
     icon,
+    position,
   }: {
     id: string;
     name: string;
     icon?: string;
-  }) => <div data-testid="folder-item" data-id={id} data-name={name} data-icon={icon}>{name}</div>,
+    position?: { x: number; y: number };
+  }) => (
+    <div
+      data-testid="folder-item"
+      data-id={id}
+      data-name={name}
+      data-icon={icon}
+      data-x={position?.x}
+      data-y={position?.y}
+    >
+      {name}
+    </div>
+  ),
 }));
 
 import { WindowFolderContent } from './WindowFolderContent';
@@ -186,5 +199,36 @@ describe('WindowFolderContent', () => {
       'data-icon',
       'app-ditherStudio',
     );
+  });
+
+  test('renders trash items in a distinct grid layout without overlapping at 0,0', () => {
+    const items = [
+      makeItem({ id: 'item1', name: 'File 1', type: 'file', position: { x: 0, y: 0 } }),
+      makeItem({ id: 'item2', name: 'File 2', type: 'file', position: { x: 0, y: 0 } }),
+      makeItem({ id: 'item3', name: 'File 3', type: 'file' }),
+    ];
+
+    render(
+      <WindowFolderContent
+        childItems={items}
+        parentWindowId="trash"
+        constraintRef={constraintRef}
+      />,
+    );
+
+    const elements = screen.getAllByTestId('folder-item');
+    expect(elements).toHaveLength(3);
+
+    const positions = elements.map((el) => ({
+      x: Number(el.getAttribute('data-x')),
+      y: Number(el.getAttribute('data-y')),
+    }));
+
+    // Ensure positions are distinct and not overlapping at (0, 0)
+    for (const pos of positions) {
+      expect(pos.x).toBeGreaterThan(0);
+      expect(pos.y).toBeGreaterThan(0);
+    }
+    expect(positions[0].x).not.toBe(positions[1].x);
   });
 });
