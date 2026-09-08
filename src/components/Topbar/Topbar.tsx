@@ -205,16 +205,8 @@ export function Topbar() {
                     "About This Macintosh",
                   ),
               },
-              {
-                title: "About This Portfolio...",
-                action: () => openPortfolioWindow("about", "About Me"),
-              },
-              null,
-              {
-                title: "Fullscreen",
-                action: () => void toggleFullscreen(),
-                checked: isFullscreen,
-              },
+            
+          
               null,
               {
                 title: "Chooser",
@@ -278,6 +270,11 @@ export function Topbar() {
                 action: () => openPortfolioWindow("resEdit"),
               },
               null,
+              {
+                title: "Fullscreen",
+                action: () => void toggleFullscreen(),
+                checked: isFullscreen,
+              },
               {
                 title: "Sound",
                 action: () => openPortfolioWindow("sound"),

@@ -61,7 +61,7 @@ const SIZE = {
   macwebSize: { width: 640, height: 420 },
   reseditSize: { width: 580, height: 380 },
   aboutMacSize: { width: 360, height: 320 },
-  welcomeSize: { width: 440, height: 510 },
+  welcomeSize: { width: 440, height: 255 },
 } as const;
 
 // ─── App → window size map ──────────────────────────────────────────────

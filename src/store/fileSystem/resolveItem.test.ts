@@ -83,4 +83,19 @@ describe("getItemWindowOpenConfig", () => {
       windowVariant: "plain",
     });
   });
+
+  it("makes About This Macintosh a non-resizable plain window", () => {
+    const aboutMac: FileSystemItem = {
+      id: "aboutThisMacintosh",
+      name: "About This Macintosh",
+      type: "file",
+      parentId: "systemFolder",
+      documentStyle: "about-macintosh",
+    };
+
+    expect(getItemWindowOpenConfig(aboutMac).windowOptions).toEqual({
+      resizable: false,
+      windowVariant: "plain",
+    });
+  });
 });
