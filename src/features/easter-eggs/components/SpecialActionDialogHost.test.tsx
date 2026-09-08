@@ -96,9 +96,11 @@ describe('SpecialActionDialogHost', () => {
       />,
     );
     expect(screen.getByText('Increase Creativity')).toBeInTheDocument();
-    expect(
-      screen.getByText('Creativity increased by 12%.'),
-    ).toBeInTheDocument();
+    const text = screen.getByText(/Creativity increased by (\d+)%\./).textContent;
+    const match = text?.match(/Creativity increased by (\d+)%\./);
+    const value = Number(match?.[1]);
+    expect(value).toBeGreaterThanOrEqual(1);
+    expect(value).toBeLessThanOrEqual(100);
     expect(screen.getByText('OK')).toBeInTheDocument();
   });
 

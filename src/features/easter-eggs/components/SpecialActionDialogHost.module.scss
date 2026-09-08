@@ -14,7 +14,10 @@
 }
 
 .dialog {
+  display: flex;
+  flex-direction: column;
   width: min(calc(100% - #{ui(36px)}), ui(390px));
+  height: ui(152px);
   max-height: calc(100% - #{ui(36px)});
   box-sizing: border-box;
   overflow: auto;
@@ -51,9 +54,10 @@
 }
 
 .body {
+  flex: 1;
   display: grid;
   gap: ui(14px);
-  min-height: ui(82px);
+  min-height: 0;
   align-content: center;
   padding: ui(18px) ui(20px) ui(8px);
 
@@ -67,7 +71,14 @@
 .buttons {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: ui(10px);
-  min-height: ui(42px);
+  min-height: ui(50px);
+  box-sizing: border-box;
   padding: ui(8px) ui(14px) ui(14px);
+}
+
+.progressBar {
+  width: 100%;
+  --mac-progress-width: 100%;
 }
