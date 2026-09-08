@@ -1,4 +1,11 @@
-export type AlertSoundId = "chime" | "click" | "floppy" | "trash";
+export type AlertSoundId =
+  | "chime"
+  | "click"
+  | "floppy"
+  | "trash"
+  | "easter-egg"
+  | "crash"
+  | "retro-beat";
 
 const LEGACY_ENABLED_KEY = "portfolio-2025-sound-enabled";
 const SETTINGS_KEY = "portfolio-2025-sound";
@@ -7,15 +14,25 @@ interface SoundSettings {
   enabled: boolean;
   volume: number;
   alertSound: AlertSoundId;
+  retroBeatActive: boolean;
 }
 
 const DEFAULT_SETTINGS: SoundSettings = {
   enabled: true,
   volume: 1,
   alertSound: "chime",
+  retroBeatActive: false,
 };
 
-const ALERT_SOUNDS: AlertSoundId[] = ["chime", "click", "floppy", "trash"];
+const ALERT_SOUNDS: AlertSoundId[] = [
+  "chime",
+  "click",
+  "floppy",
+  "trash",
+  "easter-egg",
+  "crash",
+  "retro-beat",
+];
 
 const clampVolume = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -65,6 +82,11 @@ export class SoundManager {
   private noiseBuffer: AudioBuffer | null = null;
   private lastFloppyPlayTime = 0;
   private lastScrollPlayTime = 0;
+  private retroBeatInterval: ReturnType<typeof setInterval> | null = null;
+  private retroBeatGain: GainNode | null = null;
+  private retroBeatActive = false;
+  private retroBeatNextStepTime = 0;
+  private retroBeatCurrentStep = 0;
   private listeners = new Set<() => void>();
   private snapshot: SoundSettings = { ...DEFAULT_SETTINGS };
 
@@ -177,13 +199,21 @@ export class SoundManager {
       enabled: this.soundEnabled,
       volume: this.volume,
       alertSound: this.alertSound,
+      retroBeatActive: this.retroBeatActive,
     };
 
     if (typeof window !== "undefined") {
       window.localStorage.setItem(LEGACY_ENABLED_KEY, String(this.soundEnabled));
       window.localStorage.setItem(
         SETTINGS_KEY,
-        JSON.stringify({ version: 1, data: this.snapshot }),
+        JSON.stringify({
+          version: 1,
+          data: {
+            enabled: this.soundEnabled,
+            volume: this.volume,
+            alertSound: this.alertSound,
+          },
+        }),
       );
     }
 
@@ -236,7 +266,15 @@ export class SoundManager {
       if (this.alertSound === "click") this.playClickSound();
       else if (this.alertSound === "floppy") this.playFloppyWriteSound();
       else if (this.alertSound === "trash") this.playTrashEmptySound();
-      else this.playStartupChime();
+      else if (this.alertSound === "easter-egg") this.playEasterEggFound();
+      else if (this.alertSound === "crash") this.playSystemCrashSound();
+      else if (this.alertSound === "retro-beat") {
+        if (this.retroBeatActive) {
+          this.stopRetroBeat();
+        } else {
+          this.startRetroBeat();
+        }
+      } else this.playStartupChime();
     } finally {
       this.soundEnabled = previous;
     }
@@ -261,6 +299,18 @@ export class SoundManager {
       this.ensureAudioContext();
       if (this.audioCtx && this.audioCtx.state === "suspended") {
         this.audioCtx.resume().catch(() => {});
+      }
+      if (this.retroBeatActive && this.retroBeatGain && this.audioCtx) {
+        const now = this.audioCtx.currentTime;
+        this.retroBeatGain.gain.cancelScheduledValues?.(now);
+        this.retroBeatGain.gain.setValueAtTime(0, now);
+        this.retroBeatGain.gain.linearRampToValueAtTime(0.6, now + 0.5);
+      }
+    } else {
+      if (this.retroBeatGain && this.audioCtx) {
+        const now = this.audioCtx.currentTime;
+        this.retroBeatGain.gain.cancelScheduledValues?.(now);
+        this.retroBeatGain.gain.setValueAtTime(0, now);
       }
     }
   }
@@ -701,6 +751,408 @@ export class SoundManager {
   public playSpaceInvadersWin() {
     this.playBeep(520, 0.12, "square", 0.045);
     this.playBeep(780, 0.16, "square", 0.04);
+  }
+
+  /**
+   * Synthesizes a bright, rewarding retro ascending arpeggio when finding an easter egg.
+   */
+  public playEasterEggFound() {
+    if (!this.soundEnabled) return;
+    this.ensureAudioContext();
+    if (!this.audioCtx) return;
+
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+
+    // Ascending major pentatonic scale: C5, E5, G5, B5, D6, G6
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    const noteDuration = 0.07;
+
+    notes.forEach((freq, index) => {
+      const startTime = now + index * noteDuration;
+      const duration = index === notes.length - 1 ? 0.45 : 0.11;
+
+      const osc = ctx.createOscillator();
+      const oscHarmonic = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      oscHarmonic.type = "triangle";
+      oscHarmonic.frequency.setValueAtTime(freq * 2, startTime);
+
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(0.06, startTime + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      oscHarmonic.connect(gain);
+      gain.connect(this.getOutput() as AudioNode);
+
+      osc.start(startTime);
+      oscHarmonic.start(startTime);
+      osc.stop(startTime + duration);
+      oscHarmonic.stop(startTime + duration);
+    });
+  }
+
+  /**
+   * Synthesizes the bomb drop whistle followed by the retro Macintosh Sad Mac "Chimes of Doom" crash chord.
+   */
+  public playSystemCrashSound() {
+    if (!this.soundEnabled) return;
+    this.ensureAudioContext();
+    if (!this.audioCtx || !this.noiseBuffer) return;
+
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+
+    // 1. Bomb falling whistle (pitch drop ~800Hz down to 140Hz with fuse fizz)
+    const whistleOsc = ctx.createOscillator();
+    const whistleGain = ctx.createGain();
+
+    whistleOsc.type = "sine";
+    whistleOsc.frequency.setValueAtTime(800, now);
+    whistleOsc.frequency.exponentialRampToValueAtTime(140, now + 0.65);
+
+    whistleGain.gain.setValueAtTime(0, now);
+    whistleGain.gain.linearRampToValueAtTime(0.06, now + 0.05);
+    whistleGain.gain.setValueAtTime(0.06, now + 0.55);
+    whistleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+
+    whistleOsc.connect(whistleGain);
+    whistleGain.connect(this.getOutput() as AudioNode);
+
+    whistleOsc.start(now);
+    whistleOsc.stop(now + 0.68);
+
+    // Fuse noise burst
+    const fuseSource = ctx.createBufferSource();
+    fuseSource.buffer = this.noiseBuffer;
+    const fuseFilter = ctx.createBiquadFilter();
+    fuseFilter.type = "bandpass";
+    fuseFilter.frequency.setValueAtTime(3200, now);
+    fuseFilter.Q.setValueAtTime(3, now);
+
+    const fuseGain = ctx.createGain();
+    fuseGain.gain.setValueAtTime(0, now);
+    fuseGain.gain.linearRampToValueAtTime(0.04, now + 0.04);
+    fuseGain.gain.setValueAtTime(0.04, now + 0.55);
+    fuseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+
+    fuseSource.connect(fuseFilter);
+    fuseFilter.connect(fuseGain);
+    fuseGain.connect(this.getOutput() as AudioNode);
+
+    fuseSource.start(now);
+    fuseSource.stop(now + 0.68);
+
+    // 2. The Sad Mac "Chimes of Doom" crash chord (starts around 0.7s when bomb lands and Sad Mac appears)
+    const crashTime = now + 0.7;
+    const crashDuration = 1.6;
+
+    // Authentic discordant minor crash chord: F#2 (92.5Hz), C3 (130.81Hz), D#3 (155.56Hz), A3 (220Hz)
+    const crashFreqs = [92.5, 130.81, 155.56, 220.0];
+
+    // Crash explosion impact (low rumble noise)
+    const impactSource = ctx.createBufferSource();
+    impactSource.buffer = this.noiseBuffer;
+    const impactFilter = ctx.createBiquadFilter();
+    impactFilter.type = "lowpass";
+    impactFilter.frequency.setValueAtTime(250, crashTime);
+    impactFilter.frequency.exponentialRampToValueAtTime(60, crashTime + 0.4);
+
+    const impactGain = ctx.createGain();
+    impactGain.gain.setValueAtTime(0, crashTime);
+    impactGain.gain.linearRampToValueAtTime(0.12, crashTime + 0.01);
+    impactGain.gain.exponentialRampToValueAtTime(0.001, crashTime + 0.45);
+
+    impactSource.connect(impactFilter);
+    impactFilter.connect(impactGain);
+    impactGain.connect(this.getOutput() as AudioNode);
+
+    impactSource.start(crashTime);
+    impactSource.stop(crashTime + 0.45);
+
+    // Sad Mac Death Chords
+    crashFreqs.forEach((freq, i) => {
+      const oscSaw = ctx.createOscillator();
+      const oscTri = ctx.createOscillator();
+      const noteGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(900, crashTime);
+      filter.frequency.exponentialRampToValueAtTime(200, crashTime + crashDuration);
+
+      oscSaw.type = "sawtooth";
+      oscSaw.frequency.setValueAtTime(freq, crashTime);
+      oscSaw.detune.setValueAtTime(-5 + i * 3, crashTime);
+
+      oscTri.type = "triangle";
+      oscTri.frequency.setValueAtTime(freq, crashTime);
+      oscTri.detune.setValueAtTime(5 - i * 3, crashTime);
+
+      noteGain.gain.setValueAtTime(0, crashTime);
+      noteGain.gain.linearRampToValueAtTime(0.05, crashTime + 0.015);
+      noteGain.gain.exponentialRampToValueAtTime(0.001, crashTime + crashDuration);
+
+      oscSaw.connect(filter);
+      oscTri.connect(filter);
+      filter.connect(noteGain);
+      noteGain.connect(this.getOutput() as AudioNode);
+
+      oscSaw.start(crashTime);
+      oscTri.start(crashTime);
+      oscSaw.stop(crashTime + crashDuration);
+      oscTri.stop(crashTime + crashDuration);
+    });
+  }
+
+  private playBeatKick(time: number, outGain: GainNode) {
+    if (!this.audioCtx) return;
+    const osc = this.audioCtx.createOscillator();
+    const gain = this.audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(130, time);
+    osc.frequency.exponentialRampToValueAtTime(38, time + 0.09);
+
+    gain.gain.setValueAtTime(0.18, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+    osc.connect(gain);
+    gain.connect(outGain);
+    osc.start(time);
+    osc.stop(time + 0.12);
+  }
+
+  private playBeatSnare(time: number, outGain: GainNode) {
+    if (!this.audioCtx || !this.noiseBuffer) return;
+    const noise = this.audioCtx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = this.audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1400, time);
+    filter.Q.setValueAtTime(1.5, time);
+
+    const gain = this.audioCtx.createGain();
+    gain.gain.setValueAtTime(0.08, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(outGain);
+    noise.start(time);
+    noise.stop(time + 0.14);
+
+    const tone = this.audioCtx.createOscillator();
+    const toneGain = this.audioCtx.createGain();
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(180, time);
+    tone.frequency.exponentialRampToValueAtTime(80, time + 0.05);
+    toneGain.gain.setValueAtTime(0.06, time);
+    toneGain.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+
+    tone.connect(toneGain);
+    toneGain.connect(outGain);
+    tone.start(time);
+    tone.stop(time + 0.06);
+  }
+
+  private playBeatHiHat(time: number, outGain: GainNode, accented = false) {
+    if (!this.audioCtx || !this.noiseBuffer) return;
+    const noise = this.audioCtx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = this.audioCtx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(7000, time);
+
+    const gain = this.audioCtx.createGain();
+    const vol = accented ? 0.035 : 0.018;
+    gain.gain.setValueAtTime(vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(outGain);
+    noise.start(time);
+    noise.stop(time + 0.03);
+  }
+
+  private playBeatBass(freq: number, time: number, duration: number, outGain: GainNode) {
+    if (!this.audioCtx) return;
+    const osc = this.audioCtx.createOscillator();
+    const filter = this.audioCtx.createBiquadFilter();
+    const gain = this.audioCtx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(320, time);
+    filter.frequency.exponentialRampToValueAtTime(140, time + duration);
+
+    gain.gain.setValueAtTime(0.08, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(outGain);
+    osc.start(time);
+    osc.stop(time + duration);
+  }
+
+  private playBeatArp(freq: number, time: number, duration: number, outGain: GainNode) {
+    if (!this.audioCtx) return;
+    const osc = this.audioCtx.createOscillator();
+    const filter = this.audioCtx.createBiquadFilter();
+    const gain = this.audioCtx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1800, time);
+
+    gain.gain.setValueAtTime(0.035, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(outGain);
+    osc.start(time);
+    osc.stop(time + duration);
+  }
+
+  public isRetroBeatActive(): boolean {
+    return this.retroBeatActive;
+  }
+
+  public startRetroBeat() {
+    this.retroBeatActive = true;
+    this.snapshot = {
+      ...this.snapshot,
+      retroBeatActive: true,
+    };
+    this.listeners.forEach((listener) => listener());
+    if (typeof window === "undefined") return;
+
+    this.ensureAudioContext();
+    if (!this.audioCtx) return;
+
+    if (this.audioCtx.state === "suspended") {
+      this.audioCtx.resume().catch(() => {});
+    }
+
+    if (!this.retroBeatGain) {
+      this.retroBeatGain = this.audioCtx.createGain();
+      this.retroBeatGain.connect(this.getOutput() as AudioNode);
+    }
+
+    const now = this.audioCtx.currentTime;
+    this.retroBeatGain.gain.cancelScheduledValues?.(now);
+    this.retroBeatGain.gain.setValueAtTime(0, now);
+    if (this.soundEnabled) {
+      this.retroBeatGain.gain.linearRampToValueAtTime(0.6, now + 1.0);
+    }
+
+    if (this.retroBeatInterval) {
+      clearInterval(this.retroBeatInterval);
+    }
+
+    const stepDuration = 60 / 108 / 4; // ~0.1388s per 16th note
+    this.retroBeatNextStepTime = now + 0.05;
+    this.retroBeatCurrentStep = 0;
+
+    const bassFreqs = [
+      [55, 55, 110, 55, 110, 82.41],
+      [43.65, 43.65, 87.31, 43.65, 87.31, 65.41],
+      [65.41, 65.41, 130.81, 65.41, 130.81, 98.00],
+      [49.00, 49.00, 98.00, 49.00, 98.00, 73.42],
+    ];
+
+    const arpNotes = [
+      [440, 523.25, 659.25, 880, 659.25, 523.25, 659.25, 523.25],
+      [349.23, 440, 523.25, 698.46, 523.25, 440, 523.25, 440],
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 659.25],
+      [392, 493.88, 587.33, 783.99, 587.33, 493.88, 587.33, 493.88],
+    ];
+
+    const bassSteps = [0, 3, 6, 8, 10, 14];
+
+    this.retroBeatInterval = setInterval(() => {
+      if (!this.retroBeatActive || !this.audioCtx || !this.retroBeatGain) return;
+      const ctx = this.audioCtx;
+      const lookahead = 0.15;
+
+      while (this.retroBeatNextStepTime < ctx.currentTime + lookahead) {
+        const stepTime = this.retroBeatNextStepTime;
+        const step = this.retroBeatCurrentStep;
+        const bar = Math.floor(step / 16);
+        const stepInBar = step % 16;
+
+        if (this.soundEnabled) {
+          if (stepInBar === 0 || stepInBar === 8) {
+            this.playBeatKick(stepTime, this.retroBeatGain);
+          }
+
+          if (stepInBar === 4 || stepInBar === 12) {
+            this.playBeatSnare(stepTime, this.retroBeatGain);
+          }
+
+          if (step % 2 === 0) {
+            this.playBeatHiHat(stepTime, this.retroBeatGain, stepInBar === 0 || stepInBar === 8);
+          }
+
+          const bassIndex = bassSteps.indexOf(stepInBar);
+          if (bassIndex !== -1) {
+            const freq = bassFreqs[bar][bassIndex];
+            this.playBeatBass(freq, stepTime, stepDuration * 1.8, this.retroBeatGain);
+          }
+
+          if (step % 2 === 0) {
+            const arpIndex = Math.floor(stepInBar / 2) % 8;
+            const freq = arpNotes[bar][arpIndex];
+            this.playBeatArp(freq, stepTime, stepDuration * 1.4, this.retroBeatGain);
+          }
+        }
+
+        this.retroBeatNextStepTime += stepDuration;
+        this.retroBeatCurrentStep = (this.retroBeatCurrentStep + 1) % 64;
+      }
+    }, 45);
+  }
+
+  public stopRetroBeat() {
+    this.retroBeatActive = false;
+    this.snapshot = {
+      ...this.snapshot,
+      retroBeatActive: false,
+    };
+    this.listeners.forEach((listener) => listener());
+    if (this.retroBeatInterval) {
+      clearInterval(this.retroBeatInterval);
+      this.retroBeatInterval = null;
+    }
+
+    if (this.retroBeatGain && this.audioCtx) {
+      const now = this.audioCtx.currentTime;
+      this.retroBeatGain.gain.cancelScheduledValues?.(now);
+      this.retroBeatGain.gain.setValueAtTime(this.retroBeatGain.gain.value ?? 0.6, now);
+      this.retroBeatGain.gain.linearRampToValueAtTime(0.001, now + 0.6);
+      setTimeout(() => {
+        if (!this.retroBeatActive && this.retroBeatGain) {
+          try {
+            this.retroBeatGain.disconnect();
+          } catch {
+            // Ignore
+          }
+          this.retroBeatGain = null;
+        }
+      }, 700);
+    }
   }
 }
 

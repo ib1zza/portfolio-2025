@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import { getAssetPath } from "../../../utils/assets";
+import { soundManager } from "../../../utils/soundManager";
 import { getStageSize, getStageViewport } from "../../../utils/stageViewport";
 import s from "./SystemCrashOverlay.module.scss";
 
@@ -93,6 +94,10 @@ export function SystemCrashOverlay({
       y: sourceRect.top - stage.top + sourceRect.height / 2 - 16,
     };
   }, [sourceRect]);
+
+  useEffect(() => {
+    soundManager.playSystemCrashSound();
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(

@@ -35,6 +35,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { getAssetPath } from "../../../utils/assets";
+import { soundManager } from "../../../utils/soundManager";
 import { getStageViewport, type StageViewport } from "../../../utils/stageViewport";
 import {
   DEFAULT_EXIT_SCENE_DEBUG,
@@ -956,6 +957,19 @@ export function ExitSceneOverlay({
   useEffect(() => {
     failureRef.current = onFailure;
   }, [onFailure]);
+
+  useEffect(() => {
+    soundManager.startRetroBeat();
+    return () => {
+      soundManager.stopRetroBeat();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase === "returning") {
+      soundManager.stopRetroBeat();
+    }
+  }, [phase]);
 
   useEffect(() => {
     const syncStage = () => setStageFrame(getStageViewport());
