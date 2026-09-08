@@ -451,8 +451,6 @@ export const DitherCamera = memo(function DitherCamera({
 
       {/* Column 2: Controls Panel */}
       <div className={s.controlPanel}>
-        <div className={s.title}>Camera Settings</div>
-
         <div className={s.selects}>
           {deviceOptions.length > 1 && (
             <div className={s.row}>

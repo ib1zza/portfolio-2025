@@ -91,7 +91,7 @@ describe("DitherCamera", () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByText("Camera Settings")).toBeInTheDocument();
+    expect(screen.getByText("Mode:")).toBeInTheDocument();
     expect(screen.getAllByText("Take Photo")[0]).toBeInTheDocument();
     expect(screen.getByText("Invert Colors")).toBeInTheDocument();
   });
