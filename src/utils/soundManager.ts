@@ -59,6 +59,7 @@ const readSettings = (): SoundSettings => {
         alertSound: ALERT_SOUNDS.includes(data.alertSound as AlertSoundId)
           ? (data.alertSound as AlertSoundId)
           : DEFAULT_SETTINGS.alertSound,
+        retroBeatActive: false,
       };
     }
   } catch {
