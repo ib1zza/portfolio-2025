@@ -11,6 +11,8 @@ import {
   isAutoLayoutRootItemId,
   getCleanPosition,
   recalculateRootPositions,
+  ROOT_ALIAS_ITEM_IDS,
+  ROOT_LAYOUT_ITEM_IDS,
 } from "./layout";
 import {
   isGeneratedFileItemId,
@@ -26,6 +28,13 @@ import {
   upsertGeneratedFileRecord,
   type GeneratedFileRecord,
 } from "./generatedFiles";
+import {
+  addDeletedDefaultAlias,
+  clearDeletedDefaultAliases,
+  deleteCustomAlias,
+  removeDeletedDefaultAlias,
+  upsertCustomAlias,
+} from "./customAliases";
 import { canTrashItem } from "./trash";
 import {
   STORAGE_KEY,
@@ -48,6 +57,7 @@ interface FileSystemStore {
   setActive: (id: string) => void;
   removeActive: () => void;
   moveItem: (id: string, position: Position) => void;
+  createApplicationAlias: (appId: string) => void;
   upsertSavedIconItem: (icon: SavedDesktopIcon) => void;
   deleteSavedIconItem: (id: string) => void;
   moveToTrash: (id: string) => void;
@@ -85,15 +95,20 @@ const applyRootUpdate = (
   const root = items.root;
   if (root?.type !== "folder") return items;
 
+  const rawChildren = getRootChildren(
+    generatedFileIds,
+    extraItemIds,
+    generatedMediaIds,
+  );
+  const children = rawChildren.filter(
+    (childId) => items[childId] && items[childId].parentId === "root",
+  );
+
   const baseItems = {
     ...items,
     root: {
       ...root,
-      children: getRootChildren(
-        generatedFileIds,
-        extraItemIds,
-        generatedMediaIds,
-      ),
+      children,
     },
   };
 
@@ -191,6 +206,87 @@ export const useFileSystem = create<FileSystemStore>()(
                   delete next[id];
                   return next;
                 })(),
+          };
+        });
+      },
+
+      createApplicationAlias: (appId) => {
+        set((state) => {
+          const target = state.items[appId];
+          const root = state.items.root;
+          if (!target || target.type !== "app" || root?.type !== "folder") {
+            return state;
+          }
+
+          // Check if an alias for this target already exists on desktop
+          const hasDesktopAlias = Object.values(state.items).some(
+            (item) =>
+              item.type === "alias" &&
+              item.targetId === appId &&
+              item.parentId === "root",
+          );
+          if (hasDesktopAlias) return state;
+
+          const aliasId =
+            appId === "portfolioAssistant"
+              ? "alias-assistant"
+              : appId === "ditherStudio"
+                ? "alias-ditherStudio"
+                : appId === "mikhailCv"
+                  ? "alias-cv"
+                  : `alias-${appId}`;
+
+          let currentItems = state.items;
+          const isTrashed =
+            currentItems[aliasId]?.parentId === "trash" ||
+            state.trashedItemIds.includes(aliasId);
+
+          if (isTrashed) {
+            currentItems = detachFromParent(currentItems, aliasId, "trash");
+          }
+
+          if (ROOT_ALIAS_ITEM_IDS.includes(aliasId)) {
+            removeDeletedDefaultAlias(aliasId);
+          } else {
+            upsertCustomAlias({
+              id: aliasId,
+              name: target.name,
+              targetId: target.id,
+              createdAt: Date.now(),
+            });
+          }
+
+          const aliasItem: FileSystemItem = {
+            id: aliasId,
+            name: target.name,
+            type: "alias",
+            parentId: "root",
+            position: { x: 0, y: 0 },
+            targetId: target.id,
+          };
+
+          const lists = collectRootLists(root.children);
+          const extraItemIds =
+            !ROOT_LAYOUT_ITEM_IDS.has(aliasId) &&
+            !lists.extraItemIds.includes(aliasId)
+              ? [...lists.extraItemIds, aliasId]
+              : lists.extraItemIds;
+
+          const baseItems: Record<string, FileSystemItem> = {
+            ...currentItems,
+            [aliasId]: aliasItem,
+          };
+
+          return {
+            items: applyRootUpdate(
+              baseItems,
+              state.itemPositions,
+              lists.generatedFileIds,
+              extraItemIds,
+              lists.generatedMediaIds,
+            ),
+            trashedItemIds: state.trashedItemIds.filter((id) => id !== aliasId),
+            activeItemId: aliasId,
           };
         });
       },
@@ -298,10 +394,11 @@ export const useFileSystem = create<FileSystemStore>()(
           syncGeneratedParent(item, "trash");
 
           let nextItems = detachFromParent(state.items, id, item.parentId);
-          const { position: _unusedPos, ...itemWithoutPos } = item;
+          const itemWithoutPos = { ...item, parentId: "trash" as const };
+          delete (itemWithoutPos as { position?: unknown }).position;
           nextItems = {
             ...nextItems,
-            [id]: { ...itemWithoutPos, parentId: "trash" },
+            [id]: itemWithoutPos,
           };
           nextItems = addToFolderChildren(nextItems, "trash", id);
 
@@ -422,6 +519,12 @@ export const useFileSystem = create<FileSystemStore>()(
             }
             if (isGeneratedMediaItemId(childId)) {
               deleteGeneratedFileRecord(childId);
+            }
+            if (child?.type === "alias") {
+              deleteCustomAlias(childId);
+              if (ROOT_ALIAS_ITEM_IDS.includes(childId)) {
+                addDeletedDefaultAlias(childId);
+              }
             }
 
             delete nextItems[childId];
@@ -625,6 +728,7 @@ export const useFileSystem = create<FileSystemStore>()(
       },
 
       resetLayout: () => {
+        clearDeletedDefaultAliases();
         set((state) => {
           const currentRoot = state.items.root;
           const extraRootItems =
@@ -632,7 +736,7 @@ export const useFileSystem = create<FileSystemStore>()(
               ? getExtraRootItemIds(currentRoot.children)
               : [];
 
-          const initialItems = createInitialItems({}, state.trashedItemIds);
+          let initialItems = createInitialItems({}, state.trashedItemIds);
 
           if (extraRootItems.length > 0) {
             const newRoot = initialItems.root;
@@ -643,20 +747,23 @@ export const useFileSystem = create<FileSystemStore>()(
                 (id) => !existingChildSet.has(id),
               );
 
-              initialItems.root = {
-                ...newRoot,
-                children: getRootChildren(
-                  lists.generatedFileIds,
-                  missingExtras,
-                  lists.generatedMediaIds,
-                ),
-              };
-
               for (const id of missingExtras) {
                 if (state.items[id]) {
-                  initialItems[id] = state.items[id];
+                  initialItems[id] = {
+                    ...state.items[id],
+                    position: { x: 0, y: 0 },
+                  };
                 }
               }
+
+              const extraItemIds = [...lists.extraItemIds, ...missingExtras];
+              initialItems = applyRootUpdate(
+                initialItems,
+                {},
+                lists.generatedFileIds,
+                extraItemIds,
+                lists.generatedMediaIds,
+              );
             }
           }
 

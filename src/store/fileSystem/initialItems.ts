@@ -21,6 +21,10 @@ import {
   type GeneratedFileRecord,
 } from "./generatedFiles";
 import {
+  readCustomAliases,
+  readDeletedDefaultAliases,
+} from "./customAliases";
+import {
   aboutContent,
   educationContent,
   contactsContent,
@@ -270,8 +274,9 @@ export const applyTrashedItemIds = (
       };
     }
 
-    const { position: _unusedPos, ...cleanItem } = item;
-    next[id] = { ...cleanItem, parentId: "trash" };
+    const cleanItem = { ...item, parentId: "trash" as const };
+    delete (cleanItem as { position?: unknown }).position;
+    next[id] = cleanItem;
     trashChildren.add(id);
   }
 
@@ -304,13 +309,33 @@ export const createInitialItems = (
     .filter((record) => record.parentId === "root")
     .map((record) => record.id);
 
+  const customAliases = readCustomAliases();
+  const customAliasIds = customAliases.map((a) => a.id);
+  const customAliasItems = Object.fromEntries(
+    customAliases.map((alias) => [
+      alias.id,
+      {
+        id: alias.id,
+        name: alias.name,
+        type: "alias" as const,
+        parentId: "root",
+        position: { x: 0, y: 0 },
+        targetId: alias.targetId,
+      },
+    ]),
+  );
+
   const items: Record<string, FileSystemItem> = {
     root: {
       id: "root",
       name: "Desktop",
       type: "folder",
       parentId: null,
-      children: getRootChildren(savedIconIds, [], rootGeneratedMediaIds),
+      children: getRootChildren(
+        savedIconIds,
+        customAliasIds,
+        rootGeneratedMediaIds,
+      ),
     },
     projects: {
       id: "projects",
@@ -703,11 +728,27 @@ export const createInitialItems = (
     },
     ...savedIconItems,
     ...generatedMediaItems,
+    ...customAliasItems,
     ...sectionItems,
     ...projectItems,
     ...workDiskItems,
     ...extensionItems,
   };
+
+  const deletedDefaultAliases = readDeletedDefaultAliases();
+  for (const id of deletedDefaultAliases) {
+    delete items[id];
+  }
+
+  const root = items.root;
+  if (root?.type === "folder") {
+    items.root = {
+      ...root,
+      children: root.children.filter(
+        (childId) => items[childId] && items[childId].parentId === "root",
+      ),
+    };
+  }
 
   for (const record of generatedMedia) {
     if (record.parentId === "root") continue;

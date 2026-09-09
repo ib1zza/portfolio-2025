@@ -210,6 +210,26 @@ describe('useFileSystem', () => {
     expect(state.itemPositions).toEqual({});
   });
 
+  it('resetLayout ensures all desktop items have defined positions and no undefined x/y', () => {
+    const { createApplicationAlias, moveToTrash, resetLayout } =
+      useFileSystem.getState();
+
+    createApplicationAlias('puzzle');
+    createApplicationAlias('modelViewer');
+    moveToTrash('alias-puzzle');
+
+    resetLayout();
+
+    const state = useFileSystem.getState();
+    const desktopItems = getChildItems(state.items, 'root');
+    expect(desktopItems.length).toBeGreaterThan(0);
+    for (const item of desktopItems) {
+      expect(item.position).toBeDefined();
+      expect(typeof item.position?.x).toBe('number');
+      expect(typeof item.position?.y).toBe('number');
+    }
+  });
+
   it('cleanUpChildren fixes positions of children', () => {
     const { cleanUpChildren, getChildren } = useFileSystem.getState();
     const initialChildren = getChildren(null);
@@ -340,6 +360,92 @@ describe('useFileSystem', () => {
     expect(mediaHd).toBeDefined();
     expect(timeMachineHd.position?.x).toBe(mediaHd.position?.x);
     expect(timeMachineHd.position!.y).toBeGreaterThan(mediaHd.position!.y);
+  });
+
+  it('creates an application alias on the desktop', () => {
+    const { createApplicationAlias } = useFileSystem.getState();
+    createApplicationAlias('puzzle');
+
+    const state = useFileSystem.getState();
+    const puzzleAlias = state.items['alias-puzzle'];
+    expect(puzzleAlias).toBeDefined();
+    expect(puzzleAlias?.type).toBe('alias');
+    if (puzzleAlias?.type === 'alias') {
+      expect(puzzleAlias.targetId).toBe('puzzle');
+    }
+    expect(puzzleAlias?.parentId).toBe('root');
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('alias-puzzle'),
+    ).toBe(true);
+    expect(state.activeItemId).toBe('alias-puzzle');
+  });
+
+  it('prevents creating duplicate aliases for the same application on desktop', () => {
+    const { createApplicationAlias } = useFileSystem.getState();
+    createApplicationAlias('puzzle');
+
+    const stateBefore = useFileSystem.getState();
+    const childrenCountBefore =
+      stateBefore.items.root.type === 'folder'
+        ? stateBefore.items.root.children.length
+        : 0;
+
+    createApplicationAlias('puzzle');
+
+    const stateAfter = useFileSystem.getState();
+    const childrenCountAfter =
+      stateAfter.items.root.type === 'folder'
+        ? stateAfter.items.root.children.length
+        : 0;
+
+    expect(childrenCountAfter).toBe(childrenCountBefore);
+  });
+
+  it('allows moving aliases to trash, restoring, and permanently deleting them on emptyTrash', () => {
+    const { createApplicationAlias, moveToTrash, restoreFromTrash, emptyTrash } =
+      useFileSystem.getState();
+
+    createApplicationAlias('scrapbook');
+
+    let state = useFileSystem.getState();
+    expect(state.items['alias-scrapbook']).toBeDefined();
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('alias-scrapbook'),
+    ).toBe(true);
+
+    // Move to trash
+    moveToTrash('alias-scrapbook');
+    state = useFileSystem.getState();
+    expect(state.items['alias-scrapbook']?.parentId).toBe('trash');
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('alias-scrapbook'),
+    ).toBe(false);
+    expect(
+      state.items.trash.type === 'folder' &&
+        state.items.trash.children.includes('alias-scrapbook'),
+    ).toBe(true);
+
+    // Restore from trash
+    restoreFromTrash('alias-scrapbook', { x: 50, y: 50 });
+    state = useFileSystem.getState();
+    expect(state.items['alias-scrapbook']?.parentId).toBe('root');
+    expect(
+      state.items.root.type === 'folder' &&
+        state.items.root.children.includes('alias-scrapbook'),
+    ).toBe(true);
+
+    // Move to trash again and empty
+    moveToTrash('alias-scrapbook');
+    emptyTrash();
+    state = useFileSystem.getState();
+    expect(state.items['alias-scrapbook']).toBeUndefined();
+    expect(
+      state.items.trash.type === 'folder' &&
+        state.items.trash.children.includes('alias-scrapbook'),
+    ).toBe(false);
   });
 });
 

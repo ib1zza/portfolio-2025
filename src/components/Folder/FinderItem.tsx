@@ -48,8 +48,8 @@ export const FinderItem = memo(function FinderItem({
         [s.opened]: isOpened,
       })}
       style={{
-        top: position.y,
-        left: position.x,
+        top: position?.y ?? 0,
+        left: position?.x ?? 0,
         position: "absolute",
         ...style,
       }}

@@ -129,7 +129,8 @@ export const Folder = memo(function Folder({
   const dragStateRef = useRef<DragState | null>(null);
   const didDragRef = useRef(false);
   const pointerCleanupRef = useRef<(() => void) | null>(null);
-  const [draftPosition, setDraftPosition] = useState(position);
+  const safePosition = position ?? { x: 0, y: 0 };
+  const [draftPosition, setDraftPosition] = useState(safePosition);
   const [isDragging, setIsDragging] = useState(false);
   const [overlayPoint, setOverlayPoint] = useState<{
     x: number;
@@ -141,7 +142,7 @@ export const Folder = memo(function Folder({
   const { fileOpen } = useHaptics();
 
   useEffect(() => {
-    setDraftPosition(position);
+    setDraftPosition(position ?? { x: 0, y: 0 });
   }, [position]);
 
   const getBounds = useCallback(() => {

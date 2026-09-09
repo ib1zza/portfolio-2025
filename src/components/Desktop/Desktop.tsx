@@ -539,7 +539,7 @@ function DesktopContent() {
             key={item.id}
             id={item.id}
             name={item.name}
-            position={item.position!}
+            position={item.position ?? { x: 0, y: 0 }}
             constraintRef={desktopRef}
             icon={getFinderIconType(item, itemsMap)}
             savedIconId={item.type === "app" ? item.savedIconId : undefined}
