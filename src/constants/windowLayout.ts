@@ -38,6 +38,7 @@ const SIZE = {
   cascadeMinVisible: 80,
   defaultSize: { width: 400, height: 300 },
   minSize: { width: 300, height: 132 },
+  viewportPadding: 10,
 
   // Per-app window sizes
   appSize: { width: 580, height: 380 },
@@ -160,6 +161,9 @@ export const getDefaultWindowSize = () => scaleUiSize(SIZE.defaultSize);
 
 export const getWindowMinSize = () => scaleUiSize(SIZE.minSize);
 
+export const getWindowViewportPadding = () =>
+  scaleUiValue(SIZE.viewportPadding);
+
 export const getWindowResizeHandleSize = () =>
   scaleUiValue(SIZE.resizeHandleSize);
 
@@ -202,18 +206,50 @@ export const fitWindowToViewport = (
 
   const topbarHeight = getTopbarHeight();
   const { width: stageWidth, height: stageHeight } = getStageSize();
-  const maxWidth = Math.max(0, stageWidth);
-  const maxHeight = Math.max(0, stageHeight - topbarHeight);
+  const minSize = getWindowMinSize();
+  const padding = getWindowViewportPadding();
+
+  // If there's enough room for padding on both sides, reserve it
+  const maxAvailablePaddingX = Math.max(
+    0,
+    Math.floor((stageWidth - Math.min(minSize.width, stageWidth)) / 2),
+  );
+  const paddingX = Math.min(padding, maxAvailablePaddingX);
+
+  const availableHeight = Math.max(0, stageHeight - topbarHeight);
+  const maxAvailablePaddingY = Math.max(
+    0,
+    Math.floor((availableHeight - Math.min(minSize.height, availableHeight)) / 2),
+  );
+  const paddingY = Math.min(padding, maxAvailablePaddingY);
+
+  const maxWidth = Math.max(0, stageWidth - paddingX * 2);
+  const maxHeight = Math.max(0, availableHeight - paddingY * 2);
+
   const width = Math.min(size.width, maxWidth);
   const height = Math.min(size.height, maxHeight);
 
+  const effectiveWidth = Math.max(width, Math.min(minSize.width, stageWidth));
+  const effectiveHeight = Math.max(
+    height,
+    Math.min(minSize.height, availableHeight),
+  );
+
+  const minX = Math.min(paddingX, Math.max(0, stageWidth - effectiveWidth));
+  const maxX = Math.max(minX, stageWidth - effectiveWidth - paddingX);
+
+  const minY = Math.min(
+    topbarHeight + paddingY,
+    Math.max(topbarHeight, stageHeight - effectiveHeight),
+  );
+  const maxY = Math.max(
+    minY,
+    stageHeight - effectiveHeight - paddingY,
+  );
+
   return {
-    x: clamp(position.x, 0, Math.max(0, stageWidth - width)),
-    y: clamp(
-      position.y,
-      topbarHeight,
-      Math.max(topbarHeight, stageHeight - height),
-    ),
+    x: clamp(position.x, minX, maxX),
+    y: clamp(position.y, minY, maxY),
     width,
     height,
   };

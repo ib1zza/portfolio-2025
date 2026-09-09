@@ -353,7 +353,13 @@ function DesktopContent() {
       useWindowManager.getState().clampWindowsToViewport();
     };
 
+    // Keep icons and windows strictly clamped on initial mount
+    handleResize();
+
     window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+    screen.orientation?.addEventListener("change", handleResize);
+    window.visualViewport?.addEventListener("resize", handleResize);
     document.addEventListener("fullscreenchange", handleResize);
     document.addEventListener("webkitfullscreenchange", handleResize);
 
@@ -368,6 +374,9 @@ function DesktopContent() {
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
+      screen.orientation?.removeEventListener("change", handleResize);
+      window.visualViewport?.removeEventListener("resize", handleResize);
       document.removeEventListener("fullscreenchange", handleResize);
       document.removeEventListener("webkitfullscreenchange", handleResize);
       observer?.disconnect();

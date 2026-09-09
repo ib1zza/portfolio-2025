@@ -30,7 +30,6 @@ import { WindowTitleBar } from "./WindowTitleBar";
 import {
   getAppWindowSize,
   getTopbarHeight,
-  getWindowMinSize,
 } from "../../constants/windowLayout";
 import type { WindowAppId } from "../../constants/windowLayout";
 import { useHaptics } from "../../hooks/useHaptics";
@@ -79,7 +78,6 @@ export const Window = memo(function Window({ data }: WindowProps) {
   const isFile = currentItem?.type === "file" || currentItem?.type === "app";
   const dropAccept = currentItem ? getWindowDropAccept(currentItem) : null;
   const showFinderData = !isFile && windowVariant === "default";
-  const minSize = getWindowMinSize();
 
   const { fileOpen, fileClose } = useHaptics();
 
@@ -227,8 +225,6 @@ export const Window = memo(function Window({ data }: WindowProps) {
           top: position.y,
           width: windowDimensions.width || "auto",
           height: windowDimensions.height || "auto",
-          minHeight: minSize.height,
-          minWidth: minSize.width,
         }}
         onMouseDown={handleWindowMouseDown}
         draggable={false}

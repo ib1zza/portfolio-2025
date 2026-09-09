@@ -28,6 +28,7 @@ import {
   getMobileWindowBounds,
   getWindowTargetBounds,
   fitWindowToViewport,
+  getWindowViewportPadding,
   type WindowAppId,
 } from './windowLayout';
 
@@ -122,7 +123,7 @@ describe('windowLayout', () => {
   });
 
   it('getWelcomeWindowSize returns scaled value with 510 height', () => {
-    expect(getWelcomeWindowSize()).toEqual({ width: 880, height: 1020 });
+    expect(getWelcomeWindowSize()).toEqual({ width: 880, height: 510 });
   });
 
   it('isMobileWindowMode returns false on desktop', () => {
@@ -196,5 +197,29 @@ describe('windowLayout', () => {
     expect(bounds.height).toBeLessThanOrEqual(768);
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(768);
+  });
+
+  it('getWindowViewportPadding returns scaled ui(10)', () => {
+    expect(getWindowViewportPadding()).toBe(20);
+  });
+
+  it('fitWindowToViewport offsets window from screen edges when there is room', () => {
+    const boundsTopLeft = fitWindowToViewport(
+      { x: 0, y: 0 },
+      { width: 400, height: 300 },
+    );
+    const padding = getWindowViewportPadding();
+    const topbarHeight = getTopbarHeight();
+
+    expect(boundsTopLeft.x).toBe(padding);
+    expect(boundsTopLeft.y).toBe(topbarHeight + padding);
+
+    const boundsBottomRight = fitWindowToViewport(
+      { x: 2000, y: 2000 },
+      { width: 600, height: 400 },
+    );
+
+    expect(boundsBottomRight.x + boundsBottomRight.width).toBe(1024 - padding);
+    expect(boundsBottomRight.y + boundsBottomRight.height).toBe(768 - padding);
   });
 });
