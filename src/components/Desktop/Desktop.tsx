@@ -223,6 +223,9 @@ function DesktopContent() {
       ? state.windows[state.focusedWindowId]?.fileId
       : undefined,
   );
+  const isFolderWindowFocused = Boolean(
+    focusedWindowFileId && itemsMap[focusedWindowFileId]?.type === "folder",
+  );
   const keyboardItems = useFileSystem(
     useShallow((state) => {
       const focusedItem = focusedWindowFileId
@@ -485,7 +488,7 @@ function DesktopContent() {
         return;
       }
 
-      if (focusedWindowId) return;
+      if (focusedWindowId && !isFolderWindowFocused) return;
 
       if (event.key === "ArrowRight") {
         event.preventDefault();
@@ -514,7 +517,14 @@ function DesktopContent() {
     document.addEventListener("keydown", handleKeyDown);
 
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [navigateActiveItem, openActiveItem, removeActive, unfocusAll, focusedWindowId]);
+  }, [
+    navigateActiveItem,
+    openActiveItem,
+    removeActive,
+    unfocusAll,
+    focusedWindowId,
+    isFolderWindowFocused,
+  ]);
 
   return (
     <div
