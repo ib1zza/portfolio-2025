@@ -374,7 +374,7 @@ export const creditsContent = [
     items: [
       "ChiKareGo2.ttf: pixel font by Giles Booth, based on the classic Macintosh Chicago direction by Susan Kare.",
       "FindersKeepers.ttf: font by Giles Booth, based on the 9pt Geneva/Finder label look documented by the author.",
-      "Both fonts are used for the retro interface typography in this portfolio. If this project becomes commercial, keep the font source/license notes with the repository and replace any font whose redistribution status is unclear.",
+      "Both fonts are used for the retro interface typography in this portfolio.",
     ],
   },
   { type: "heading", text: "Icons, Cursors, UI Assets" },
