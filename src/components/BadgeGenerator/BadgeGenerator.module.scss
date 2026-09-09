@@ -85,6 +85,36 @@
   }
 }
 
+.fieldAbout {
+  align-items: start;
+}
+
+.textarea {
+  @include textTitle(var(--control-title-font-size), ui(18px));
+  width: 100%;
+  border: $border;
+  border-radius: 0;
+  padding: ui(3px) ui(5px);
+  color: $black;
+  background: $white;
+  outline: 0;
+  resize: none;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  min-height: ui(54px);
+  font-family: inherit;
+  box-sizing: border-box;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:focus {
+    color: $white;
+    background: $black;
+  }
+}
+
 .sectionLabel {
   @include textTitle(var(--control-title-font-size), ui(18px));
 }

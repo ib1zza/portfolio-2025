@@ -26,7 +26,7 @@ const blockToLines = (block: DocumentBlock): string[] => {
     case "meta":
       return [`${block.label}: ${block.value}`];
     case "list":
-      return block.items.map((item) => `• ${item}`);
+      return block.items.map((item) => `> ${item}`);
     case "links":
       return block.items.map((item) => `${item.label}: ${item.href}`);
     default:

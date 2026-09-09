@@ -33,6 +33,7 @@
   }
 
   ul {
+    @include listMarkerArrow;
     width: max-content;
     margin: 0 auto;
     padding-left: ui(18px);

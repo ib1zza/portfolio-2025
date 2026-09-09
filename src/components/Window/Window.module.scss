@@ -11,6 +11,9 @@
   user-select: none;
   display: flex;
   flex-direction: column;
+  min-width: ui(300px);
+  min-height: ui(132px);
+  max-width: 100%;
 
   @include mobile-touch {
     position: fixed !important;
@@ -589,6 +592,7 @@
   }
 
   ul {
+    @include listMarkerArrow;
     padding-left: var(--font-main-size);
   }
 
@@ -674,5 +678,5 @@
 }
 
 .documentLinks {
-  list-style: square;
+  @include listMarkerArrow;
 }

@@ -249,6 +249,63 @@ describe('Desktop', () => {
     spy.mockRestore();
   });
 
+  test('arrow key spatial navigation works inside an active folder window', () => {
+    const rects: Record<string, DOMRect> = {
+      sub1: { left: 100, right: 172, top: 100, bottom: 164, width: 72, height: 64, x: 100, y: 100, toJSON: () => {} } as DOMRect,
+      sub2: { left: 200, right: 272, top: 100, bottom: 164, width: 72, height: 64, x: 200, y: 100, toJSON: () => {} } as DOMRect,
+    };
+
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+      const id = this.getAttribute('data-finder-item-id');
+      if (id && rects[id]) {
+        return rects[id];
+      }
+      return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => {} } as DOMRect;
+    });
+
+    hoisted.wmState.focusedWindowId = 'folderWindow';
+    hoisted.wmState.windows = {
+      folderWindow: { id: 'folderWindow', fileId: 'folderWindow' },
+    };
+    hoisted.fsState.activeItemId = 'sub1';
+    hoisted.fsState.items = {
+      root: hoisted.fsState.items.root,
+      folderWindow: { id: 'folderWindow', type: 'folder', name: 'Folder Window', parentId: 'root', position: { x: 0, y: 0 }, children: ['sub1', 'sub2'] },
+      sub1: { id: 'sub1', type: 'file', name: 'Sub 1', parentId: 'folderWindow', position: { x: 100, y: 100 } },
+      sub2: { id: 'sub2', type: 'file', name: 'Sub 2', parentId: 'folderWindow', position: { x: 200, y: 100 } },
+    };
+    hoisted.mockGetChildItems.mockReturnValue([
+      hoisted.fsState.items.sub1,
+      hoisted.fsState.items.sub2,
+    ]);
+
+    renderDesktop();
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(hoisted.fsState.setActive).toHaveBeenCalledWith('sub2');
+
+    spy.mockRestore();
+  });
+
+  test('arrow key navigation is ignored when a non-folder window is focused', () => {
+    hoisted.wmState.focusedWindowId = 'appWindow';
+    hoisted.wmState.windows = {
+      appWindow: { id: 'appWindow', fileId: 'appWindow' },
+    };
+    hoisted.fsState.activeItemId = 'item1';
+    hoisted.fsState.items = {
+      root: hoisted.fsState.items.root,
+      appWindow: { id: 'appWindow', type: 'app', name: 'App Window', parentId: 'root', position: { x: 0, y: 0 } },
+      item1: { id: 'item1', type: 'file', name: 'Item 1', parentId: 'root', position: { x: 0, y: 0 } },
+    };
+    hoisted.mockGetChildItems.mockReturnValue([
+      hoisted.fsState.items.item1,
+    ]);
+
+    renderDesktop();
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(hoisted.fsState.setActive).not.toHaveBeenCalled();
+  });
+
   test('opens welcome on first visit at root', () => {
     useOnboarding.setState({ seen: false });
     renderDesktop();

@@ -17,6 +17,18 @@ describe("canTrashItem", () => {
     expect(canTrashItem(item)).toBe(true);
   });
 
+  it("allows aliases", () => {
+    const item: FileSystemItem = {
+      id: "alias-puzzle",
+      name: "Puzzle",
+      type: "alias",
+      parentId: "root",
+      targetId: "puzzle",
+    };
+
+    expect(canTrashItem(item)).toBe(true);
+  });
+
   it("allows generated media files", () => {
     const item: FileSystemItem = {
       id: "generated-file-1",

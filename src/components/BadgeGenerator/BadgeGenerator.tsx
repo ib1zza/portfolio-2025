@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
+import clsx from "clsx";
 
 import { portfolio } from "../../data/portfolio";
 import { useFileSystem } from "../../store/useFileSystem";
@@ -18,6 +19,7 @@ import {
   createBadgeSvg,
   createBadgeUrl,
   renderBadgeCanvas,
+  toLatinOnly,
   type BadgeContact,
 } from "./badgeCard";
 import s from "./BadgeGenerator.module.scss";
@@ -272,28 +274,30 @@ export const BadgeGenerator = memo(function BadgeGenerator({
           <span>Name:</span>
           <MacTextInput
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => setName(toLatinOnly(event.target.value))}
           />
         </label>
         <label className={s.field}>
           <span>Role:</span>
           <MacTextInput
             value={role}
-            onChange={(event) => setRole(event.target.value)}
+            onChange={(event) => setRole(toLatinOnly(event.target.value))}
           />
         </label>
         <label className={s.field}>
           <span>Company:</span>
           <MacTextInput
             value={company}
-            onChange={(event) => setCompany(event.target.value)}
+            onChange={(event) => setCompany(toLatinOnly(event.target.value))}
           />
         </label>
-        <label className={s.field}>
+        <label className={clsx(s.field, s.fieldAbout)}>
           <span>About:</span>
-          <MacTextInput
+          <textarea
+            className={s.textarea}
+            rows={3}
             value={about}
-            onChange={(event) => setAbout(event.target.value)}
+            onChange={(event) => setAbout(toLatinOnly(event.target.value))}
           />
         </label>
 
@@ -305,14 +309,14 @@ export const BadgeGenerator = memo(function BadgeGenerator({
                 aria-label={`Contact ${index + 1} label`}
                 value={contactItem.label}
                 onChange={(event) =>
-                  updateContact(index, "label", event.target.value)
+                  updateContact(index, "label", toLatinOnly(event.target.value))
                 }
               />
               <MacTextInput
                 aria-label={`Contact ${index + 1} link`}
                 value={contactItem.href}
                 onChange={(event) =>
-                  updateContact(index, "href", event.target.value)
+                  updateContact(index, "href", toLatinOnly(event.target.value))
                 }
               />
               <MacButton

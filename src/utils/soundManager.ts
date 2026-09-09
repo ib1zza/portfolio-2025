@@ -991,11 +991,19 @@ export class SoundManager {
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(freq, time);
 
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(320, time);
-    filter.frequency.exponentialRampToValueAtTime(140, time + duration);
+    // Deep sub-bass notes (specifically F1 at 43.65 Hz and G1 at 49 Hz) cause excessive cone excursion
+    // and harsh distortion ("broken radio" rattle) on laptop/desktop speakers, especially when colliding with the kick.
+    // Soften the cutoff, peak gain, and add a smooth attack ramp to eliminate harsh clipping and distortion.
+    const isSubBass = freq < 50;
+    const initialCutoff = isSubBass ? 200 : 320;
+    const peakGain = isSubBass ? 0.045 : 0.08;
 
-    gain.gain.setValueAtTime(0.08, time);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(initialCutoff, time);
+    filter.frequency.exponentialRampToValueAtTime(120, time + duration);
+
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(peakGain, time + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
 
     osc.connect(filter);

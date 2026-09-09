@@ -19,6 +19,7 @@ const {
   mockCloseWindowAnimated,
   mockMarkFound,
   mockRunSpecialAction,
+  mockCreateApplicationAlias,
 } = vi.hoisted(() => ({
   mockOpenWindow: vi.fn(),
   mockCloseAllWindows: vi.fn(),
@@ -32,6 +33,7 @@ const {
   mockCloseWindowAnimated: vi.fn(),
   mockMarkFound: vi.fn(),
   mockRunSpecialAction: vi.fn(),
+  mockCreateApplicationAlias: vi.fn(),
 }));
 
 vi.mock('../../store/useWindowManager', () => ({
@@ -54,18 +56,21 @@ vi.mock('../../store/useWindowManager', () => ({
     }),
 }));
 
+const mockFsState = {
+  items: {} as Record<string, unknown>,
+  activeItemId: null as string | null,
+  setActive: mockSetActive,
+  createApplicationAlias: mockCreateApplicationAlias,
+  cleanUpChildren: mockCleanUpChildren,
+  resetLayout: mockResetLayout,
+  removeActive: mockRemoveActive,
+  upsertSavedIconItem: vi.fn(),
+};
+
 vi.mock('../../store/useFileSystem', () => {
-  const state = {
-    items: {},
-    setActive: mockSetActive,
-    cleanUpChildren: mockCleanUpChildren,
-    resetLayout: mockResetLayout,
-    removeActive: mockRemoveActive,
-    upsertSavedIconItem: vi.fn(),
-  };
-  const hook = (selector: (s: typeof state) => unknown) => selector(state);
+  const hook = (selector: (s: typeof mockFsState) => unknown) => selector(mockFsState);
   return {
-    useFileSystem: Object.assign(hook, { getState: () => state }),
+    useFileSystem: Object.assign(hook, { getState: () => mockFsState }),
   };
 });
 
@@ -196,5 +201,95 @@ describe('Topbar', () => {
 
     expect(clockButton.textContent).toMatch(clockPattern);
     vi.useRealTimers();
+  });
+
+  test('disables Make Alias in File menu when no item is active', () => {
+    mockFsState.activeItemId = null;
+    mockFsState.items = {};
+
+    render(<Topbar />);
+    fireEvent.pointerDown(screen.getByText('File'));
+
+    const makeAliasItem = screen.getByText('Make Alias');
+    expect(makeAliasItem).toBeInTheDocument();
+    expect(makeAliasItem.className).toMatch(/disabled/);
+
+    fireEvent.pointerUp(makeAliasItem);
+    expect(mockCreateApplicationAlias).not.toHaveBeenCalled();
+  });
+
+  test('enables Make Alias when an application is active and creates alias on click', () => {
+    mockFsState.activeItemId = 'puzzle';
+    mockFsState.items = {
+      puzzle: {
+        id: 'puzzle',
+        name: 'Puzzle',
+        type: 'app',
+        parentId: 'applications',
+      },
+    };
+
+    render(<Topbar />);
+    fireEvent.pointerDown(screen.getByText('File'));
+
+    const makeAliasItem = screen.getByText('Make Alias');
+    expect(makeAliasItem).toBeInTheDocument();
+    expect(makeAliasItem.className).not.toMatch(/disabled/);
+
+    fireEvent.pointerUp(makeAliasItem);
+    expect(mockCreateApplicationAlias).toHaveBeenCalledWith('puzzle');
+  });
+
+  test('disables Make Alias when the application already has an alias on the desktop', () => {
+    mockFsState.activeItemId = 'puzzle';
+    mockFsState.items = {
+      puzzle: {
+        id: 'puzzle',
+        name: 'Puzzle',
+        type: 'app',
+        parentId: 'applications',
+      },
+      'alias-puzzle': {
+        id: 'alias-puzzle',
+        name: 'Puzzle',
+        type: 'alias',
+        parentId: 'root',
+        targetId: 'puzzle',
+      },
+    };
+
+    render(<Topbar />);
+    fireEvent.pointerDown(screen.getByText('File'));
+
+    const makeAliasItem = screen.getByText('Make Alias');
+    expect(makeAliasItem).toBeInTheDocument();
+    expect(makeAliasItem.className).toMatch(/disabled/);
+
+    fireEvent.pointerUp(makeAliasItem);
+    expect(mockCreateApplicationAlias).not.toHaveBeenCalled();
+  });
+
+  test('dynamically updates Make Alias enabled state when active item changes', () => {
+    mockFsState.activeItemId = null;
+    mockFsState.items = {
+      modelViewer: {
+        id: 'modelViewer',
+        name: 'Model Viewer',
+        type: 'app',
+        parentId: 'applications',
+      },
+    };
+
+    const { rerender } = render(<Topbar />);
+    fireEvent.pointerDown(screen.getByText('File'));
+    expect(screen.getByText('Make Alias').className).toMatch(/disabled/);
+
+    // User selects the app
+    mockFsState.activeItemId = 'modelViewer';
+    rerender(<Topbar />);
+
+    expect(screen.getByText('Make Alias').className).not.toMatch(/disabled/);
+    fireEvent.pointerUp(screen.getByText('Make Alias'));
+    expect(mockCreateApplicationAlias).toHaveBeenCalledWith('modelViewer');
   });
 });

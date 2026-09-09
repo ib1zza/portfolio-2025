@@ -1,5 +1,7 @@
 import { scaleUiValue } from "../../utils/uiScale";
 import { getStageSize } from "../../utils/stageViewport";
+import { isMobilePointerMode } from "../../constants/responsive";
+import { getTopbarHeight } from "../../constants/windowLayout";
 import type { FileSystemItem, Position } from "./types";
 import { getChildItems } from "./types";
 
@@ -11,9 +13,34 @@ const FALLBACK_VIEWPORT_HEIGHT = 800;
 const MIN_VIEWPORT_WIDTH = 320;
 const MIN_VIEWPORT_HEIGHT = 480;
 
+export const DESKTOP_LARGE_SCREEN_WIDTH = 1920;
+export const DESKTOP_LAPTOP_SCREEN_WIDTH = 1440;
+export const DESKTOP_START_Y_LARGE = 200;
+export const DESKTOP_START_Y_LAPTOP = 55;
+
+export const getDesktopStartY = (
+  width: number = typeof window !== "undefined"
+    ? window.innerWidth
+    : getViewportMetrics().width,
+): number => {
+  if (width >= DESKTOP_LARGE_SCREEN_WIDTH) {
+    return DESKTOP_START_Y_LARGE;
+  }
+  if (width <= DESKTOP_LAPTOP_SCREEN_WIDTH) {
+    return DESKTOP_START_Y_LAPTOP;
+  }
+  const factor =
+    (width - DESKTOP_LAPTOP_SCREEN_WIDTH) /
+    (DESKTOP_LARGE_SCREEN_WIDTH - DESKTOP_LAPTOP_SCREEN_WIDTH);
+  return Math.round(
+    DESKTOP_START_Y_LAPTOP +
+      factor * (DESKTOP_START_Y_LARGE - DESKTOP_START_Y_LAPTOP),
+  );
+};
+
 const DESKTOP_GRID = {
   startX: 32,
-  startY: 110,
+  startY: DESKTOP_START_Y_LARGE,
   stepX: 104,
   stepY: 70,
 } as const;
@@ -113,10 +140,15 @@ export const getViewportMetrics = () => {
   const width = Math.max(MIN_VIEWPORT_WIDTH, stage.width);
   const height = Math.max(MIN_VIEWPORT_HEIGHT, stage.height);
 
+  const isMobile =
+    typeof window !== "undefined"
+      ? isMobilePointerMode() || window.innerWidth < MOBILE_LAYOUT_BREAKPOINT
+      : width < MOBILE_LAYOUT_BREAKPOINT;
+
   return {
     width,
     height,
-    isMobile: width < MOBILE_LAYOUT_BREAKPOINT,
+    isMobile,
   };
 };
 
@@ -130,7 +162,7 @@ export const isAutoLayoutRootItemId = (id: string) =>
 const getDesktopGridPosition = (index: number) => {
   const { width } = getViewportMetrics();
   const startX = scaleUiValue(DESKTOP_GRID.startX);
-  const startY = scaleUiValue(DESKTOP_GRID.startY);
+  const startY = scaleUiValue(getDesktopStartY(width));
   const stepX = scaleUiValue(DESKTOP_GRID.stepX);
   const stepY = scaleUiValue(DESKTOP_GRID.stepY);
   const right = scaleUiValue(DESKTOP_TRASH.right);
@@ -147,7 +179,7 @@ const getDesktopGridPosition = (index: number) => {
     right +
     iconWidth +
     (diskColumns - 1) * stepX +
-    scaleUiValue(48);
+    scaleUiValue(16);
 
   const columns = Math.max(1, Math.floor((width - startX - reservedRight) / stepX));
 
@@ -230,7 +262,7 @@ const getSystemDiskPosition = (index: number) => {
 
   const iconWidth = scaleUiValue(DESKTOP_TRASH.width);
   const right = scaleUiValue(DESKTOP_TRASH.right);
-  const startY = scaleUiValue(DESKTOP_GRID.startY);
+  const startY = scaleUiValue(getDesktopStartY(width));
   const stepX = scaleUiValue(DESKTOP_GRID.stepX);
   const stepY = scaleUiValue(DESKTOP_GRID.stepY);
   const trash = getTrashPosition();
@@ -323,7 +355,7 @@ export const recalculateRootPositions = (
   const siblings = getChildItems(items, "root");
   const nextItems = { ...items };
   const { width: stageWidth, height: stageHeight } = getStageSize();
-  const topbarHeight = 24;
+  const topbarHeight = getTopbarHeight();
   const iconWidth = scaleUiValue(DESKTOP_TRASH.width);
   const iconHeight = scaleUiValue(DESKTOP_TRASH.height);
 

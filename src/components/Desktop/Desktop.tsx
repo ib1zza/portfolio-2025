@@ -223,6 +223,9 @@ function DesktopContent() {
       ? state.windows[state.focusedWindowId]?.fileId
       : undefined,
   );
+  const isFolderWindowFocused = Boolean(
+    focusedWindowFileId && itemsMap[focusedWindowFileId]?.type === "folder",
+  );
   const keyboardItems = useFileSystem(
     useShallow((state) => {
       const focusedItem = focusedWindowFileId
@@ -353,7 +356,13 @@ function DesktopContent() {
       useWindowManager.getState().clampWindowsToViewport();
     };
 
+    // Keep icons and windows strictly clamped on initial mount
+    handleResize();
+
     window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+    screen.orientation?.addEventListener("change", handleResize);
+    window.visualViewport?.addEventListener("resize", handleResize);
     document.addEventListener("fullscreenchange", handleResize);
     document.addEventListener("webkitfullscreenchange", handleResize);
 
@@ -368,6 +377,9 @@ function DesktopContent() {
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
+      screen.orientation?.removeEventListener("change", handleResize);
+      window.visualViewport?.removeEventListener("resize", handleResize);
       document.removeEventListener("fullscreenchange", handleResize);
       document.removeEventListener("webkitfullscreenchange", handleResize);
       observer?.disconnect();
@@ -476,7 +488,7 @@ function DesktopContent() {
         return;
       }
 
-      if (focusedWindowId) return;
+      if (focusedWindowId && !isFolderWindowFocused) return;
 
       if (event.key === "ArrowRight") {
         event.preventDefault();
@@ -505,7 +517,14 @@ function DesktopContent() {
     document.addEventListener("keydown", handleKeyDown);
 
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [navigateActiveItem, openActiveItem, removeActive, unfocusAll, focusedWindowId]);
+  }, [
+    navigateActiveItem,
+    openActiveItem,
+    removeActive,
+    unfocusAll,
+    focusedWindowId,
+    isFolderWindowFocused,
+  ]);
 
   return (
     <div
@@ -530,7 +549,7 @@ function DesktopContent() {
             key={item.id}
             id={item.id}
             name={item.name}
-            position={item.position!}
+            position={item.position ?? { x: 0, y: 0 }}
             constraintRef={desktopRef}
             icon={getFinderIconType(item, itemsMap)}
             savedIconId={item.type === "app" ? item.savedIconId : undefined}

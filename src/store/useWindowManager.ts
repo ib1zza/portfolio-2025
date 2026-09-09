@@ -96,9 +96,10 @@ export const useWindowManager = create<WindowManagerStore>()(
             : savedBounds?.size) ??
           preferredSize ??
           getDefaultWindowSize();
-        const fittedBounds = existingWindow
-          ? { ...requestedPosition, ...requestedSize }
-          : fitWindowToViewport(requestedPosition, requestedSize);
+        const fittedBounds = fitWindowToViewport(
+          requestedPosition,
+          requestedSize,
+        );
 
         // Play open sound if the window was not already open
         const wasOpen = state.windowIds.includes(id);

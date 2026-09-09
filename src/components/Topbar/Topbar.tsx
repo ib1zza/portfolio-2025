@@ -102,6 +102,11 @@ export function Topbar() {
   const focusWindow = useWindowManager((state) => state.focusWindow);
   const { closeWindowAnimated } = useWindowOpenAnimation();
   const setActive = useFileSystem((state) => state.setActive);
+  const activeItemId = useFileSystem((state) => state.activeItemId);
+  const items = useFileSystem((state) => state.items);
+  const createApplicationAlias = useFileSystem(
+    (state) => state.createApplicationAlias,
+  );
   const focusedItem = useFileSystem((state) =>
     focusedFileId ? state.items[focusedFileId] : undefined,
   );
@@ -112,6 +117,31 @@ export function Topbar() {
     const trash = state.items.trash;
     return trash?.type === "folder" ? trash.children.length : 0;
   });
+
+  const activeItem = activeItemId ? items[activeItemId] : undefined;
+  const targetApp =
+    activeItem && activeItem.type === "app"
+      ? activeItem
+      : focusedItem && focusedItem.type === "app"
+        ? focusedItem
+        : undefined;
+
+  const hasDesktopAlias = Boolean(
+    targetApp &&
+      Object.values(items).some(
+        (item) =>
+          item.type === "alias" &&
+          item.targetId === targetApp.id &&
+          item.parentId === "root",
+      ),
+  );
+  const canMakeAlias = Boolean(targetApp && !hasDesktopAlias);
+
+  const handleMakeAlias = useCallback(() => {
+    if (canMakeAlias && targetApp) {
+      createApplicationAlias(targetApp.id);
+    }
+  }, [canMakeAlias, targetApp, createApplicationAlias]);
   const {
     canRevealLastDisk,
     isShiftHeld,
@@ -331,6 +361,12 @@ export function Topbar() {
                   ]
                 : []),
               {
+                title: "Make Alias",
+                action: handleMakeAlias,
+                disabled: !canMakeAlias,
+              },
+              null,
+              {
                 title: "Open About",
                 action: () => openPortfolioWindow("about", "About Me"),
               },
@@ -456,6 +492,8 @@ export function Topbar() {
       trashCount,
       isFullscreen,
       toggleFullscreen,
+      canMakeAlias,
+      handleMakeAlias,
     ],
   );
 
