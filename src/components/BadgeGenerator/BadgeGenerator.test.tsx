@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { expect, test, describe, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -35,6 +35,7 @@ vi.mock('../IconPainter/iconPainterDesktop', () => ({
 }));
 
 import { BadgeGenerator } from './BadgeGenerator';
+import { toLatinOnly } from './badgeCard';
 
 function renderBadge() {
   return render(<BadgeGenerator windowId="test-win" />);
@@ -115,5 +116,17 @@ describe('BadgeGenerator', () => {
   test('export png button exists', () => {
     renderBadge();
     expect(screen.getByText('export png')).toBeInTheDocument();
+  });
+
+  test('toLatinOnly strips non-ASCII and Cyrillic characters', () => {
+    expect(toLatinOnly('Привет, Mikhail! 123')).toBe(', Mikhail! 123');
+    expect(toLatinOnly('Developer\nFrontend')).toBe('Developer\nFrontend');
+  });
+
+  test('filters out non-Latin characters on input change', () => {
+    renderBadge();
+    const roleInput = screen.getByDisplayValue(/Frontend|Design/);
+    fireEvent.change(roleInput, { target: { value: 'Тест Developer' } });
+    expect(roleInput).toHaveValue(' Developer');
   });
 });

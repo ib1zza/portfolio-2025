@@ -22,9 +22,9 @@ export const CARD_WIDTH = 320;
 export const CARD_HEIGHT = 180;
 export const BADGE_QR_SIZE = 192;
 
-const ICON_SCALE = 2;
+const ICON_SCALE = 1;
 const ICON_SIZE = ICON_GRID_SIZE * ICON_SCALE;
-const EXPORT_SCALE = 3;
+const EXPORT_SCALE = 4;
 const NAME_BACKGROUND_MIN_WIDTH = 80;
 const NAME_BACKGROUND_MAX_WIDTH = 230;
 const NAME_BACKGROUND_CHAR_WIDTH = 10;
@@ -33,17 +33,13 @@ const CARD_LINES = [13, 16, 19] as const;
 const CARD_LINE_START_X = 14;
 const CARD_LINE_END_X = 306;
 const NAME_Y = 16;
-const ICON_FRAME = { x: 22, y: 64, padding: 4 } as const;
-const ICON_ORIGIN = { x: 24, y: 66 } as const;
-const TEXT_X = 106;
-const TEXT_UNDERLINE = { y: 104, endX: 292 } as const;
-const TEXT_Y = {
-  role: 76,
-  company: 95,
-  about: 130,
-} as const;
+const ICON_FRAME = { x: 22, padding: 4 } as const;
+const ICON_ORIGIN = { x: 24 } as const;
+const TEXT_X = 68;
+const ABOUT_X = 22;
+const LINE_END_X = 300;
 const TITLE_FONT = '18px "ChiKareGo2", Arial, sans-serif';
-const BODY_FONT = '18px "FindersKeepers", Arial, sans-serif';
+const BODY_FONT = '16px "FindersKeepers", Arial, sans-serif';
 const COMPANY_FONT = '16px "FindersKeepers", Arial, sans-serif';
 
 const escapeXml = (value: string) =>
@@ -53,8 +49,102 @@ const escapeXml = (value: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const trimLine = (value: string, maxLength: number) =>
+export const toLatinOnly = (value: string) =>
+  value.replace(/[^\x20-\x7E\n\r\t]/g, "");
+
+export const trimLine = (value: string, maxLength: number) =>
   value.length > maxLength ? `${value.slice(0, maxLength - 1)}.` : value;
+
+export const wrapText = (
+  text: string,
+  maxCharsPerLine: number,
+  maxLines: number,
+): string[] => {
+  if (!text || !text.trim()) return [];
+
+  const rawParagraphs = text.split(/\r?\n/);
+  const result: string[] = [];
+
+  for (const paragraph of rawParagraphs) {
+    if (result.length >= maxLines) break;
+
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      result.push("");
+      continue;
+    }
+
+    let current = "";
+    for (const word of words) {
+      if (result.length >= maxLines) break;
+
+      if (!current) {
+        if (word.length <= maxCharsPerLine) {
+          current = word;
+        } else {
+          let rem = word;
+          while (rem.length > maxCharsPerLine && result.length < maxLines - 1) {
+            result.push(rem.slice(0, maxCharsPerLine));
+            rem = rem.slice(maxCharsPerLine);
+          }
+          current = rem;
+        }
+      } else {
+        if (`${current} ${word}`.length <= maxCharsPerLine) {
+          current = `${current} ${word}`;
+        } else {
+          result.push(current);
+          if (result.length >= maxLines) {
+            current = "";
+            break;
+          }
+          current = word;
+        }
+      }
+    }
+
+    if (current && result.length < maxLines) {
+      result.push(current);
+    }
+  }
+
+  if (result.length > maxLines) {
+    result.length = maxLines;
+  }
+
+  return result;
+};
+
+const getBadgeLayout = (role: string, company: string, about: string) => {
+  const roleLines = wrapText(role, 26, 2);
+  if (roleLines.length === 0) roleLines.push("");
+  const isTwoLineRole = roleLines.length > 1;
+
+  const roleY = isTwoLineRole ? 56 : 62;
+  const roleLineHeight = 14;
+  const iconFrameY = roleY - 14;
+  const iconOriginY = iconFrameY + 2;
+  const companyLine = trimLine(company, 36);
+  const companyY = isTwoLineRole ? 84 : 76;
+  const underlineY = isTwoLineRole ? 92 : iconFrameY + ICON_SIZE + ICON_FRAME.padding;
+  const aboutStartY = isTwoLineRole ? 108 : 100;
+  const aboutLineHeight = 16;
+  const aboutLines = wrapText(about, 54, 4);
+
+  return {
+    roleLines,
+    roleY,
+    roleLineHeight,
+    iconFrameY,
+    iconOriginY,
+    companyLine,
+    companyY,
+    underlineY,
+    aboutStartY,
+    aboutLineHeight,
+    aboutLines,
+  };
+};
 
 const getNameMetrics = (name: string) => {
   const width = Math.min(
@@ -73,16 +163,31 @@ export const createBadgeSvg = ({
   about,
   pixels,
 }: BadgeInput) => {
+  const layout = getBadgeLayout(role, company, about);
   const iconRects = iconPixelsToRects(
     pixels,
     ICON_SCALE,
     ICON_ORIGIN.x,
-    ICON_ORIGIN.y,
+    layout.iconOriginY,
   );
   const nameMetrics = getNameMetrics(name);
   const linePath = CARD_LINES.map(
     (y) => `M${CARD_LINE_START_X} ${y}H${CARD_LINE_END_X}`,
   ).join("");
+
+  const roleSvg = layout.roleLines
+    .map(
+      (line, i) =>
+        `<text x="${TEXT_X}" y="${layout.roleY + i * layout.roleLineHeight}" font-family="ChiKareGo2, Arial, sans-serif" font-size="18" fill="black">${escapeXml(line)}</text>`,
+    )
+    .join("");
+
+  const aboutSvg = layout.aboutLines
+    .map(
+      (line, i) =>
+        `<text x="${ABOUT_X}" y="${layout.aboutStartY + i * layout.aboutLineHeight}" font-family="FindersKeepers, Arial, sans-serif" font-size="16" fill="black">${escapeXml(line)}</text>`,
+    )
+    .join("");
 
   return `
   <svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" shape-rendering="crispEdges">
@@ -91,12 +196,12 @@ export const createBadgeSvg = ({
     <path d="${linePath}" stroke="black"/>
     <rect x="${nameMetrics.x}" y="6" width="${nameMetrics.width}" height="22" fill="white"/>
     <text x="${CARD_CENTER_X}" y="${NAME_Y}" dominant-baseline="middle" text-anchor="middle" font-family="ChiKareGo2, Arial, sans-serif" font-size="18" fill="black">${escapeXml(trimLine(name, 22))}</text>
-    <rect x="${ICON_FRAME.x}" y="${ICON_FRAME.y}" width="${ICON_SIZE + ICON_FRAME.padding}" height="${ICON_SIZE + ICON_FRAME.padding}" fill="white" stroke="black"/>
+    <rect x="${ICON_FRAME.x}" y="${layout.iconFrameY}" width="${ICON_SIZE + ICON_FRAME.padding}" height="${ICON_SIZE + ICON_FRAME.padding}" fill="white" stroke="black"/>
     ${iconRects}
-    <text x="${TEXT_X}" y="${TEXT_Y.role}" font-family="ChiKareGo2, Arial, sans-serif" font-size="18" fill="black">${escapeXml(trimLine(role, 18))}</text>
-    <text x="${TEXT_X}" y="${TEXT_Y.company}" font-family="FindersKeepers, Arial, sans-serif" font-size="16" fill="black">${escapeXml(trimLine(company, 34))}</text>
-    <line x1="${TEXT_X}" y1="${TEXT_UNDERLINE.y}" x2="${TEXT_UNDERLINE.endX}" y2="${TEXT_UNDERLINE.y}" stroke="black"/>
-    <text x="${TEXT_X}" y="${TEXT_Y.about}" font-family="FindersKeepers, Arial, sans-serif" font-size="18" fill="black">${escapeXml(trimLine(about, 26))}</text>
+    ${roleSvg}
+    <text x="${TEXT_X}" y="${layout.companyY}" font-family="FindersKeepers, Arial, sans-serif" font-size="16" fill="black">${escapeXml(layout.companyLine)}</text>
+    <line x1="${TEXT_X}" y1="${layout.underlineY}" x2="${LINE_END_X}" y2="${layout.underlineY}" stroke="black"/>
+    ${aboutSvg}
   </svg>
   `;
 };
@@ -151,11 +256,13 @@ export const renderBadgeCanvas = async (input: BadgeInput) => {
     TITLE_FONT,
   );
 
+  const layout = getBadgeLayout(input.role, input.company, input.about);
+
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
   context.strokeRect(
     ICON_FRAME.x + 0.5,
-    ICON_FRAME.y + 0.5,
+    layout.iconFrameY + 0.5,
     ICON_SIZE + ICON_FRAME.padding - 1,
     ICON_SIZE + ICON_FRAME.padding - 1,
   );
@@ -165,37 +272,41 @@ export const renderBadgeCanvas = async (input: BadgeInput) => {
 
     context.fillRect(
       ICON_ORIGIN.x + (index % ICON_GRID_SIZE) * ICON_SCALE,
-      ICON_ORIGIN.y + Math.floor(index / ICON_GRID_SIZE) * ICON_SCALE,
+      layout.iconOriginY + Math.floor(index / ICON_GRID_SIZE) * ICON_SCALE,
       ICON_SCALE,
       ICON_SCALE,
     );
   });
 
+  layout.roleLines.forEach((line, i) => {
+    drawText(
+      context,
+      line,
+      TEXT_X,
+      layout.roleY + i * layout.roleLineHeight,
+      TITLE_FONT,
+    );
+  });
   drawText(
     context,
-    trimLine(input.role, 18),
+    layout.companyLine,
     TEXT_X,
-    TEXT_Y.role,
-    TITLE_FONT,
-  );
-  drawText(
-    context,
-    trimLine(input.company, 34),
-    TEXT_X,
-    TEXT_Y.company,
+    layout.companyY,
     COMPANY_FONT,
   );
   context.beginPath();
-  context.moveTo(TEXT_X, TEXT_UNDERLINE.y);
-  context.lineTo(TEXT_UNDERLINE.endX, TEXT_UNDERLINE.y);
+  context.moveTo(TEXT_X, layout.underlineY);
+  context.lineTo(LINE_END_X, layout.underlineY);
   context.stroke();
-  drawText(
-    context,
-    trimLine(input.about, 26),
-    TEXT_X,
-    TEXT_Y.about,
-    BODY_FONT,
-  );
+  layout.aboutLines.forEach((line, i) => {
+    drawText(
+      context,
+      line,
+      ABOUT_X,
+      layout.aboutStartY + i * layout.aboutLineHeight,
+      BODY_FONT,
+    );
+  });
 
   return canvas;
 };

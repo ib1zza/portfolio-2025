@@ -22,6 +22,7 @@ import {
   createBadgeSvg,
   createBadgeUrl,
   readBadgeInputFromSearch,
+  wrapText,
   CARD_WIDTH,
   CARD_HEIGHT,
 } from './badgeCard';
@@ -66,7 +67,7 @@ describe('badgeCard', () => {
     pixels[16] = true;
     const input = { ...mockInput, pixels };
     const svg = createBadgeSvg(input);
-    expect(svg).toContain('<rect x="24" y="66"');
+    expect(svg).toContain('<rect x="24" y="50"');
   });
 
   it('createBadgeUrl creates URL with all params', () => {
@@ -136,5 +137,35 @@ describe('badgeCard', () => {
     const result = readBadgeInputFromSearch(search, mockInput);
     expect(result.pixels.length).toBe(256);
     expect(result.pixels.every((p) => p === true)).toBe(true);
+  });
+
+  it('wrapText wraps words across lines and respects maxLines', () => {
+    const text = 'Senior Frontend Engineer and Lead Designer';
+    const lines = wrapText(text, 20, 2);
+    expect(lines.length).toBe(2);
+    expect(lines[0]).toBe('Senior Frontend');
+    expect(lines[1]).toBe('Engineer and Lead');
+  });
+
+  it('wrapText respects explicit newlines', () => {
+    const text = 'Line 1\nLine 2\nLine 3';
+    const lines = wrapText(text, 30, 4);
+    expect(lines).toEqual(['Line 1', 'Line 2', 'Line 3']);
+  });
+
+  it('createBadgeSvg renders multiple lines for long role and about', () => {
+    const input = {
+      ...mockInput,
+      role: 'Lead Full-Stack Software Engineer',
+      about:
+        'I build UI kits, animation, and production websites. Passionate about pixel art and vintage Macintosh hardware.',
+    };
+    const svg = createBadgeSvg(input);
+    expect(svg).toContain('Lead Full-Stack Software');
+    expect(svg).toContain('Engineer');
+    expect(svg).toContain('I build UI kits, animation, and production websites.');
+    expect(svg).toContain('Passionate about pixel art and vintage Macintosh');
+    expect(svg).toContain('<line x1="68" y1="92" x2="300" y2="92"');
+    expect(svg).toContain('<text x="22"');
   });
 });
