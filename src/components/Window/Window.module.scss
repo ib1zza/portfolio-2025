@@ -592,6 +592,7 @@
   }
 
   ul {
+    @include listMarkerArrow;
     padding-left: var(--font-main-size);
   }
 
@@ -677,5 +678,5 @@
 }
 
 .documentLinks {
-  list-style: square;
+  @include listMarkerArrow;
 }

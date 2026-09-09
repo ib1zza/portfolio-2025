@@ -60,6 +60,7 @@
 }
 
 .apps {
+  @include listMarkerArrow;
   margin: ui(2px) 0 0;
   padding-left: ui(16px);
 }

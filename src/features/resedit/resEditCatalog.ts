@@ -152,7 +152,7 @@ export const RESEDIT_RESOURCES: readonly ResEditResource[] = [
       "Hidden diagnostic routines. Overrides the ¤ Apple menu when pulled down with the Shift key held down.",
     dialogTitle: "Special (Shifted)",
     dialogBody:
-      "Diagnostic items:\n• Defragment Reality\n• Increase Creativity\n• Reboot Universe\n• Calibrate Inspiration",
+      "Diagnostic items:\n> Defragment Reality\n> Increase Creativity\n> Reboot Universe\n> Calibrate Inspiration",
   },
   {
     id: "code-bayer",

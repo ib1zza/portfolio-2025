@@ -31,6 +31,7 @@
 }
 
 .list {
+  @include listMarkerArrow;
   margin: 0;
   padding-left: ui(18px);
   display: grid;

@@ -34,6 +34,14 @@ ol[role="list"] {
   list-style: none;
 }
 
+ul:not([role="list"]) {
+  list-style-type: '> ';
+
+  li::marker {
+    font-family: inherit;
+  }
+}
+
 /* Set core body defaults */
 body {
   min-height: 100vh;
