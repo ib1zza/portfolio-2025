@@ -40,7 +40,7 @@ export const Chooser = memo(function Chooser() {
   return (
     <div className={s.chooser}>
       <p className={s.caption}>AppleTalk</p>
-      <ul className={s.list}>
+      <ul className={s.list} role="list">
         {devices.map((device) => (
           <li key={device.id}>
             <button
