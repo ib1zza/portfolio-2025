@@ -13,6 +13,7 @@ import {
   DEFAULT_EXIT_SCENE_DEBUG,
   type ExitSceneProjectorDebug,
 } from "./exitSceneDebugDefaults";
+import { useEasterEggProgress } from "../useEasterEggProgress";
 
 const CANVAS_WIDTH = 1920;
 const CANVAS_HEIGHT = 1140;
@@ -52,6 +53,7 @@ function renderSlide(
   slideIndex: number,
   totalSlides: number,
   frameInset: number = SLIDE_FRAME_INSET,
+  verificationCode: string | null = null,
 ) {
   const drawSingleSlide = (slide: CreditSlide, alpha: number) => {
     ctx.save();
@@ -172,6 +174,66 @@ function renderSlide(
       }
     });
 
+    // Verification Seal on designated slide (First screen / showVerificationCode)
+    if (slide.showVerificationCode) {
+      const sealY = 795;
+      const sealWidth = 1320;
+      const sealHeight = 115;
+      const sealX = (CANVAS_WIDTH - sealWidth) / 2;
+
+      ctx.save();
+      // Background parchment box
+      ctx.fillStyle = "#f3f0e8";
+      ctx.fillRect(sealX, sealY, sealWidth, sealHeight);
+
+      // Double border in Mac classic style
+      ctx.strokeStyle = "#111111";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(sealX, sealY, sealWidth, sealHeight);
+      ctx.strokeStyle = "#777777";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sealX + 5, sealY + 5, sealWidth - 10, sealHeight - 10);
+
+      if (verificationCode) {
+        ctx.fillStyle = "#111111";
+        ctx.font = "bold 34px 'ChiKareGo2', 'Monaco', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+          `VERIFICATION SEAL: [ ${verificationCode} ]`,
+          CANVAS_WIDTH / 2,
+          sealY + 44,
+        );
+
+        ctx.fillStyle = "#444444";
+        ctx.font = "500 28px 'FindersKeepers', 'ChiKareGo2', sans-serif";
+        ctx.fillText(
+          "Official Cryptographic Proof of Complete System 7 Anomaly Discovery",
+          CANVAS_WIDTH / 2,
+          sealY + 84,
+        );
+      } else {
+        ctx.fillStyle = "#771111";
+        ctx.font = "bold 30px 'ChiKareGo2', 'Monaco', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+          "SEAL LOCKED: UNVERIFIED ANOMALY DISCOVERY STATE",
+          CANVAS_WIDTH / 2,
+          sealY + 44,
+        );
+
+        ctx.fillStyle = "#666666";
+        ctx.font = "500 26px 'FindersKeepers', 'ChiKareGo2', sans-serif";
+        ctx.fillText(
+          "All 8 hidden anomalies must be authentically discovered to generate seal.",
+          CANVAS_WIDTH / 2,
+          sealY + 84,
+        );
+      }
+      ctx.restore();
+    }
+
     // Footer rule & text (FindersKeepers scaled 1.5x)
     ctx.strokeStyle = "#cccccc";
     ctx.lineWidth = 2;
@@ -208,6 +270,9 @@ export function ProjectorScreen({
   const [slideIndex, setSlideIndex] = useState(0);
   const nextSlideIndexRef = useRef<number | null>(null);
   const fadeStartRef = useRef<number | null>(null);
+  const verificationCode = useEasterEggProgress((state) =>
+    state.getVerificationCode(),
+  );
 
   const canvas = useMemo(() => {
     const c = document.createElement("canvas");
@@ -241,6 +306,7 @@ export function ProjectorScreen({
         slideIndex,
         slides.length,
         frameInset,
+        verificationCode,
       );
       texture.needsUpdate = true;
       invalidate();
@@ -253,7 +319,7 @@ export function ProjectorScreen({
         draw();
       });
     }
-  }, [canvas, frameInset, invalidate, slideIndex, slides, texture]);
+  }, [canvas, frameInset, invalidate, slideIndex, slides, texture, verificationCode]);
 
   const goToNext = useCallback(() => {
     if (slides.length <= 1) return;
@@ -313,6 +379,7 @@ export function ProjectorScreen({
         nextSlideIndexRef.current ?? slideIndex,
         slides.length,
         frameInset,
+        verificationCode,
       );
       texture.needsUpdate = true;
       invalidate();
