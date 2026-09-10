@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { clearPendingStorageWrites } from '../utils/storage';
 
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
@@ -32,6 +33,10 @@ describe('useWindowManager', () => {
       writable: true,
       value: vi.fn().mockReturnValue({ matches: false }),
     });
+  });
+
+  afterEach(() => {
+    clearPendingStorageWrites();
   });
 
   it('starts with no windows', () => {

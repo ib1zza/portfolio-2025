@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { clearPendingStorageWrites } from '../utils/storage';
 
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
@@ -29,6 +30,10 @@ describe('useFileSystem', () => {
   beforeEach(() => {
     localStorageMock.clear();
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    clearPendingStorageWrites();
   });
 
   it('initializes with Applications folder and desktop aliases', () => {

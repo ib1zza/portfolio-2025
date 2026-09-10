@@ -8,7 +8,7 @@ interface VersionedStorage<T> {
 const pendingWrites = new Map<
   string,
   {
-    timeoutId: number;
+    timeoutId: ReturnType<typeof setTimeout>;
     value: string;
   }
 >();
@@ -16,15 +16,48 @@ let hasFlushListener = false;
 
 const flush = (name: string) => {
   const pending = pendingWrites.get(name);
-  if (!pending || typeof window === "undefined") return;
+  if (!pending) return;
 
-  window.clearTimeout(pending.timeoutId);
-  window.localStorage.setItem(name, pending.value);
+  const clearTimer =
+    typeof window !== "undefined" && typeof window.clearTimeout === "function"
+      ? window.clearTimeout.bind(window)
+      : clearTimeout;
+  clearTimer(pending.timeoutId);
+
+  if (typeof window !== "undefined" && window.localStorage) {
+    try {
+      window.localStorage.setItem(name, pending.value);
+    } catch {
+      // Ignore
+    }
+  }
   pendingWrites.delete(name);
 };
 
+export const flushPendingStorageWrites = () => {
+  Array.from(pendingWrites.keys()).forEach(flush);
+};
+
+export const clearPendingStorageWrites = () => {
+  const clearTimer =
+    typeof window !== "undefined" && typeof window.clearTimeout === "function"
+      ? window.clearTimeout.bind(window)
+      : clearTimeout;
+
+  for (const [, pending] of pendingWrites) {
+    clearTimer(pending.timeoutId);
+  }
+  pendingWrites.clear();
+};
+
 const ensureStorageFlushListener = () => {
-  if (hasFlushListener || typeof window === "undefined") return;
+  if (
+    hasFlushListener ||
+    typeof window === "undefined" ||
+    typeof window.addEventListener !== "function"
+  ) {
+    return;
+  }
 
   window.addEventListener("beforeunload", () => {
     Array.from(pendingWrites.keys()).forEach(flush);
@@ -41,13 +74,28 @@ const scheduleLocalStorageWrite = (name: string, value: string, delay: number) =
     return;
   }
 
-  const timeoutId = window.setTimeout(() => {
+  const setTimer =
+    typeof window !== "undefined" && typeof window.setTimeout === "function"
+      ? window.setTimeout.bind(window)
+      : setTimeout;
+
+  const timeoutId = setTimer(() => {
     const pending = pendingWrites.get(name);
     if (pending) {
-      window.localStorage.setItem(name, pending.value);
+      if (typeof window !== "undefined" && window.localStorage) {
+        try {
+          window.localStorage.setItem(name, pending.value);
+        } catch {
+          // Ignore
+        }
+      }
     }
     pendingWrites.delete(name);
   }, delay);
+
+  if (typeof (timeoutId as unknown as { unref?: () => void })?.unref === "function") {
+    (timeoutId as unknown as { unref: () => void }).unref();
+  }
 
   pendingWrites.set(name, { timeoutId, value });
 };
@@ -58,11 +106,21 @@ export const createThrottledLocalStorage = (delay = 250): StateStorage => {
   return {
     getItem: (name) => {
       flush(name);
-      return window.localStorage.getItem(name);
+      if (typeof window === "undefined" || !window.localStorage) return null;
+      try {
+        return window.localStorage.getItem(name);
+      } catch {
+        return null;
+      }
     },
     removeItem: (name) => {
       flush(name);
-      window.localStorage.removeItem(name);
+      if (typeof window === "undefined" || !window.localStorage) return;
+      try {
+        window.localStorage.removeItem(name);
+      } catch {
+        // Ignore
+      }
     },
     setItem: (name, value) => {
       scheduleLocalStorageWrite(name, value, delay);
