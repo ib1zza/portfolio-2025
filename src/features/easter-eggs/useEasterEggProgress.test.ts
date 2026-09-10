@@ -53,4 +53,56 @@ describe('useEasterEggProgress', () => {
     unlockAll();
     expect(useEasterEggProgress.getState().foundEggIds).toHaveLength(9);
   });
+
+  test('derives verification code only when all required eggs are honestly marked', () => {
+    const { markFound, getVerificationCode, resetProgress } =
+      useEasterEggProgress.getState();
+
+    resetProgress();
+    expect(getVerificationCode()).toBeNull();
+
+    const required = [
+      'hypercard-stack',
+      'time-machine-hd',
+      'special-menu',
+      'last-disk',
+      'trash-bomb',
+      'terminal-matrix',
+      'konami-code',
+      'pirate-mac',
+    ] as const;
+
+    // Find 7 eggs - should still be null
+    for (let i = 0; i < required.length - 1; i++) {
+      markFound(required[i]);
+    }
+    expect(getVerificationCode()).toBeNull();
+
+    // Find the 8th egg
+    markFound(required[required.length - 1]);
+    expect(getVerificationCode()).toBe('SYS7-ARCH-7539-GOLDEN');
+  });
+
+  test('blocks verification code if state is tampered without proofs', () => {
+    const { getVerificationCode } = useEasterEggProgress.getState();
+
+    // Simulate user setting raw foundEggIds in state without cryptographic proof tokens
+    useEasterEggProgress.setState({
+      foundEggIds: [
+        'hypercard-stack',
+        'time-machine-hd',
+        'special-menu',
+        'last-disk',
+        'trash-bomb',
+        'terminal-matrix',
+        'konami-code',
+        'pirate-mac',
+      ],
+      proofTokens: {},
+      integrityHash: 'fake-hash',
+    });
+
+    expect(getVerificationCode()).toBeNull();
+    expect(useEasterEggProgress.getState().isAuthenticComplete()).toBe(false);
+  });
 });

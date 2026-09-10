@@ -1,5 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createThrottledLocalStorage, readVersionedStorage, writeVersionedStorage } from './storage';
+import {
+  createThrottledLocalStorage,
+  readVersionedStorage,
+  writeVersionedStorage,
+  clearPendingStorageWrites,
+  flushPendingStorageWrites,
+} from './storage';
 
 const createMockLocalStorage = () => {
   let store: Record<string, string> = {};
@@ -23,6 +28,7 @@ describe('createThrottledLocalStorage', () => {
   });
 
   afterEach(() => {
+    clearPendingStorageWrites();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -68,6 +74,43 @@ describe('createThrottledLocalStorage', () => {
     vi.advanceTimersByTime(100);
     expect(mockStorage.setItem).toHaveBeenCalledTimes(1);
     expect(mockStorage.setItem).toHaveBeenCalledWith('key4', 'second');
+  });
+
+  it('clearPendingStorageWrites cancels pending timeouts', () => {
+    const storage = createThrottledLocalStorage(100);
+    storage.setItem('key5', 'value5');
+
+    clearPendingStorageWrites();
+    vi.advanceTimersByTime(100);
+
+    expect(mockStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('flushPendingStorageWrites writes all pending writes immediately', () => {
+    const storage = createThrottledLocalStorage(100);
+    storage.setItem('key6', 'val6');
+    storage.setItem('key7', 'val7');
+
+    expect(mockStorage.setItem).not.toHaveBeenCalled();
+
+    flushPendingStorageWrites();
+
+    expect(mockStorage.setItem).toHaveBeenCalledWith('key6', 'val6');
+    expect(mockStorage.setItem).toHaveBeenCalledWith('key7', 'val7');
+  });
+
+  it('does not throw when window is destroyed before timeout callback runs', () => {
+    const storage = createThrottledLocalStorage(100);
+    storage.setItem('key8', 'value8');
+
+    const origWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', { value: undefined, configurable: true });
+
+    expect(() => {
+      vi.advanceTimersByTime(100);
+    }).not.toThrow();
+
+    Object.defineProperty(globalThis, 'window', { value: origWindow, configurable: true });
   });
 });
 

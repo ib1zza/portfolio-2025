@@ -10,6 +10,7 @@ export interface CreditSlide {
   subtitle?: string;
   items: string[];
   footer?: string;
+  showVerificationCode?: boolean;
 }
 
 export const CREDITS_SLIDES: CreditSlide[] = [
@@ -22,6 +23,7 @@ export const CREDITS_SLIDES: CreditSlide[] = [
       "Faithful System 7 Window Manager, Sound FX & CRT Physics",
     ],
     footer: "Use ← / → Arrow Keys to Browse Slides • ESC to Return",
+    showVerificationCode: true,
   },
   {
     title: "CONGRATULATIONS!",

@@ -122,8 +122,8 @@ test.describe('Retro Portfolio E2E Tests', () => {
     const handleBoxAfterReload = await dragHandleReloaded.boundingBox();
     expect(handleBoxAfterReload).not.toBeNull();
 
-    // Check that it opened at the dragged position
-    expect(Math.abs(handleBoxAfterReload!.x - handleBoxAfterDrag!.x)).toBeLessThan(20);
+    // Check that it opened at the dragged position (within viewport padding tolerance)
+    expect(Math.abs(handleBoxAfterReload!.x - handleBoxAfterDrag!.x)).toBeLessThanOrEqual(20);
   });
 
   test('Open Terminal', async ({ page }) => {

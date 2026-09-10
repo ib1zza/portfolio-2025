@@ -16,8 +16,19 @@
 .list {
   margin: 0;
   padding: ui(6px);
-  list-style: none;
+  list-style: none !important;
+  list-style-type: none !important;
   overflow: auto;
+
+  li {
+    list-style: none !important;
+    list-style-type: none !important;
+
+    &::marker {
+      content: "";
+      display: none;
+    }
+  }
 
   button {
     display: grid;

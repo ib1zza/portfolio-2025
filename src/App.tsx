@@ -26,13 +26,22 @@ const PRODUCTION_LOADER_DURATION_MS = 3000;
 const LOADER_AFTER_CONTENT_READY_MS = 100;
 
 function getMinLoaderDurationMs() {
-  if (import.meta.env.DEV) return 0;
+  if (import.meta.env.MODE === "test") return 0;
+
+  const urlParams =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : null;
+
+  if (urlParams?.has("skipLoader")) return 0;
 
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
-  return prefersReducedMotion ? 0 : PRODUCTION_LOADER_DURATION_MS;
+  if (prefersReducedMotion) return 0;
+
+  return PRODUCTION_LOADER_DURATION_MS;
 }
 
 function App() {

@@ -212,6 +212,8 @@ export const Window = memo(function Window({ data }: WindowProps) {
         data-window-id={id}
         data-file-id={fileId}
         data-drop-accept={dropAccept ?? undefined}
+        role="dialog"
+        aria-label={title}
         className={clsx(
           s.window,
           windowVariant === "hypercard" && s.hypercardWindow,

@@ -141,6 +141,11 @@ const HELLO_STROKES: Pixel[] = [
   // o — нижняя дуга и завершение росчерка
 ];
 
+const HELLO_STROKE_DELAY_STEP_MS = 18 * 1.6;
+export const MAIN_LOADER_ANIMATION_DURATION_MS = Math.round(
+  (HELLO_STROKES.length - 1) * HELLO_STROKE_DELAY_STEP_MS + 1,
+);
+
 const HelloSketch = () => {
   const pixels = useMemo(() => HELLO_STROKES, []);
 
@@ -167,7 +172,7 @@ const HelloSketch = () => {
           height="1"
           fill="black"
           style={{
-            animationDelay: `${index * 18 * 1.6}ms`,
+            animationDelay: `${index * HELLO_STROKE_DELAY_STEP_MS}ms`,
           }}
         />
       ))}
@@ -176,10 +181,22 @@ const HelloSketch = () => {
 };
 
 const Loader: React.FC = () => (
-  <div className={s.loaderOverlay} data-boot-loader="">
+  <div
+    className={s.loaderOverlay}
+    data-boot-loader=""
+    style={{
+      ["--loader-curtain-duration" as string]: `${MAIN_LOADER_ANIMATION_DURATION_MS}ms`,
+    }}
+  >
     <div className={s.loaderContent}>
       <HelloSketch />
     </div>
+
+    {/* Letterbox / Pillarbox curtains that slide in up to 4:3 on desktop displays */}
+    <div className={`${s.curtain} ${s.curtainLeft}`} aria-hidden="true" />
+    <div className={`${s.curtain} ${s.curtainRight}`} aria-hidden="true" />
+    <div className={`${s.curtain} ${s.curtainTop}`} aria-hidden="true" />
+    <div className={`${s.curtain} ${s.curtainBottom}`} aria-hidden="true" />
   </div>
 );
 
