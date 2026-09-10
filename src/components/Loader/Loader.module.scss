@@ -8,6 +8,7 @@
   justify-content: center;
   align-items: center;
   z-index: 9999;
+  overflow: hidden;
 }
 
 .loaderContent {
@@ -18,6 +19,8 @@
   gap: var(--desktop-mobile-gap-x);
   max-height: 95vh;
   height: 100%;
+  position: relative;
+  z-index: 1;
 }
 
 .helloSketch {
@@ -33,6 +36,93 @@
   animation: hello-pixel-draw 1ms linear forwards;
 }
 
+.curtain {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .curtain {
+    display: block;
+    position: absolute;
+    background: #000;
+    z-index: 10;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .curtainLeft {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc((100vw - min(100vw, calc(100dvh * 4 / 3))) / 2);
+    transform: translate3d(-100%, 0, 0);
+    animation: loader-curtain-left var(--loader-curtain-duration, 2795ms) cubic-bezier(0.65, 0, 0.35, 1) 0ms forwards;
+  }
+
+  .curtainRight {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: calc((100vw - min(100vw, calc(100dvh * 4 / 3))) / 2);
+    transform: translate3d(100%, 0, 0);
+    animation: loader-curtain-right var(--loader-curtain-duration, 2795ms) cubic-bezier(0.65, 0, 0.35, 1) 0ms forwards;
+  }
+
+  .curtainTop {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc((100dvh - min(100dvh, calc(100vw * 3 / 4))) / 2);
+    transform: translate3d(0, -100%, 0);
+    animation: loader-curtain-top var(--loader-curtain-duration, 2795ms) cubic-bezier(0.65, 0, 0.35, 1) 0ms forwards;
+  }
+
+  .curtainBottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc((100dvh - min(100dvh, calc(100vw * 3 / 4))) / 2);
+    transform: translate3d(0, 100%, 0);
+    animation: loader-curtain-bottom var(--loader-curtain-duration, 2795ms) cubic-bezier(0.65, 0, 0.35, 1) 0ms forwards;
+  }
+}
+
+@keyframes loader-curtain-left {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes loader-curtain-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes loader-curtain-top {
+  from {
+    transform: translate3d(0, -100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes loader-curtain-bottom {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes hello-pixel-draw {
   to {
     opacity: 1;
@@ -43,5 +133,10 @@
   .helloSketchPixel {
     animation: none;
     opacity: 1;
+  }
+
+  .curtain {
+    animation: none !important;
+    transform: none !important;
   }
 }

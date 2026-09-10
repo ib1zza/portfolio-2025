@@ -35,4 +35,13 @@ describe('Loader', () => {
     const pixels = container.querySelectorAll('svg rect[fill="black"]');
     expect(pixels.length).toBeGreaterThan(0);
   });
+
+  test('renders letterbox/pillarbox curtains with aria-hidden', () => {
+    const { container } = render(<Loader />);
+    const curtains = container.querySelectorAll('[class*="curtain"]');
+    expect(curtains).toHaveLength(4);
+    curtains.forEach((curtain) => {
+      expect(curtain).toHaveAttribute('aria-hidden', 'true');
+    });
+  });
 });
