@@ -1,4 +1,4 @@
-# Classic Macintosh Portfolio (2025)
+# Classic Macintosh Portfolio (2026)
 
 An interactive, immersive 3D portfolio that recreates a classic Macintosh System 6/7-style desktop environment. Built with React 19, Vite 7, TypeScript 5.9, Zustand 5, Motion, and React Three Fiber.
 
