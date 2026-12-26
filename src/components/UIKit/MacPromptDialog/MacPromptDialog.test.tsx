@@ -44,6 +44,16 @@ describe('MacPromptDialog', () => {
     expect(handleConfirm).toHaveBeenCalledWith('new value');
   });
 
+  it('keeps focus in the prompt and cancels from the buttons', async () => {
+    const onCancel = vi.fn();
+    render(<MacPromptDialog {...defaultProps} onCancel={onCancel} />);
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus();
+    await userEvent.keyboard('[Escape]');
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
   it('calls onCancel when Escape is pressed', async () => {
     const handleCancel = vi.fn();
     render(<MacPromptDialog {...defaultProps} onCancel={handleCancel} />);
@@ -62,8 +72,8 @@ describe('MacPromptDialog', () => {
   });
 
   it('renders with dialog role and aria-modal', () => {
-    const { container } = render(<MacPromptDialog {...defaultProps} />);
-    const dialog = container.querySelector('[role="dialog"]');
+    render(<MacPromptDialog {...defaultProps} />);
+    const dialog = screen.getByRole('dialog');
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute('aria-modal', 'true');
   });

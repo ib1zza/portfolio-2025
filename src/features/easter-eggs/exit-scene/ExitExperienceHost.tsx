@@ -1,3 +1,4 @@
+import type { Projection } from "./ProjectorScreen";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { captureDesktopSnapshot } from "./captureDesktopSnapshot";
@@ -6,6 +7,7 @@ import { preloadMacintoshModel } from "./macintoshModelLoader";
 import { unlockExitDesktop } from "./unlockExitDesktop";
 
 interface ExitExperienceHostProps {
+  projection?: Projection;
   onComplete: () => void;
   onFailure: (message: string) => void;
   onReady: () => void;
@@ -17,6 +19,7 @@ interface ExitSnapshot {
 }
 
 export function ExitExperienceHost({
+  projection,
   onComplete,
   onFailure,
   onReady,
@@ -92,6 +95,7 @@ export function ExitExperienceHost({
           });
         });
 
+        if (cancelled) return;
         const canvas = await captureDesktopSnapshot(desktop);
 
         if (cancelled) {
@@ -107,6 +111,7 @@ export function ExitExperienceHost({
           ).matches,
         });
       } catch (error) {
+        if (cancelled) return;
         console.error("Exit scene capture failed:", error);
         restoreDesktop();
         failureRef.current("logout: unable to leave the desktop");
@@ -148,6 +153,7 @@ export function ExitExperienceHost({
 
   return (
     <ExitSceneOverlay
+      projection={projection}
       snapshotCanvas={snapshot.canvas}
       reducedMotion={snapshot.reducedMotion}
       onReady={onReady}

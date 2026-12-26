@@ -12,6 +12,7 @@
   position: relative;
   z-index: $z-topbar;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 
   @include mobile-touch {
     position: fixed;
@@ -30,6 +31,19 @@
   }
 }
 
+.menuBackdrop {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--stage-height, 100dvh) - var(--topbar-height));
+}
+
+@media (min-width: 1024px) and (max-height: 760px) and (pointer: fine) {
+  .topbar {
+    --ui-scale: 1.5;
+    padding-inline: ui(8px);
+  }
+}
+
 .tab {
   position: relative;
 }
@@ -37,6 +51,19 @@
 .mobileHidden {
   @include mobile-touch {
     display: none;
+  }
+}
+
+.tabTitle,
+.submenuItem {
+  color: inherit;
+  background: transparent;
+  border: none;
+  font: inherit;
+  border-radius: 0;
+  &:focus-visible {
+    outline: var(--line-size) dotted currentColor;
+    outline-offset: calc(-2 * var(--line-size));
   }
 }
 
@@ -66,7 +93,8 @@
 
   position: absolute;
 
-  top: ui(4px);
+  top: 50%;
+  transform: translateY(-50%);
   left: ui(3px);
 
   > svg {
@@ -87,10 +115,16 @@
   background: $white;
   border: $border;
   z-index: $z-submenu;
-  min-width: ui(160px);
+  min-width: min(ui(160px), 100vw);
+  max-width: 100vw;
+  max-height: calc(var(--stage-height, 100dvh) - var(--topbar-height) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
 }
 
 .submenuItem {
+  width: 100%;
   padding: ui(3px) ui(16px);
   white-space: nowrap;
   height: ui(18px);
@@ -100,12 +134,15 @@
 
   position: relative;
 
-  &:hover {
+  &[data-tracking],
+  &:enabled:active,
+  &:focus-visible {
     background: $black;
     color: $white;
   }
 
   &.disabled {
+    cursor: default;
     @include pattern-mask-text;
   }
 }
@@ -114,6 +151,22 @@
   @include pattern;
   margin: ui(4px) 0;
   height: var(--line-size);
+}
+
+@media (pointer: fine) and (min-width: 1024px) {
+  .tab:first-child .submenuItem {
+    height: clamp(28px, calc((var(--stage-height, 100dvh) - 120px) / 22), 36px);
+    padding-block: 0;
+  }
+  .tab:first-child .submenuSeparator {
+    margin-block: ui(2px);
+  }
+}
+
+@media (pointer: coarse) {
+  .submenuItem {
+    min-height: 44px;
+  }
 }
 
 .status {
@@ -134,8 +187,12 @@
   justify-content: center;
   padding-inline: ui(10px);
   height: 100%;
-  outline: none;
   touch-action: manipulation;
+
+  &:focus-visible {
+    outline: var(--line-size) dotted currentColor;
+    outline-offset: calc(-2 * var(--line-size));
+  }
 
   &:active,
   &.active {
@@ -196,6 +253,24 @@
   color: inherit;
   font: inherit;
   border: none;
-  outline: none;
+  &:focus-visible {
+    outline: var(--line-size) dotted currentColor;
+    outline-offset: calc(-2 * var(--line-size));
+  }
+  &:active { color: $white; background: $black; }
 }
 
+@media (max-width: 365px), (min-width: 1024px) and (max-height: 550px) and (pointer: fine) {
+  .tabTitle, .helpToggle, .soundToggle, .clock {
+    padding-inline: ui(4px);
+  }
+  .clock {
+    width: calc(8ch + #{ui(8px)});
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 440px) and (pointer: fine) {
+  .topbar {
+    --ui-scale: 1.25;
+  }
+}

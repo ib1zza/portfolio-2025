@@ -105,7 +105,25 @@ export const aboutContent = [
   { type: "meta", label: "Name", value: portfolio.profile.name },
   { type: "meta", label: "Role", value: portfolio.profile.role },
   { type: "meta", label: "Location", value: portfolio.profile.location },
-  { type: "paragraph", text: portfolio.profile.summary },
+  {
+    type: "paragraph",
+    text: "I build interfaces with Vue, Nuxt, React and TypeScript. Here I wanted to see how much of a computer I could fit into a browser.",
+  },
+  { type: "heading", text: "Why a Macintosh?" },
+  {
+    type: "paragraph",
+    text: "With only black and white pixels, how do you show a shadow, a face or a moving image? I built Dither Studio to try different answers. Open the same photo there and switch between Bayer and Floyd–Steinberg. Watch what happens to the shadows.",
+  },
+  { type: "heading", text: "On my desk" },
+  {
+    type: "paragraph",
+    text: "I'm learning TouchDesigner. My current experiment, LUMEN, puts video inside letters and moves the camera with the bass. Try watching the letterforms first, then the movement behind them.",
+  },
+  { type: "heading", text: "Before you leave" },
+  {
+    type: "paragraph",
+    text: "On a desktop, open Terminal and type exit. You can step back from the screen and see where this Macintosh lives.",
+  },
   { type: "heading", text: "Focus" },
   { type: "list", items: portfolio.profile.focus },
   { type: "heading", text: "Achievements" },

@@ -147,6 +147,12 @@
   }
 }
 
+.windowTopButton:focus-visible,
+.navigationButton:focus-visible {
+  outline: var(--line-size) dotted currentColor;
+  outline-offset: calc(-3 * var(--line-size));
+}
+
 .windowTopButton {
   height: var(--content-height);
   width: var(--content-height);
@@ -224,6 +230,13 @@
     white-space: nowrap;
   }
 
+  @include mobile-touch {
+    padding-inline: ui(6px);
+    > * {
+      width: auto;
+    }
+  }
+
   & :nth-child(1) {
     text-align: left;
   }
@@ -234,6 +247,21 @@
 
   & :nth-child(3) {
     text-align: right;
+  }
+}
+
+.finderData.tourBar {
+  height: auto;
+  min-height: var(--window-finder-data-height);
+  padding-block: ui(3px);
+  flex-shrink: 0;
+  > * { width: auto; }
+  button {
+    min-width: 0;
+    text-transform: none;
+  }
+  @include mobile-touch {
+    min-height: 44px;
   }
 }
 
@@ -384,8 +412,9 @@
   justify-content: center;
   flex-shrink: 0;
 
-  &:disabled {
-    color: $black;
+  &:disabled svg {
+    mask-image: repeating-conic-gradient(black 0 25%, transparent 25% 50%);
+    mask-size: 4px 4px;
   }
 
   svg {
@@ -394,7 +423,7 @@
     display: block;
   }
 
-  &:active {
+  &:enabled:active {
     svg {
       fill: $black;
     }
@@ -667,6 +696,11 @@
       max-width: 100% !important;
       height: ui(150px) !important;
       box-sizing: border-box;
+    }
+
+    @media (max-height: 520px) {
+      position: static !important;
+      > :first-child { position: relative !important; }
     }
   }
 }

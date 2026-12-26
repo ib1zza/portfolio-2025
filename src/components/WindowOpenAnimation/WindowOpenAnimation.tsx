@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 
@@ -27,6 +27,14 @@ interface AnimationFrame {
   from: WindowInstance["position"] & WindowInstance["size"];
   to: WindowInstance["position"] & WindowInstance["size"];
 }
+
+interface PendingOpen {
+  key: string;
+  position: WindowInstance["position"];
+  cancel: () => void;
+}
+
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const rectToBounds = (rect: DOMRect) => {
   const stage = getStageViewport();
@@ -71,7 +79,23 @@ export function WindowOpenAnimationProvider({
   const closeWindow = useWindowManager((state) => state.closeWindow);
   const { startCursorOverride } = useCursor();
   const [animations, setAnimations] = useState<AnimationFrame[]>([]);
-  const pendingOpenPositionsRef = useRef<WindowInstance["position"][]>([]);
+  const pendingOpens = useRef<PendingOpen[]>([]);
+
+  const cancelPendingOpens = useCallback(() => {
+    const pending = pendingOpens.current;
+    if (!pending.length) return;
+    pendingOpens.current = [];
+    for (const item of pending) item.cancel();
+    setAnimations((frames) => frames.filter((frame) => !pending.some((item) => item.key === frame.key)));
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("popstate", cancelPendingOpens, true);
+    return () => {
+      window.removeEventListener("popstate", cancelPendingOpens, true);
+      cancelPendingOpens();
+    };
+  }, [cancelPendingOpens]);
 
   const openWindowAnimated = useCallback(
     ({
@@ -97,7 +121,7 @@ export function WindowOpenAnimationProvider({
         windowHistory?.position ??
         position ??
         getCascadedWindowPosition(
-          pendingOpenPositionsRef.current.at(-1) ??
+          pendingOpens.current.at(-1)?.position ??
             (lastOpenId
               ? windowManager.windows[lastOpenId]?.position
               : undefined),
@@ -113,10 +137,13 @@ export function WindowOpenAnimationProvider({
         width: targetBounds.width,
         height: targetBounds.height,
       };
-      pendingOpenPositionsRef.current = [
-        ...pendingOpenPositionsRef.current,
-        targetPosition,
-      ];
+      const open = () => openWindow(
+        id, title, parentId, targetPosition, targetSize, openerWindowId, windowOptions,
+      );
+      if (reduceMotion()) {
+        open();
+        return;
+      }
       const animationKey = `${id}-${Date.now()}`;
       const releaseCursor = startCursorOverride("watch");
 
@@ -129,25 +156,20 @@ export function WindowOpenAnimationProvider({
         },
       ]);
 
-      window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         releaseCursor();
-        pendingOpenPositionsRef.current =
-          pendingOpenPositionsRef.current.filter(
-            (pendingPosition) => pendingPosition !== targetPosition,
-          );
-        setAnimations((currentAnimations) =>
-          currentAnimations.filter((animation) => animation.key !== animationKey)
-        );
-        openWindow(
-          id,
-          title,
-          parentId,
-          targetPosition,
-          targetSize,
-          openerWindowId,
-          windowOptions
-        );
+        pendingOpens.current = pendingOpens.current.filter((item) => item.position !== targetPosition);
+        setAnimations((frames) => frames.filter((frame) => frame.key !== animationKey));
+        open();
       }, WINDOW_OPEN_ANIMATION_DURATION_MS);
+      pendingOpens.current.push({
+        key: animationKey,
+        position: targetPosition,
+        cancel: () => {
+          window.clearTimeout(timer);
+          releaseCursor();
+        },
+      });
     },
     [openWindow, startCursorOverride]
   );
@@ -156,6 +178,10 @@ export function WindowOpenAnimationProvider({
     (id: string) => {
       const windowToClose = useWindowManager.getState().windows[id];
       if (!windowToClose) return;
+      if (reduceMotion()) {
+        closeWindow(id);
+        return;
+      }
 
       const renderedWindow = document.querySelector<HTMLElement>(
         `[data-window-id="${CSS.escape(id)}"]`
@@ -192,8 +218,8 @@ export function WindowOpenAnimationProvider({
   );
 
   const value = useMemo(
-    () => ({ openWindowAnimated, closeWindowAnimated }),
-    [closeWindowAnimated, openWindowAnimated]
+    () => ({ openWindowAnimated, closeWindowAnimated, cancelPendingOpens }),
+    [closeWindowAnimated, openWindowAnimated, cancelPendingOpens]
   );
 
   return (

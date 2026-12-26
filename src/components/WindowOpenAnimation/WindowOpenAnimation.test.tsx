@@ -8,10 +8,9 @@ Object.defineProperty(window, 'matchMedia', {
 
 vi.mock('motion/react', () => ({
   motion: {
-    div: ({ children, ...props }: Record<string, unknown>) => {
-      const { initial, animate, transition, exit, ...divProps } = props;
-      return <div {...divProps}>{children as React.ReactNode}</div>;
-    },
+    div: ({ children, className, style }: React.ComponentProps<'div'>) => (
+      <div className={className} style={style}>{children}</div>
+    ),
   },
 }));
 
@@ -161,6 +160,69 @@ describe('WindowOpenAnimationProvider', () => {
       undefined,
       undefined,
     );
+  });
+
+  test('cancelling an opening clears its outline and cursor without a late window', () => {
+    function Cancel() {
+      const { cancelPendingOpens } = useWindowOpenAnimation();
+      return <button onClick={cancelPendingOpens}>Cancel</button>;
+    }
+    const { container } = render(
+      <WindowOpenAnimationProvider>
+        <TestConsumer />
+        <Cancel />
+      </WindowOpenAnimationProvider>,
+    );
+    act(() => screen.getByTestId('open-btn').click());
+    const release = mockStartCursorOverride.mock.results[0].value;
+    expect(container.querySelector('div')).toBeInTheDocument();
+    act(() => screen.getByText('Cancel').click());
+    expect(container.querySelector('div')).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
+    act(() => vi.runAllTimers());
+    expect(mockOpenWindow).not.toHaveBeenCalled();
+    act(() => screen.getByTestId('open-btn').click());
+    act(() => vi.runAllTimers());
+    expect(mockOpenWindow).toHaveBeenCalledOnce();
+    expect(mockOpenWindow.mock.calls[0][3]).toEqual({ x: 50, y: 50 });
+  });
+
+  test('Back cancels opening a door without interrupting the restored window', () => {
+    const { container } = render(
+      <WindowOpenAnimationProvider>
+        <TestConsumer />
+      </WindowOpenAnimationProvider>,
+    );
+    act(() => screen.getByTestId('open-btn').click());
+    const release = mockStartCursorOverride.mock.results[0].value;
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      vi.runAllTimers();
+    });
+    expect(mockOpenWindow).not.toHaveBeenCalled();
+    expect(mockCloseWindow).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledOnce();
+    expect(container.querySelector('div')).toBeNull();
+  });
+
+  test('reduced motion opens and closes immediately with no cursor or outline', () => {
+    const media = vi.mocked(window.matchMedia);
+    media.mockReturnValueOnce({ matches: true } as MediaQueryList);
+    const { container } = render(
+      <WindowOpenAnimationProvider>
+        <TestConsumer />
+        <TestCloseConsumer />
+      </WindowOpenAnimationProvider>,
+    );
+    act(() => screen.getByTestId('open-btn').click());
+    expect(mockOpenWindow).toHaveBeenCalledOnce();
+    expect(mockStartCursorOverride).not.toHaveBeenCalled();
+    expect(container.querySelector('div')).toBeNull();
+    storeState.windows = { 'test-win': { id: 'test-win' } };
+    media.mockReturnValueOnce({ matches: true } as MediaQueryList);
+    act(() => screen.getByTestId('close-btn').click());
+    expect(mockCloseWindow).toHaveBeenCalledWith('test-win');
+    expect(container.querySelector('div')).toBeNull();
   });
 
   test('closeWindowAnimated is callable', async () => {

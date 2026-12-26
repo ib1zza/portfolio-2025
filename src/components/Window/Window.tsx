@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { motion } from "motion/react";
-import { memo, useCallback, useState, useRef, useEffect } from "react";
+import { memo, useCallback, useState, useRef, useEffect, useLayoutEffect } from "react";
 import type {
   MouseEventHandler,
   DragEvent as ReactDragEvent,
@@ -29,11 +29,10 @@ import { WindowScrollbars } from "./WindowScrollbars";
 import { WindowTitleBar } from "./WindowTitleBar";
 import {
   getAppWindowSize,
-  getTopbarHeight,
+  fitWindowToViewport,
 } from "../../constants/windowLayout";
 import type { WindowAppId } from "../../constants/windowLayout";
 import { useHaptics } from "../../hooks/useHaptics";
-import { getStageSize } from "../../utils/stageViewport";
 
 interface WindowProps {
   data: WindowInstance;
@@ -67,6 +66,18 @@ export const Window = memo(function Window({ data }: WindowProps) {
 
   const windowRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const lastControl = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const root = windowRef.current;
+    if (!root || !isFocused) return;
+    const origin = document.activeElement;
+    if (!origin?.closest("[data-window-id]") || root.contains(origin)) return;
+    const control = lastControl.current;
+    const target = control && root.contains(control) && !control.matches(":disabled") && control.getClientRects().length
+      ? control
+      : root;
+    target.focus({ preventScroll: true });
+  }, [isFocused]);
   const verticalTrackRef = useRef<HTMLDivElement>(null);
   const horizontalTrackRef = useRef<HTMLDivElement>(null);
 
@@ -133,16 +144,9 @@ export const Window = memo(function Window({ data }: WindowProps) {
             : undefined;
 
       if (itemAppId) {
-        const targetSize = getAppWindowSize(itemAppId);
-        const topbarHeight = getTopbarHeight();
-        const { width: stageWidth, height: stageHeight } = getStageSize();
-        const nextPosition = {
-          x: Math.min(position.x, Math.max(0, stageWidth - targetSize.width)),
-          y: Math.min(
-            Math.max(topbarHeight, position.y),
-            Math.max(topbarHeight, stageHeight - targetSize.height),
-          ),
-        };
+        const { x, y, width, height } = fitWindowToViewport(position, getAppWindowSize(itemAppId));
+        const targetSize = { width, height };
+        const nextPosition = { x, y };
         commitWindowDimensions(targetSize);
         updateWindowBounds(id, { position: nextPosition, size: targetSize });
         return;
@@ -213,6 +217,12 @@ export const Window = memo(function Window({ data }: WindowProps) {
         data-file-id={fileId}
         data-drop-accept={dropAccept ?? undefined}
         role="dialog"
+        tabIndex={-1}
+        onFocusCapture={(event) => {
+          if (event.target !== event.currentTarget && event.currentTarget.contains(event.target)) {
+            lastControl.current = event.target;
+          }
+        }}
         aria-label={title}
         className={clsx(
           s.window,
@@ -242,6 +252,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
 
         {showFinderData && (
           <WindowFinderData
+            folderId={fileId}
             files={fileId ? childItems.length : 0}
             variant={fileId === "trash" ? "trash" : "default"}
           />

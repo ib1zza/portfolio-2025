@@ -35,8 +35,9 @@ Object.defineProperty(HTMLMediaElement.prototype, "pause", {
 });
 
 // Mock mediaDevices API
+const stopTrack = vi.fn();
 const mockStream = {
-  getTracks: () => [{ stop: vi.fn() }],
+  getTracks: () => [{ stop: stopTrack }],
   getVideoTracks: () => [{
     stop: vi.fn(),
     getSettings: () => ({ deviceId: "device-1" }),
@@ -61,6 +62,52 @@ import { DitherCamera } from "./DitherCamera";
 describe("DitherCamera", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  test("stops a late stream after closing before permission resolves", async () => {
+    let finish!: (stream: MediaStream) => void;
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockImplementationOnce(
+      () => new Promise<MediaStream>((resolve) => { finish = resolve; }),
+    );
+    const { unmount } = render(<DitherCamera />);
+    await act(async () => { await Promise.resolve(); });
+    unmount();
+    await act(async () => finish(mockStream as unknown as MediaStream));
+    expect(stopTrack).toHaveBeenCalledOnce();
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+
+  test("releases the camera in the background without taking a snapshot on reactivation", async () => {
+    const camera = (active: boolean) => <DitherCamera windowId="test-win" isActive={active} />;
+    const { rerender, unmount } = render(camera(false));
+    const volume = { key: "AudioVolumeUp", cancelable: true };
+    expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(window, volume)).toBe(true);
+    const shutter = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,123");
+    const save = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const button = screen.getAllByText("Take Photo")[0].closest("button")!;
+    fireEvent.pointerDown(button);
+    await act(async () => rerender(camera(true)));
+    fireEvent.click(button, { detail: 1 });
+    expect(shutter).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(window, { ...volume, repeat: true })).toBe(true);
+    const modal = document.createElement("dialog");
+    modal.setAttribute("open", "");
+    document.body.append(modal);
+    expect(fireEvent.keyDown(window, volume)).toBe(true);
+    modal.remove();
+    expect(fireEvent.keyDown(window, volume)).toBe(false);
+    expect(save).toHaveBeenCalledOnce();
+    rerender(camera(false));
+    expect(stopTrack).toHaveBeenCalledOnce();
+    expect(fireEvent.keyDown(window, volume)).toBe(true);
+    await act(async () => rerender(camera(true)));
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(stopTrack).toHaveBeenCalledTimes(2);
+    expect(shutter).toHaveBeenCalledOnce();
+    save.mockRestore();
+    shutter.mockRestore();
   });
 
   test("renders placeholder requesting camera on initial mount", async () => {
@@ -134,6 +181,34 @@ describe("DitherCamera", () => {
 
     toDataURLMock.mockRestore();
     clickSpy.mockRestore();
+  });
+
+  test("cancels a strip when the tab is hidden even if the camera reopens", async () => {
+    vi.useFakeTimers();
+    const save = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const changeVisibility = (value: boolean) => {
+      hidden.mockReturnValue(value);
+      return act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    };
+    try {
+      await act(async () => { render(<DitherCamera />); });
+      fireEvent.click(screen.getAllByText("Take Strip")[0]);
+      expect(screen.getByText("Shot 1 of 4")).toBeInTheDocument();
+      expect(fireEvent.keyDown(window, { key: "AudioVolumeUp", cancelable: true })).toBe(true);
+      await changeVisibility(true);
+      expect(stopTrack).toHaveBeenCalledOnce();
+      expect(screen.getByText("Camera paused")).toBeInTheDocument();
+      await changeVisibility(false);
+      await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+      expect(save).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Shot 1 of/)).not.toBeInTheDocument();
+      expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2);
+    } finally {
+      hidden.mockRestore();
+      save.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   test("triggers strip download after countdown sequence", async () => {

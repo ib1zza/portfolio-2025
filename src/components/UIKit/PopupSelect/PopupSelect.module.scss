@@ -114,6 +114,10 @@
   color: $black;
   text-align: left;
   text-transform: uppercase;
+  &:focus-visible {
+    outline: var(--line-size) dotted currentColor;
+    outline-offset: calc(-3 * var(--line-size));
+  }
 }
 
 .popupCaret {
@@ -192,7 +196,8 @@
   background: $white;
   white-space: nowrap;
 
-  &:hover,
+  &[data-tracking],
+  &:active,
   &:focus-visible {
     color: $white;
     background: $black;

@@ -1,5 +1,6 @@
 .backdrop {
-  position: absolute;
+  position: fixed;
+  outline: 0;
   inset: 0;
   z-index: 10020;
   display: grid;
@@ -78,10 +79,13 @@
   align-items: center;
   justify-content: flex-end;
   gap: ui(8px);
+  flex-wrap: wrap;
   padding: ui(8px) ui(14px) ui(14px);
 
   @include mobile-touch {
-    flex-wrap: wrap;
+    > button {
+      flex: 1 1 100%;
+    }
   }
 }
 
@@ -100,5 +104,26 @@
 
   @include mobile-touch {
     flex: 1 1 100%;
+  }
+}
+
+@media (max-height: 480px) {
+  .backdrop {
+    display: grid;
+    padding: 8px;
+    place-items: center;
+  }
+  .dialog {
+    max-height: calc(100dvh - 24px);
+  }
+  .body { padding-block: 8px; }
+  .buttons {
+    padding: 8px;
+    gap: 8px;
+    button {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-inline: 8px;
+    }
   }
 }

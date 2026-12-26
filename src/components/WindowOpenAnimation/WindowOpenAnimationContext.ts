@@ -17,6 +17,7 @@ export interface OpenWindowAnimatedParams {
 export interface WindowOpenAnimationContextValue {
   openWindowAnimated: (params: OpenWindowAnimatedParams) => void;
   closeWindowAnimated: (id: string) => void;
+  cancelPendingOpens: () => void;
 }
 
 export const WindowOpenAnimationContext =

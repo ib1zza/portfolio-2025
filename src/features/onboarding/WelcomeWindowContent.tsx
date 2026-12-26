@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect } from "react";
 
+import { startProjectTour } from "../desktop-tour/start";
 import { MacButton, MacSlider } from "../../components/UIKit";
 import { useBalloonHelp } from "../balloon-help/useBalloonHelp";
 import { useSoundManagerState } from "../../hooks/useSoundManagerState";
@@ -87,7 +88,9 @@ export const WelcomeWindowContent = memo(function WelcomeWindowContent({
   }, [finish, onOpenCv, openWindow]);
 
   return (
-    <article className={s.welcomeWindow}>
+    <article className={s.welcomeWindow} onKeyDown={(e) => {
+      if (e.key === "Enter") e.stopPropagation();
+    }}>
       <div className={s.welcome}>
         <img
           className={s.happyMac}
@@ -173,6 +176,9 @@ export const WelcomeWindowContent = memo(function WelcomeWindowContent({
       </div>
 
       <footer className={s.actions}>
+        <MacButton type="button" className={s.actionButton} onClick={startProjectTour}>
+          Project tour
+        </MacButton>
         <MacButton
           className={s.actionButton}
           type="button"

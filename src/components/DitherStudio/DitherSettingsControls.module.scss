@@ -27,7 +27,7 @@
     var(--control-title-line-height)
   );
   display: grid;
-  grid-template-columns: auto minmax(ui(88px), 1fr) ui(32px);
+  grid-template-columns: auto minmax(0, 1fr) ui(32px);
   gap: var(--section-gap);
   align-items: center;
 }

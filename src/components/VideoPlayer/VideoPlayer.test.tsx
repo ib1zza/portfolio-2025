@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, describe, vi, beforeEach } from 'vitest';
 
 Object.defineProperty(window, 'matchMedia', {
@@ -40,11 +40,60 @@ Object.defineProperty(window, 'URL', {
   configurable: true,
 });
 
+import { useMenuStore } from '../../store/useMenuStore';
+import { useWindowManager } from '../../store/useWindowManager';
 import { VideoPlayer } from './VideoPlayer';
 
 describe('VideoPlayer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  test('Loop in Controls and the button change the same video without reloading it', () => {
+    useWindowManager.setState({ focusedWindowId: 'test-win' });
+    const { container, unmount } = render(<VideoPlayer windowId="test-win" fileUrl="/fixture.mp4" />);
+    try {
+      const video = container.querySelector('video')!;
+      const calls = vi.mocked(HTMLMediaElement.prototype.load).mock.calls.length;
+      const menuLoop = useMenuStore.getState().customTabs[0]?.submenu.find(item => item?.title === 'Loop');
+      expect(video.loop).toBe(true);
+      act(() => menuLoop?.action());
+      expect(video.loop).toBe(false);
+      const button = screen.getByRole('button', { name: 'Loop' });
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(button);
+      expect(video.loop).toBe(true);
+      expect(HTMLMediaElement.prototype.load).toHaveBeenCalledTimes(calls);
+    } finally {
+      unmount();
+      useWindowManager.setState({ focusedWindowId: null });
+    }
+  });
+
+  test('only the active loaded player owns Space outside controls and dialogs', () => {
+    const player = (active: boolean) => (
+      <VideoPlayer windowId="test-win" fileUrl="/fixture.mp4" isActive={active} />
+    );
+    const { rerender } = render(<VideoPlayer windowId="test-win" />);
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    const space = { code: 'Space', cancelable: true };
+    expect(fireEvent.keyDown(window, space)).toBe(true);
+    rerender(player(false));
+    expect(fireEvent.keyDown(window, space)).toBe(true);
+    rerender(player(true));
+    expect(fireEvent.keyDown(screen.getByText('Stop'), space)).toBe(true);
+    expect(fireEvent.keyDown(window, { ...space, ctrlKey: true })).toBe(true);
+    const dialog = document.createElement('div');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.append(dialog);
+    expect(fireEvent.keyDown(window, space)).toBe(true);
+    dialog.remove();
+    expect(play).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(window, space)).toBe(false);
+    fireEvent.keyDown(window, { ...space, repeat: true });
+    rerender(player(false));
+    expect(fireEvent.keyDown(window, space)).toBe(true);
+    expect(play).toHaveBeenCalledTimes(1);
   });
 
   test('renders without crashing', () => {

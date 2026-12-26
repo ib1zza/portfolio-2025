@@ -24,7 +24,7 @@ export const MacButton = memo(function MacButton({
       s.macButton,
       s[variant],
       {
-        [s.pressed]: isPressed,
+        [s.pressed]: isPressed ?? (props["aria-pressed"] === true || props["aria-pressed"] === "true"),
         [s.iconOnly]: iconOnly,
       },
       className,

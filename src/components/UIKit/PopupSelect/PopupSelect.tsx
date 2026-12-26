@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
 import CheckmarkSvg from "../../../assets/icons/checkmark.svg?react";
+import { menuTracking } from "../menuTracking";
 import s from "./PopupSelect.module.scss";
 
 export interface PopupSelectOption<T extends string> {
@@ -36,6 +37,7 @@ function PopupSelectComponent<T extends string>({
   const [isOpen, setIsOpen] = useState(false);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const documentPointerUpRef = useRef<((event: PointerEvent) => void) | null>(null);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
   const selectedOption = options.find((option) => option.value === value);
   const controlStyle = useMemo(
     () =>
@@ -90,6 +92,13 @@ function PopupSelectComponent<T extends string>({
   return (
     <div
       ref={popupRef}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !isOpen) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen(false);
+        popupRef.current?.querySelector("button")?.focus();
+      }}
       className={clsx(
         s.popup,
         {
@@ -118,42 +127,35 @@ function PopupSelectComponent<T extends string>({
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           onPointerDown={(event) => {
+            if (event.pointerType !== "mouse" || event.button !== 0) return;
             event.preventDefault();
-            setIsOpen((current) => !current);
+            setIsOpen(true);
 
-            if (event.pointerType === "mouse") {
-              const target = event.currentTarget;
-              if (typeof target.releasePointerCapture === "function") {
-                target.releasePointerCapture(event.pointerId);
-              }
+            dragStart.current = { x: event.clientX, y: event.clientY };
 
-              if (documentPointerUpRef.current) {
-                document.removeEventListener("pointerup", documentPointerUpRef.current);
-              }
-
-              const handleDocumentPointerUp = (upEvent: PointerEvent) => {
-                document.removeEventListener("pointerup", handleDocumentPointerUp);
-                documentPointerUpRef.current = null;
-
-                const upTarget = upEvent.target;
-                if (upTarget instanceof Node) {
-                  if (!popupRef.current?.contains(upTarget)) {
-                    setIsOpen(false);
-                  }
-                }
-              };
-
-              documentPointerUpRef.current = handleDocumentPointerUp;
-              document.addEventListener("pointerup", handleDocumentPointerUp);
+            if (documentPointerUpRef.current) {
+              document.removeEventListener("pointerup", documentPointerUpRef.current);
             }
+
+            const handleDocumentPointerUp = (upEvent: PointerEvent) => {
+              document.removeEventListener("pointerup", handleDocumentPointerUp);
+              documentPointerUpRef.current = null;
+              dragStart.current = null;
+
+              const upTarget = upEvent.target;
+              if (upTarget instanceof Node && !popupRef.current?.contains(upTarget)) {
+                setIsOpen(false);
+              }
+            };
+
+            documentPointerUpRef.current = handleDocumentPointerUp;
+            document.addEventListener("pointerup", handleDocumentPointerUp);
           }}
+          onClick={() => setIsOpen(true)}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               setIsOpen((current) => !current);
-            }
-            if (event.key === "Escape") {
-              setIsOpen(false);
             }
           }}
         >
@@ -167,21 +169,17 @@ function PopupSelectComponent<T extends string>({
               <button
                 key={option.value}
                 className={s.popupItem}
+                {...menuTracking}
                 data-popup-menu-item
                 type="button"
                 role="option"
                 aria-selected={option.value === value}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  if (event.pointerType !== "mouse") {
-                    chooseOption(option.value);
-                  }
-                }}
                 onPointerUp={(event) => {
-                  if (event.pointerType === "mouse") {
-                    event.preventDefault();
-                    chooseOption(option.value);
-                  }
+                  const start = dragStart.current;
+                  if (event.pointerType !== "mouse" || !start) return;
+                  // The first option overlaps the trigger, so a plain click ends over it.
+                  if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 4) return;
+                  chooseOption(option.value);
                 }}
                 onClick={() => {
                   chooseOption(option.value);

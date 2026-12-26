@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
-import { createPortal } from "react-dom";
+import { openFinderView } from "../../utils/routing";
 import QRCode from "qrcode";
 import clsx from "clsx";
 
 import { portfolio } from "../../data/portfolio";
 import { useFileSystem } from "../../store/useFileSystem";
-import { MacButton, MacTextInput } from "../UIKit";
+import { MacAlertDialog, MacButton, MacTextInput } from "../UIKit";
 import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import {
   createBlankIconPixels,
@@ -26,7 +26,6 @@ import s from "./BadgeGenerator.module.scss";
 import { ShareDialog } from "./ShareDialog";
 import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
 import { getAppWindowSize } from "../../constants/windowLayout";
-import { isMobilePointerMode } from "../../constants/responsive";
 import TrashSmallSvg from "../../assets/icons/trash-small.svg?react";
 
 const DEFAULT_COMPANY = portfolio.experience[0]?.company ?? "GROKHOTOV STUDIO";
@@ -45,8 +44,6 @@ export const BadgeGenerator = memo(function BadgeGenerator({
 }: BadgeGeneratorProps) {
   const { openWindowAnimated } = useWindowOpenAnimation();
   const setActive = useFileSystem((state) => state.setActive);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const previewRef = useRef<HTMLElement | null>(null);
   const iconPainterButtonRef = useRef<HTMLDivElement | null>(null);
   const [name, setName] = useState(portfolio.profile.name);
   const [role, setRole] = useState(portfolio.profile.role);
@@ -61,22 +58,15 @@ export const BadgeGenerator = memo(function BadgeGenerator({
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
-  const [portalTarget, setPortalTarget] = useState<Element | null>(null);
-
-  useEffect(() => {
-    if (isShareOpen || isImportOpen) {
-      const target = document.querySelector(`[data-window-id="${windowId}"]`);
-      setPortalTarget(target || containerRef.current);
-    } else {
-      setPortalTarget(null);
-    }
-  }, [isShareOpen, isImportOpen, windowId]);
 
   useEffect(() => {
     const syncSavedIcons = () => {
       const nextIcons = readSavedIcons();
 
       setSavedIcons(nextIcons);
+      setDialogIconId((id) =>
+        nextIcons.some((icon) => icon.id === id) ? id : nextIcons[0]?.id ?? null,
+      );
       setSelectedIconId((currentId) => {
         if (!currentId) return nextIcons[0]?.id ?? null;
 
@@ -134,51 +124,6 @@ export const BadgeGenerator = memo(function BadgeGenerator({
     };
   }, [badgeUrl]);
 
-  const updatePreviewHeight = useCallback(() => {
-    const container = containerRef.current;
-    const preview = previewRef.current;
-    if (!container || !preview) return;
-
-    if (isMobilePointerMode()) {
-      preview.style.height = "";
-      return;
-    }
-
-    let scrollContainer: HTMLElement | null = container;
-    while (scrollContainer) {
-      const overflow = getComputedStyle(scrollContainer).overflow;
-      if (overflow === "auto" || overflow === "scroll") break;
-      scrollContainer = scrollContainer.parentElement;
-    }
-    if (!scrollContainer) return;
-
-    const cs = getComputedStyle(container);
-    const paddingTop = parseFloat(cs.paddingTop);
-    const paddingBottom = parseFloat(cs.paddingBottom);
-    const height = scrollContainer.clientHeight - paddingTop - paddingBottom;
-    preview.style.height = `${Math.max(height, 0)}px`;
-  }, []);
-
-  useEffect(() => {
-    updatePreviewHeight();
-
-    const container = containerRef.current;
-    if (!container) return;
-
-    let scrollContainer: HTMLElement | null = container;
-    while (scrollContainer) {
-      const overflow = getComputedStyle(scrollContainer).overflow;
-      if (overflow === "auto" || overflow === "scroll") break;
-      scrollContainer = scrollContainer.parentElement;
-    }
-    if (!scrollContainer) return;
-
-    const ro = new ResizeObserver(updatePreviewHeight);
-    ro.observe(scrollContainer);
-
-    return () => ro.disconnect();
-  }, [updatePreviewHeight]);
-
   const openIconPainter = useCallback(() => {
     setActive("iconPainter");
     openWindowAnimated({
@@ -206,7 +151,9 @@ export const BadgeGenerator = memo(function BadgeGenerator({
   }, [badgeInput]);
 
   const openBadgeUrl = useCallback(() => {
-    window.open(badgeUrl, "_blank", "noopener,noreferrer");
+    setIsShareOpen(false);
+    const url = new URL(badgeUrl);
+    openFinderView(url.pathname + url.search);
   }, [badgeUrl]);
 
   const copyBadgeUrl = useCallback(async () => {
@@ -261,118 +208,118 @@ export const BadgeGenerator = memo(function BadgeGenerator({
   }, [dialogIconId]);
 
   return (
-    <div ref={containerRef} className={s.badgeGenerator}>
-      <section ref={previewRef} className={s.previewPanel}>
-        <div
-          className={s.badgePreview}
-          dangerouslySetInnerHTML={{ __html: badgeSvg }}
-        />
-      </section>
-
-      <section className={s.controlsPanel}>
-        <label className={s.field}>
-          <span>Name:</span>
-          <MacTextInput
-            value={name}
-            onChange={(event) => setName(toLatinOnly(event.target.value))}
+    <div className={s.viewport}>
+      <div className={s.badgeGenerator}>
+        <section className={s.previewPanel}>
+          <div
+            className={s.badgePreview}
+            dangerouslySetInnerHTML={{ __html: badgeSvg }}
           />
-        </label>
-        <label className={s.field}>
-          <span>Role:</span>
-          <MacTextInput
-            value={role}
-            onChange={(event) => setRole(toLatinOnly(event.target.value))}
-          />
-        </label>
-        <label className={s.field}>
-          <span>Company:</span>
-          <MacTextInput
-            value={company}
-            onChange={(event) => setCompany(toLatinOnly(event.target.value))}
-          />
-        </label>
-        <label className={clsx(s.field, s.fieldAbout)}>
-          <span>About:</span>
-          <textarea
-            className={s.textarea}
-            rows={3}
-            value={about}
-            onChange={(event) => setAbout(toLatinOnly(event.target.value))}
-          />
-        </label>
+        </section>
 
-        <div className={s.contactEditor}>
-          <div className={s.sectionLabel}>Contacts</div>
-          {contacts.map((contactItem, index) => (
-            <div className={s.contactFields} key={index}>
-              <MacTextInput
-                aria-label={`Contact ${index + 1} label`}
-                value={contactItem.label}
-                onChange={(event) =>
-                  updateContact(index, "label", toLatinOnly(event.target.value))
-                }
-              />
-              <MacTextInput
-                aria-label={`Contact ${index + 1} link`}
-                value={contactItem.href}
-                onChange={(event) =>
-                  updateContact(index, "href", toLatinOnly(event.target.value))
-                }
-              />
-              <MacButton
-                aria-label={`Remove contact ${index + 1}`}
-                disabled={contacts.length <= 1}
-                iconOnly
-                onClick={() => removeContact(index)}
-              >
-                <TrashSmallSvg />
-              </MacButton>
-            </div>
-          ))}
-          <MacButton onClick={addContact}>add contact</MacButton>
-        </div>
+        <section className={s.controlsPanel}>
+          <label className={s.field}>
+            <span>Name:</span>
+            <MacTextInput
+              value={name}
+              onChange={(event) => setName(toLatinOnly(event.target.value))}
+            />
+          </label>
+          <label className={s.field}>
+            <span>Role:</span>
+            <MacTextInput
+              value={role}
+              onChange={(event) => setRole(toLatinOnly(event.target.value))}
+            />
+          </label>
+          <label className={s.field}>
+            <span>Company:</span>
+            <MacTextInput
+              value={company}
+              onChange={(event) => setCompany(toLatinOnly(event.target.value))}
+            />
+          </label>
+          <label className={clsx(s.field, s.fieldAbout)}>
+            <span>About:</span>
+            <textarea
+              className={s.textarea}
+              rows={3}
+              value={about}
+              onChange={(event) => setAbout(toLatinOnly(event.target.value))}
+            />
+          </label>
 
-        <div className={s.iconPainterHint}>
-          Draw an icon in Icon Painter and save it to desktop.
-        </div>
+          <div className={s.contactEditor}>
+            <div className={s.sectionLabel}>Contacts</div>
+            {contacts.map((contactItem, index) => (
+              <div className={s.contactFields} key={index}>
+                <MacTextInput
+                  aria-label={`Contact ${index + 1} label`}
+                  value={contactItem.label}
+                  onChange={(event) =>
+                    updateContact(index, "label", toLatinOnly(event.target.value))
+                  }
+                />
+                <MacTextInput
+                  aria-label={`Contact ${index + 1} link`}
+                  value={contactItem.href}
+                  onChange={(event) =>
+                    updateContact(index, "href", toLatinOnly(event.target.value))
+                  }
+                />
+                <MacButton
+                  aria-label={`Remove contact ${index + 1}`}
+                  disabled={contacts.length <= 1}
+                  iconOnly
+                  onClick={() => removeContact(index)}
+                >
+                  <TrashSmallSvg />
+                </MacButton>
+              </div>
+            ))}
+            <MacButton onClick={addContact}>add contact</MacButton>
+          </div>
 
-        <div className={s.importRow}>
-          <MacButton onClick={openImportDialog}>import icon</MacButton>
-          <span>{selectedIcon?.name ?? "No icon"}</span>
-        </div>
+          <div className={s.iconPainterHint}>
+            Draw an icon in Icon Painter and save it to desktop.
+          </div>
 
-        <div ref={iconPainterButtonRef}>
-          <MacButton onClick={openIconPainter}>open icon painter</MacButton>
-        </div>
+          <div className={s.importRow}>
+            <MacButton onClick={openImportDialog}>import icon</MacButton>
+            <span>{selectedIcon?.name ?? "No icon"}</span>
+          </div>
 
-        <div className={s.exportRow}>
-          <MacButton variant="default" onClick={() => setIsShareOpen(true)}>share</MacButton>
+          <div ref={iconPainterButtonRef}>
+            <MacButton onClick={openIconPainter}>open icon painter</MacButton>
+          </div>
 
-          <MacButton onClick={exportPng}>
-            export png
-          </MacButton>
-        </div>
-      </section>
+          <div className={s.exportRow}>
+            <MacButton variant="default" onClick={() => setIsShareOpen(true)}>share</MacButton>
 
-      {portalTarget && isShareOpen && createPortal(
+            <MacButton onClick={exportPng}>
+              export png
+            </MacButton>
+          </div>
+        </section>
+      </div>
+
+      {isShareOpen && (
         <ShareDialog
           onClose={() => setIsShareOpen(false)}
           onCopy={copyBadgeUrl}
           onOpen={openBadgeUrl}
           qrDataUrl={qrDataUrl}
-        />,
-        portalTarget
+        />
       )}
 
-      {portalTarget && isImportOpen && createPortal(
+      {isImportOpen && (
         <IconImportDialog
           icons={savedIcons}
           selectedIconId={dialogIconId}
           onCancel={() => setIsImportOpen(false)}
           onChoose={chooseIcon}
           onSelect={setDialogIconId}
-        />,
-        portalTarget
+        />
       )}
     </div>
   );
@@ -394,16 +341,15 @@ const IconImportDialog = memo(function IconImportDialog({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className={s.dialogBackdrop}>
-      <div className={s.importDialog}>
-        <div className={s.dialogTitle}>Choose Icon</div>
+    <MacAlertDialog title="Choose Icon" confirmLabel="choose" confirmDisabled={!selectedIconId}
+      onCancel={onCancel} onConfirm={onChoose}>
         <div className={s.iconList}>
           {icons.length ? (
             icons.map((icon) => (
               <button
                 key={icon.id}
                 className={s.iconOption}
-                data-selected={icon.id === selectedIconId}
+                aria-pressed={icon.id === selectedIconId}
                 type="button"
                 onClick={() => onSelect(icon.id)}
               >
@@ -429,17 +375,6 @@ const IconImportDialog = memo(function IconImportDialog({
             <div className={s.emptyState}>No saved icons</div>
           )}
         </div>
-        <div className={s.dialogActions}>
-          <MacButton onClick={onCancel}>cancel</MacButton>
-          <MacButton
-            variant="default"
-            disabled={!selectedIconId}
-            onClick={onChoose}
-          >
-            choose
-          </MacButton>
-        </div>
-      </div>
-    </div>
+    </MacAlertDialog>
   );
 });

@@ -20,6 +20,9 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     base,
+    server: {
+      watch: { ignored: ["**/test-results/**", "**/playwright-report/**", "**/.codex-mac-qa/**", "**/*.crdownload"] },
+    },
     plugins: [
       react({
         babel: {
@@ -61,7 +64,13 @@ export default defineConfig(({ command, mode }) => {
             "assets/**/*.{js,css,woff2,svg,png,webp,ico}",
             "projects/**/*.{webp,png}",
           ],
+          globIgnores: ["assets/FinderHeightsWorld-*.js"],
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/FinderHeightsWorld-[\w-]+\.js$/,
+              handler: "CacheFirst",
+              options: { cacheName: "finder-heights-world", expiration: { maxEntries: 2 } },
+            },
             {
               // Large GLBs stay out of the precache (3MB+); cache on first fetch.
               urlPattern: /\/models\/.*\.glb$/i,
@@ -133,6 +142,21 @@ export default defineConfig(({ command, mode }) => {
               title: "3D Model Viewer — ib1zza",
               description: "View and interact with 3D retro models using classic wireframe and flat rendering filters.",
               ogTitle: "3D Model Viewer — Retro 3D Graphics",
+            },
+            "finder-heights": {
+              title: "Finder Heights — ib1zza",
+              description: "Walk the streets of a 1-bit Macintosh city, board a tram or ferry and open nine landmarks.",
+              ogTitle: "Finder Heights — Macintosh city map",
+            },
+            clockwork: {
+              title: "Clockwork — ib1zza",
+              description: "A pocket marble machine with moving gears, magnetic fields and rails drawn by hand.",
+              ogTitle: "Clockwork — a mechanical toy",
+            },
+            "print-lab": {
+              title: "Print Lab — ib1zza",
+              description: "Move a drawbridge, turn a wire knot or bend type. Print one frame in black and white.",
+              ogTitle: "Print Lab — 1-bit motion prints",
             },
             "badge-generator": {
               title: "Badge Generator — ib1zza",
@@ -365,6 +389,11 @@ Sitemap: ${siteUrl}/sitemap.xml
       chunkSizeWarningLimit: 850,
       rollupOptions: {
         output: {
+          chunkFileNames(chunk) {
+            return chunk.facadeModuleId?.endsWith("/FinderHeights/world/runtime.ts")
+              ? "assets/FinderHeightsWorld-[hash].js"
+              : "assets/[name]-[hash].js";
+          },
           manualChunks(id) {
             const normalizedId = id.replaceAll("\\", "/");
 

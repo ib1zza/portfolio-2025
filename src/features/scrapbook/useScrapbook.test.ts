@@ -52,6 +52,57 @@ describe("useScrapbook", () => {
     expect(state.index).toBe(1);
   });
 
+  it("keeps a second tab's additions when saving and cutting", () => {
+    const key = "portfolio-2025-scrapbook";
+    const first = useScrapbook.getState().addClip({ name: "one", dataUrl: "data:a" });
+    const remote = { ...first, id: "remote", name: "two" };
+    localStorageMock.setItem(key, JSON.stringify({ version: 2, data: [first, remote] }));
+
+    const third = useScrapbook.getState().addClip({ name: "three", dataUrl: "data:c" });
+    expect(useScrapbook.getState().clips).toEqual([first, remote, third]);
+    localStorageMock.setItem(key, JSON.stringify({ version: 2, data: [remote, third] }));
+    useScrapbook.getState().removeCurrent();
+    expect(useScrapbook.getState().clips).toEqual([remote]);
+    expect(JSON.parse(localStorageMock.getItem(key)!).data).toEqual([remote]);
+  });
+
+  it("refreshes the selected clip by id across tabs and after history restoration", () => {
+    const key = "portfolio-2025-scrapbook";
+    const selected = useScrapbook.getState().addClip({ name: "one", dataUrl: "data:a" });
+    const remote = { ...selected, id: "remote", name: "two" };
+    localStorageMock.setItem(key, JSON.stringify({ version: 2, data: [remote, selected] }));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+    expect(useScrapbook.getState().index).toBe(1);
+
+    localStorageMock.setItem(key, JSON.stringify({ version: 2, data: [remote] }));
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    expect(useScrapbook.getState().index).toBe(0);
+    expect(useScrapbook.getState().clips).toEqual([remote]);
+  });
+
+  it("leaves space for a retry when a required save fails", () => {
+    const clip = { name: "retry.png", dataUrl: "data:image/png;base64,test" };
+    localStorageMock.setItem.mockImplementationOnce(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+    const save = () => useScrapbook.getState().addClip(clip, { requireSave: true });
+    expect(save).toThrow("Full");
+    expect(useScrapbook.getState().clips).toEqual([]);
+    const saved = save();
+    expect(useScrapbook.getState().clips).toEqual([saved]);
+  });
+
+  it("keeps a temporary clip when storage recovers and another app saves", () => {
+    const add = (name: string) => useScrapbook.getState().addClip({ name, dataUrl: "data:a" });
+    const first = add("first");
+    localStorageMock.setItem.mockImplementationOnce(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+    const temporary = add("temporary");
+    const last = add("last");
+    expect(useScrapbook.getState().clips).toEqual([first, temporary, last]);
+  });
+
   it("evicts the oldest clip after the page cap", () => {
     for (let page = 0; page < MAX_SCRAPBOOK_CLIPS + 2; page += 1) {
       useScrapbook.getState().addClip({

@@ -1,9 +1,12 @@
 import clsx from "clsx";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
+import { openFinderView } from "../../utils/routing";
+import { portfolio } from "../../data/portfolio";
 import { isMobilePointerMode } from "../../constants/responsive";
 import { useFileSystem } from "../../store/useFileSystem";
+import { studioApps } from "../../store/fileSystem/studioApps";
 import {
   getItemWindowOpenConfig,
   resolveFileSystemItem,
@@ -40,10 +43,6 @@ const formatDate = () => {
   const year = String(now.getFullYear() % 100).padStart(2, "0");
   return `${day}/${month}/${year}`;
 };
-
-const isTouchLikePointer = (event: MouseEvent | PointerEvent) =>
-  "pointerType" in event &&
-  (event.pointerType === "touch" || event.pointerType === "pen");
 
 const SpeakerIcon = ({ enabled }: { enabled: boolean }) =>
   enabled ? <SpeakerSvg /> : <SpeakerMutedSvg />;
@@ -84,9 +83,11 @@ export function Topbar() {
   const toggleSound = useCallback(() => {
     soundManager.setSoundEnabled(!soundManager.isSoundEnabled());
   }, []);
+  const barRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
   const helpTabRef = useRef<HTMLDivElement | null>(null);
   const submenuRef = useRef<HTMLDivElement | null>(null);
+  const focusOnOpen = useRef<"first" | "last" | null>(null);
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
   const focusedFileId = useWindowManager((state) =>
     state.focusedWindowId
@@ -100,7 +101,7 @@ export function Topbar() {
   const windows = useWindowManager((state) => state.windows);
   const windowIds = useWindowManager((state) => state.windowIds);
   const focusWindow = useWindowManager((state) => state.focusWindow);
-  const { closeWindowAnimated } = useWindowOpenAnimation();
+  const { closeWindowAnimated, cancelPendingOpens } = useWindowOpenAnimation();
   const setActive = useFileSystem((state) => state.setActive);
   const activeItemId = useFileSystem((state) => state.activeItemId);
   const items = useFileSystem((state) => state.items);
@@ -280,6 +281,15 @@ export function Topbar() {
                 action: () => openPortfolioWindow("scrapbook"),
               },
               null,
+              ...studioApps.map((app) => ({
+                title: app.name,
+                action: () => openPortfolioWindow(app.id),
+              })),
+              {
+                title: "Finder Heights",
+                action: () => openPortfolioWindow("finderHeights"),
+              },
+              null,
               {
                 title: "Icon Painter",
                 action: () => openPortfolioWindow("iconPainter"),
@@ -347,7 +357,7 @@ export function Topbar() {
       },
       {
         title: "File",
-        mobileHidden: true,
+        mobileHidden: !fileMenuOverrides && !isCvFocused,
         submenu: fileMenuOverrides
           ? [...fileMenuOverrides]
           : [
@@ -373,6 +383,10 @@ export function Topbar() {
               {
                 title: "Open Projects",
                 action: () => openPortfolioWindow("projects", "Projects"),
+              },
+              {
+                title: "Project Cinema",
+                action: () => openFinderView("/finder-heights?show=" + portfolio.projects[0].id),
               },
               {
                 title: "Open Education",
@@ -404,7 +418,10 @@ export function Topbar() {
           },
           {
             title: "Close All",
-            action: closeAllWindows,
+            action: () => {
+              cancelPendingOpens();
+              closeAllWindows();
+            },
             disabled: !hasWindows,
           },
           ...(windowIds.length > 0
@@ -442,6 +459,7 @@ export function Topbar() {
                 {
                   title: "Restart Finder",
                   action: () => {
+                    cancelPendingOpens();
                     resetLayout();
                     resetWindows();
                   },
@@ -468,6 +486,7 @@ export function Topbar() {
       cleanUpChildren,
       cleanUpTarget,
       closeAllWindows,
+      cancelPendingOpens,
       closeFocusedWindowAnimated,
       focusedWindowId,
       hasWindows,
@@ -506,7 +525,7 @@ export function Topbar() {
 
   const handleMouseOver = useCallback(
     (event: MouseEvent | PointerEvent) => {
-      if (!isMousePressed) return;
+      if (!isMousePressed || event.buttons !== 1) return;
 
       const target = event.target as Node;
       const hoveredTabIndex = tabRefs.current.findIndex(
@@ -516,8 +535,9 @@ export function Topbar() {
       if (
         hoveredTabIndex !== -1 &&
         hoveredTabIndex !== activeMenuIndex &&
-        tabs[hoveredTabIndex].submenu
+        tabs[hoveredTabIndex]?.submenu && !tabs[hoveredTabIndex].isTitleTab
       ) {
+        tabRefs.current[hoveredTabIndex]?.querySelector("button")?.focus({ preventScroll: true });
         setIsAppleSpecialMenuActive(hoveredTabIndex === 0 && isShiftHeld);
         setActiveMenuIndex(hoveredTabIndex);
       }
@@ -536,18 +556,10 @@ export function Topbar() {
       const clickedOnHelpTitle =
         helpTabRef.current?.firstElementChild?.contains(target) ?? false;
 
-      if (clickedOnSubmenu) {
-        setIsMousePressed(false);
-        return;
-      }
-
-      if (isTouchLikePointer(event) || isMobilePointerMode()) {
-        if (!clickedOnTabTitle && !clickedOnHelpTitle) setActiveMenuIndex(null);
-      } else {
-        setActiveMenuIndex(null);
-      }
       setIsMousePressed(false);
-      if (!clickedOnSubmenu) setIsAppleSpecialMenuActive(false);
+      if (clickedOnSubmenu || clickedOnTabTitle || clickedOnHelpTitle) return;
+      setActiveMenuIndex(null);
+      setIsAppleSpecialMenuActive(false);
     },
     [],
   );
@@ -578,46 +590,18 @@ export function Topbar() {
     }
   }, [isAppleSpecialMenuActive, markFound]);
 
-  const handlePointerDownOnHelp = useCallback(
-    (event: ReactPointerEvent) => {
-      event.preventDefault();
-      if (
-        event.pointerType === "touch" ||
-        event.pointerType === "pen" ||
-        isMobilePointerMode()
-      ) {
-        setIsMousePressed(false);
-        setActiveMenuIndex((current) => (current === "help" ? null : "help"));
-        return;
-      }
-
-      setIsMousePressed(true);
-      setActiveMenuIndex("help");
-    },
-    [],
-  );
-
-  const handlePointerDownOnTab = useCallback(
-    (event: ReactPointerEvent, index: number) => {
-      event.preventDefault();
-      setIsAppleSpecialMenuActive(index === 0 && isShiftHeld);
-      if (
-        event.pointerType === "touch" ||
-        event.pointerType === "pen" ||
-        isMobilePointerMode()
-      ) {
-        setIsMousePressed(false);
-        setActiveMenuIndex((currentIndex) =>
-          currentIndex === index ? null : index,
-        );
-        return;
-      }
-
-      setIsMousePressed(true);
-      setActiveMenuIndex(index);
-    },
-    [isShiftHeld],
-  );
+  const handlePointerDownOnTab = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+    index: number | "help",
+  ) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    const opening = activeMenuIndex !== index;
+    setIsAppleSpecialMenuActive(opening && index === 0 && isShiftHeld);
+    setIsMousePressed(opening && event.pointerType === "mouse" && !isMobilePointerMode());
+    setActiveMenuIndex(opening ? index : null);
+  };
 
   const setTabRef = useCallback(
     (index: number) => (el: HTMLDivElement | null) => {
@@ -628,10 +612,73 @@ export function Topbar() {
 
   const setSubmenuRef = useCallback((el: HTMLDivElement | null) => {
     submenuRef.current = el;
+    if (!el || !barRef.current) return;
+    const bar = barRef.current.getBoundingClientRect();
+    const menu = el.getBoundingClientRect();
+    const left = Math.max(bar.left, Math.min(menu.left, bar.right - menu.width));
+    if (left !== menu.left) el.style.translate = (left - menu.left) + "px";
+    if (!focusOnOpen.current) return;
+    const commands = el.querySelectorAll<HTMLButtonElement>("button:enabled");
+    commands[focusOnOpen.current === "last" ? commands.length - 1 : 0]?.focus();
+    focusOnOpen.current = null;
   }, []);
 
+  const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, index: number | "help") => {
+    const trigger = event.currentTarget.firstElementChild as HTMLButtonElement;
+    const expanded = activeMenuIndex === index;
+    if (expanded && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === "Escape" && expanded) {
+      event.preventDefault();
+      event.stopPropagation();
+      setActiveMenuIndex(null);
+      trigger.focus();
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.stopPropagation();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    event.stopPropagation();
+    const down = event.key === "ArrowDown";
+    if (!expanded) {
+      focusOnOpen.current = down ? "first" : "last";
+      setActiveMenuIndex(index);
+      return;
+    }
+    const commands = Array.from(
+      submenuRef.current?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? [],
+    );
+    if (!commands.length) return;
+    const current = commands.indexOf(event.target as HTMLButtonElement);
+    const next = current === -1
+      ? (down ? 0 : commands.length - 1)
+      : (current + (down ? 1 : -1) + commands.length) % commands.length;
+    commands[next]?.focus();
+  };
+
+  const toggleFromKeyboard = (index: number | "help") => {
+    const closing = activeMenuIndex === index;
+    focusOnOpen.current = closing ? null : "first";
+    setActiveMenuIndex(closing ? null : index);
+  };
+
   return (
-    <div className={s.topbar}>
+    <div ref={barRef} className={s.topbar}>
+      {activeMenuIndex !== null && (
+        <div
+          aria-hidden
+          className={s.menuBackdrop}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+        />
+      )}
       {tabs.map((tab, index) => {
         const submenu = tab.submenu;
         if (!submenu) return null;
@@ -643,8 +690,21 @@ export function Topbar() {
             key={index}
             className={clsx(s.tab, { [s.mobileHidden]: tab.mobileHidden })}
             ref={setTabRef(index)}
+            onKeyDown={(event) => onMenuKeyDown(event, index)}
+            onBlur={(event) => {
+              if (activeMenuIndex === index && !event.currentTarget.contains(event.relatedTarget)) {
+                setActiveMenuIndex(null);
+              }
+            }}
           >
-            <div
+            <button
+              type="button"
+              disabled={tab.isTitleTab}
+              aria-label={index === 0 ? "Apple menu" : undefined}
+              aria-expanded={activeMenuIndex === index}
+              onClick={(event) => {
+                if (event.detail === 0) toggleFromKeyboard(index);
+              }}
               className={clsx(s.tabTitle, {
                 [s.active]: activeMenuIndex === index && !tab.isTitleTab,
                 [s.titleTab]: tab.isTitleTab,
@@ -655,7 +715,7 @@ export function Topbar() {
               }}
             >
               {tab.title}
-            </div>
+            </button>
             {hasSubmenu && activeMenuIndex === index && (
               <Submenu
                 items={submenu}
@@ -677,13 +737,25 @@ export function Topbar() {
             <SpeakerIcon enabled={soundEnabled} />
           </button>
         </div>
-        <div className={clsx(s.tab, s.mobileHidden)} ref={helpTabRef}>
+        <div
+          className={clsx(s.tab, s.mobileHidden)}
+          ref={helpTabRef}
+          onKeyDown={(event) => onMenuKeyDown(event, "help")}
+          onBlur={(event) => {
+            if (activeMenuIndex === "help" && !event.currentTarget.contains(event.relatedTarget)) {
+              setActiveMenuIndex(null);
+            }
+          }}
+        >
           <button
             type="button"
             className={clsx(s.helpToggle, {
               [s.active]: activeMenuIndex === "help",
             })}
-            onPointerDown={handlePointerDownOnHelp}
+            onPointerDown={(event) => handlePointerDownOnTab(event, "help")}
+            onClick={(event) => {
+              if (event.detail === 0) toggleFromKeyboard("help");
+            }}
             title="Help"
             aria-label="Help"
             aria-expanded={activeMenuIndex === "help"}

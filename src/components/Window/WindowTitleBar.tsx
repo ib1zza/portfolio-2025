@@ -29,7 +29,7 @@ export const WindowTitleBar = memo(function WindowTitleBar({
       )}
     >
       <div className={s.buttonContainer}>
-        <button className={s.windowTopButton} onClick={onClose}>
+        <button className={s.windowTopButton} onClick={onClose} aria-label={`Close ${title}`}>
           <SparkleSvg />
         </button>
       </div>
@@ -41,6 +41,7 @@ export const WindowTitleBar = memo(function WindowTitleBar({
         <button
           className={clsx(s.windowTopButton, s.windowTopButtonClose)}
           onClick={onZoomToFit}
+          aria-label={`Fit ${title} to window`}
           tabIndex={showZoomToFit ? undefined : -1}
         >
           <SparkleSvg />

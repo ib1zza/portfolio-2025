@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { expect, test, describe, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -16,6 +16,8 @@ vi.mock('./visualizers', () => ({
   drawPixelWaveform: vi.fn(),
 }));
 
+import { useMenuStore } from '../../store/useMenuStore';
+import { useWindowManager } from '../../store/useWindowManager';
 import { AudioPlayer } from './AudioPlayer';
 
 function renderPlayer(fileUrl?: string) {
@@ -25,6 +27,29 @@ function renderPlayer(fileUrl?: string) {
 describe('AudioPlayer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  test('Controls applies repeat to the current audio and the next loaded file', () => {
+    useWindowManager.setState({ focusedWindowId: 'test-win' });
+    const fakeTrack = () => Object.assign(document.createElement('audio'), { load: vi.fn(), pause: vi.fn() });
+    const audio = fakeTrack();
+    const next = fakeTrack();
+    const tracks = [audio, next];
+    vi.stubGlobal('Audio', function Audio() { return tracks.shift(); });
+    const { rerender, unmount } = renderPlayer('fixture.mp3');
+    try {
+      const menuLoop = useMenuStore.getState().customTabs[0]?.submenu.find(item => item?.title === 'Loop');
+      act(() => menuLoop?.action());
+      expect(audio.loop).toBe(true);
+      rerender(<AudioPlayer windowId="test-win" fileUrl="next.mp3" />);
+      expect(next.loop).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Loop' }));
+      expect(next.loop).toBe(false);
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+      useWindowManager.setState({ focusedWindowId: null });
+    }
   });
 
   test('renders welcome screen when no file provided', () => {

@@ -25,14 +25,14 @@ describe('SpecialActionDialogHost', () => {
     ).toBeInTheDocument();
   });
 
-  test('defragment-reality shows OK after progress completes', () => {
+  test('defragment-reality enables OK after progress completes', () => {
     render(
       <SpecialActionDialogHost
         action="defragment-reality"
         onClose={vi.fn()}
       />,
     );
-    expect(screen.queryByText('OK')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
 
     act(() => {
       vi.advanceTimersByTime(2100);
@@ -40,6 +40,7 @@ describe('SpecialActionDialogHost', () => {
 
     expect(screen.getByText('OK')).toBeInTheDocument();
     expect(screen.getByText('Reality optimized successfully.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'OK' })).toBeEnabled();
   });
 
   test('defragment-reality OK button fires onClose', () => {

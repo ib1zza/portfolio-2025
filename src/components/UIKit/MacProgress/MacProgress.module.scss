@@ -8,6 +8,10 @@
 
   &[role="slider"] {
     touch-action: none;
+    &:focus-visible {
+      outline: var(--window-line-size, 2px) dotted $black;
+      outline-offset: var(--window-line-size, 2px);
+    }
   }
 }
 

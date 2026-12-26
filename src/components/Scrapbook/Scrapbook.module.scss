@@ -2,6 +2,7 @@
 @use "../../global/styles/mixins" as *;
 
 .scrapbook {
+  container: scrapbook / inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -83,6 +84,7 @@
 
 .ghost {
   position: fixed;
+  transform: translate(-50%, -50%);
   width: ui(64px);
   height: ui(64px);
   object-fit: contain;
@@ -121,7 +123,10 @@
     display: block;
   }
 
-  
+  &:focus-visible,
+  &:active:enabled {
+    filter: invert(1);
+  }
 }
 
 .navButtonLeft {
@@ -164,6 +169,11 @@
   box-sizing: border-box;
   cursor: pointer;
   touch-action: none;
+
+  &:focus-visible {
+    outline: 2px solid $black;
+    outline-offset: -4px;
+  }
 }
 
 .footer {
@@ -171,6 +181,7 @@
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   padding: ui(3px) ui(12px) ui(4px) ui(12px);
   box-sizing: border-box;
   flex-shrink: 0;
@@ -180,7 +191,79 @@
 .counter,
 .fileType {
   @include textMain(ui(12px), ui(16px));
-  font-family: var(--font-chicago), sans-serif;
   color: $black;
+  white-space: nowrap;
   user-select: none;
+}
+
+.error {
+  @include textMain(ui(14px), ui(14px));
+  display: flex;
+  align-items: center;
+  gap: ui(6px);
+  margin: 0 ui(12px) ui(8px);
+  color: $black;
+}
+
+.footer .project,
+.error .project {
+  @include textTitle(ui(12px), ui(14px));
+  min-width: 0;
+  white-space: nowrap;
+  padding-inline: ui(6px);
+  text-transform: none;
+  cursor: pointer;
+  &:focus-visible {
+    outline: var(--line-size) dotted black;
+    outline-offset: var(--line-size);
+  }
+  &:disabled { cursor: default; }
+}
+
+@media (pointer: coarse) {
+  .scrollBar {
+    --window-scrollbar-size: 44px;
+    height: calc(44px + 2 * var(--line-size));
+  }
+
+  .footer {
+    gap: 4px;
+  }
+
+  .footer .project,
+  .error .project {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 5px;
+    font-size: 17px;
+  }
+}
+
+@container scrapbook (max-width: 425px) {
+  .footer {
+    padding-inline: 8px;
+    .project {
+      flex: 1;
+      font-size: 17px;
+      padding-inline: 6px;
+      min-height: 36px;
+    }
+  }
+  .fileType { display: none; }
+}
+
+@container scrapbook (max-width: 285px) {
+  .footer {
+    flex-wrap: wrap;
+    .project { flex: 1 1 100px; }
+  }
+  .counter { width: 100%; }
+}
+
+.book:not([hidden]) {
+  display: contents;
+}
+
+.book[hidden] {
+  display: none;
 }

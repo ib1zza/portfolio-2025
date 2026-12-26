@@ -45,6 +45,7 @@ export const Chooser = memo(function Chooser() {
           <li key={device.id}>
             <button
               type="button"
+              aria-pressed={device.id === selectedId}
               className={device.id === selectedId ? s.selected : undefined}
               onClick={() => setSelectedId(device.id)}
               onDoubleClick={() => openHref(device.href)}

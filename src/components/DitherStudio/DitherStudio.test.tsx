@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test, describe, vi, beforeEach } from 'vitest';
+import { expect, test, describe, vi, beforeEach, afterEach } from 'vitest';
+import { useWindowManager } from '../../store/useWindowManager';
+import { useScrapbook } from '../../features/scrapbook/useScrapbook';
+import { MAX_SCRAPBOOK_CLIPS } from '../../features/scrapbook/scrapbookImage';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -11,7 +14,7 @@ vi.mock('../../store/useFileSystem', () => ({
   useFileSystem: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       upsertSavedIconItem: vi.fn(),
-      items: {},
+      items: { scrapbook: { id: 'scrapbook', name: 'Scrapbook', type: 'app', app: 'scrapbook' } },
       removeActive: vi.fn(),
       setActive: vi.fn(),
       cleanUpChildren: vi.fn(),
@@ -37,6 +40,82 @@ import { DitherStudio } from './DitherStudio';
 describe('DitherStudio', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    useWindowManager.setState(useWindowManager.getInitialState(), true);
+    useScrapbook.setState(useScrapbook.getInitialState(), true);
+  });
+
+  function mockImageUpload() {
+    vi.stubGlobal('Image', class {
+      onload?: () => void;
+      set src(_url: string) { this.onload?.(); }
+    });
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = () => 'blob:test-image';
+      static revokeObjectURL = vi.fn();
+    });
+  }
+
+  test('releases failed uploads and lets the user reopen the same file', async () => {
+    const user = userEvent.setup();
+    mockImageUpload();
+    const validImage = Image;
+    vi.stubGlobal('Image', class {
+      onerror?: () => void;
+      set src(_url: string) { this.onerror?.(); }
+    });
+    const { container } = render(<DitherStudio />);
+    const input = container.querySelector<HTMLInputElement>('input[type=file]')!;
+    const file = new File(['image'], 'print.jpg', { type: 'image/jpeg' });
+    await user.upload(input, file);
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not open');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-image');
+    vi.stubGlobal('Image', validImage);
+    await user.upload(input, file);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('clear').closest('button')).toBeEnabled();
+    await user.click(screen.getByText('clear'));
+    await user.upload(input, file);
+    expect(screen.getByText('clear').closest('button')).toBeEnabled();
+  });
+
+  test('keeps all clips when Scrapbook is full', async () => {
+    const user = userEvent.setup();
+    mockImageUpload();
+    const clips = Array.from({ length: MAX_SCRAPBOOK_CLIPS }, (_, i) => ({
+      id: String(i), name: 'Print', dataUrl: 'data:image/png;base64,abc', createdAt: i,
+    }));
+    useScrapbook.setState({ clips });
+    const { container } = render(<DitherStudio />);
+    await user.upload(container.querySelector<HTMLInputElement>('input[type=file]')!, new File(['image'], 'print.jpg', { type: 'image/jpeg' }));
+    await user.click(screen.getByText('Copy to Scrapbook'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Scrapbook is full');
+    expect(useScrapbook.getState().clips).toBe(clips);
+  });
+
+  test('keeps the image on failure and opens Scrapbook on the new clip after retry', async () => {
+    const user = userEvent.setup();
+    mockImageUpload();
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,abc');
+    vi.spyOn(useScrapbook.getState(), 'addFromSource').mockRejectedValueOnce(new Error('Canvas failed'));
+    useWindowManager.setState({ focusedWindowId: 'dither-studio' });
+    const { container } = render(<DitherStudio windowId="dither-studio" />);
+    const copy = screen.getByText('Copy to Scrapbook').closest('button')!;
+    expect(copy).toBeDisabled();
+    await user.upload(container.querySelector<HTMLInputElement>('input[type=file]')!, new File(['image'], 'print.jpg', { type: 'image/jpeg' }));
+    await user.click(copy);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again');
+    expect(useWindowManager.getState().windows.scrapbook).toBeUndefined();
+    await user.click(copy);
+    expect(screen.queryByRole('alert')).toBeNull();
+    const { clips, index } = useScrapbook.getState();
+    expect(clips[index].name).toBe('print.png');
+    expect(useWindowManager.getState().focusedWindowId).toBe('scrapbook');
+    expect(useWindowManager.getState().windows.scrapbook.windowVariant).toBe('plain');
   });
 
   test('renders without crashing', () => {

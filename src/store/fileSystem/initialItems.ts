@@ -1,3 +1,4 @@
+import { studioApps } from "./studioApps";
 import { portfolio } from "../../data/portfolio";
 import {
   readSavedIcons,
@@ -433,6 +434,15 @@ export const createInitialItems = (
       parentId: "applications",
       app: "icon-painter",
     },
+    badgeShare: { id: "badgeShare", name: "Badge", app: "badge", type: "app" },
+    hapticsTester: { id: "hapticsTester", name: "WebHaptics", app: "haptics-tester", type: "app" },
+    finderHeights: {
+      id: "finderHeights",
+      name: "Finder Heights",
+      type: "app",
+      parentId: "applications",
+      app: "finder-heights",
+    },
     ditherStudio: {
       id: "ditherStudio",
       name: "Dither Studio",
@@ -734,6 +744,10 @@ export const createInitialItems = (
     ...workDiskItems,
     ...extensionItems,
   };
+
+  for (const app of studioApps) {
+    items[app.id] = { ...app, type: "app", parentId: "applications" };
+  }
 
   const deletedDefaultAliases = readDeletedDefaultAliases();
   for (const id of deletedDefaultAliases) {

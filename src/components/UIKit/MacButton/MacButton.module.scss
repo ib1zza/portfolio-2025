@@ -15,7 +15,12 @@
   color: $black;
   background: transparent;
 
-  &:active:not(:disabled),
+  &:focus-visible {
+    outline: var(--window-line-size, 2px) dotted $black;
+    outline-offset: var(--window-line-size, 2px);
+  }
+
+  &:active:not(:disabled, [aria-disabled="true"]),
   &.pressed {
     color: $white;
 
@@ -28,7 +33,8 @@
     }
   }
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled="true"] {
     opacity: 1;
     color: $black;
 

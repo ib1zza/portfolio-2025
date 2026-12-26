@@ -1,0 +1,50 @@
+.tester {
+  @include textMain(var(--font-main-size), ui(16px));
+  padding: var(--panel-padding);
+  color: $black;
+  background: $white;
+  h1, h2 {
+    @include textTitle(var(--control-title-font-size), ui(18px));
+    font-weight: normal;
+    margin-bottom: var(--panel-gap);
+  }
+  h2 {
+    margin-top: var(--panel-padding);
+    border-top: $border;
+    padding-top: var(--panel-gap);
+  }
+  button {
+    min-width: 0;
+    height: auto;
+    min-height: var(--mac-button-height);
+    padding: ui(4px) ui(8px);
+    font-size: ui(13px);
+    text-transform: none;
+  }
+}
+.effects {
+  display: grid;
+  gap: var(--panel-padding);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+  button { width: 100%; }
+  p { margin-top: var(--section-gap); }
+}
+.controls {
+  display: flex;
+  gap: var(--panel-gap);
+  margin-top: var(--panel-padding);
+  flex-wrap: wrap;
+  align-items: center;
+  label { display: flex; align-items: center; gap: var(--section-gap); }
+  input {
+    width: ui(12px);
+    height: ui(12px);
+    border: $border;
+    appearance: none;
+    &:checked {
+      background:
+        linear-gradient(45deg, transparent 44%, black 45% 55%, transparent 56%),
+        linear-gradient(-45deg, transparent 44%, black 45% 55%, transparent 56%);
+    }
+  }
+}

@@ -171,27 +171,9 @@
   gap: ui(8px);
 }
 
-.controlBtn {
-  @include textTitle(ui(10px), ui(14px));
+.audioPlayer .loopBtn {
+  @include textTitle(ui(11px), ui(14px));
   min-width: ui(28px);
-  height: ui(20px);
-  border: $border;
-  background: $white;
-  color: $black;
+  padding-inline: ui(6px);
   cursor: pointer;
-  padding: 0 ui(4px);
-
-  &:active {
-    background: $black;
-    color: $white;
-  }
-}
-
-.loopBtn {
-  composes: controlBtn;
-
-  &.active {
-    background: $black;
-    color: $white;
-  }
 }

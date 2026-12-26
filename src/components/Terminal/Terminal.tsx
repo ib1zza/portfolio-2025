@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 
 import { useFileSystem, type DocumentBlock } from "../../store/useFileSystem";
+import { openFinderLink } from "../../store/fileSystem/studioApps";
 import {
   getItemWindowOpenConfig,
   resolveFileSystemItem,
@@ -264,6 +265,10 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         }
 
         const resolved = resolveFileSystemItem(fileSystemItems, child);
+        if (resolved.type === "link") {
+          openFinderLink(resolved);
+          break;
+        }
         const { preferredSize, windowOptions } = getItemWindowOpenConfig(resolved);
 
         openWindow(

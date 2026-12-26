@@ -10,6 +10,10 @@ import {
   createGeneratedFileId,
   useFileSystem,
 } from "../../store/useFileSystem";
+import { LightTable } from "./LightTable";
+import { readTray } from "./tray";
+import { SlideShow } from "./SlideShow";
+import { MacButton } from "../UIKit/MacButton";
 import s from "./Scrapbook.module.scss";
 
 interface ScrapbookProps {
@@ -24,7 +28,7 @@ const writeClipToClipboard = async (dataUrl: string) => {
       new ClipboardItem({ [blob.type || "image/png"]: blob }),
     ]);
   } catch {
-    await navigator.clipboard?.writeText(dataUrl);
+    await navigator.clipboard.writeText(dataUrl);
   }
 };
 
@@ -57,6 +61,23 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
   const addFromSource = useScrapbook((state) => state.addFromSource);
   const addGeneratedFile = useFileSystem((state) => state.addGeneratedFile);
   const current = clips[index];
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"table" | "tray" | "all" | null>(null);
+  const pictures = useMemo(
+    () => clips.filter((clip) => clip.id !== "clip-scsi-memo-1988"),
+    [clips],
+  );
+  const [tray, setTray] = useState<string[] | null>();
+  const order = useMemo(() => {
+    if (tray === undefined) return readTray(pictures);
+    if (tray === null) return pictures.map((clip) => clip.id);
+    return tray.filter((id) => pictures.some((clip) => clip.id === id));
+  }, [pictures, tray]);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const tableOpen = mode === "table" || mode === "tray";
+  const closeShow = useCallback(() => setMode(null), []);
+  const book = useRef<HTMLDivElement>(null);
+  const openTable = useCallback(() => setMode("table"), []);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
 
   const trackRef = useRef<HTMLDivElement>(null);
@@ -67,7 +88,9 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
 
     addGeneratedFile({
       id: createGeneratedFileId(),
-      name: current.name.endsWith(".png") ? current.name : `${current.name}.png`,
+      name: current.name.endsWith(".png")
+        ? current.name
+        : `${current.name}.png`,
       parentId: "root",
       fileUrl: current.dataUrl,
       openWithApp: "image-viewer",
@@ -75,20 +98,25 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
     });
   }, [addGeneratedFile, current]);
 
-  const copyCurrent = useCallback(() => {
-    if (!current) return;
-    void writeClipToClipboard(current.dataUrl);
-  }, [current]);
-
-  const cutCurrent = useCallback(() => {
-    const removed = removeCurrent();
-    if (removed) void writeClipToClipboard(removed.dataUrl);
-  }, [removeCurrent]);
+  const copyCurrent = useCallback(
+    async (cut: boolean) => {
+      if (!current) return;
+      setError(null);
+      try {
+        await writeClipToClipboard(current.dataUrl);
+        const state = useScrapbook.getState();
+        if (cut && state.clips[state.index]?.id === current.id) removeCurrent();
+      } catch {
+        setError("Cannot copy. Allow clipboard access or use Copy to Desktop.");
+      }
+    },
+    [current, removeCurrent],
+  );
 
   const fileMenu = useMemo(
     () => [
-      { title: "Copy", action: copyCurrent, disabled: !current },
-      { title: "Cut", action: cutCurrent, disabled: !current },
+      { title: "Copy", action: () => void copyCurrent(false), disabled: !current },
+      { title: "Cut", action: () => void copyCurrent(true), disabled: !current },
       { title: "Clear", action: () => removeCurrent(), disabled: !current },
       null,
       {
@@ -97,13 +125,34 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
         disabled: !current,
       },
     ],
-    [copyCurrent, copyToDesktop, current, cutCurrent, removeCurrent],
+    [copyCurrent, copyToDesktop, current, removeCurrent],
   );
 
-  useFocusedAppMenu(windowId, [], fileMenu);
+  const tableMenu = useMemo(() => [{ title: "Back to Scrapbook", action: closeShow }], [closeShow]);
+  const focused = useFocusedAppMenu(windowId, undefined, tableOpen ? tableMenu : fileMenu);
+  const active = !windowId || focused;
+  useEffect(() => {
+    if (active) return;
+    if (mode === "tray") openTable();
+    if (mode === "all") closeShow();
+  }, [active, mode, openTable, closeShow]);
+
+  useEffect(() => {
+    if (mode !== null || !trigger.current) return;
+    const source = trigger.current;
+    trigger.current = null;
+    if (!active) return;
+    const target = source.disabled
+      ? book.current?.querySelector<HTMLButtonElement>("[data-open-table]")
+      : source;
+    target?.focus({ preventScroll: true });
+  }, [mode, active]);
 
   useFinderMediaDrop(windowId, ["image"], (fileUrl, name) => {
-    void addFromSource(fileUrl, name);
+    setError(null);
+    void addFromSource(fileUrl, name).catch(() =>
+      setError("Cannot open this picture. Try another image."),
+    );
   });
 
   const pointerCleanupRef = useRef<(() => void) | null>(null);
@@ -117,7 +166,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!current || event.button !== 0) return;
+      if (!current || event.button !== 0 || !event.isPrimary) return;
 
       const origin = { x: event.clientX, y: event.clientY };
       let dragged = false;
@@ -146,6 +195,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
       };
 
       const handleMove = (moveEvent: PointerEvent) => {
+        if (moveEvent.pointerId !== pointerId) return;
         if (
           Math.abs(moveEvent.clientX - origin.x) > 4 ||
           Math.abs(moveEvent.clientY - origin.y) > 4
@@ -156,10 +206,14 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
       };
 
       const handleUp = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== pointerId) return;
         cleanup();
         if (!dragged || upEvent.type === "pointercancel") return;
 
-        const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+        const target = document.elementFromPoint(
+          upEvent.clientX,
+          upEvent.clientY,
+        );
         const overWindow = target?.closest<HTMLElement>("[data-window-id]");
         if (overWindow && overWindow.dataset.windowId === windowId) return;
 
@@ -176,7 +230,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
 
   const handleThumbPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (clips.length <= 1 || event.button !== 0) return;
+      if (clips.length <= 1 || event.button !== 0 || !event.isPrimary) return;
       event.stopPropagation();
       event.preventDefault();
 
@@ -206,10 +260,13 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
       };
 
       const handlePointerMove = (moveEvent: PointerEvent) => {
+        if (moveEvent.pointerId !== pointerId) return;
         updateIndexFromPointer(moveEvent.clientX);
       };
 
-      const handlePointerUp = () => {
+      const handlePointerUp = (upEvent?: PointerEvent) => {
+        if (upEvent && upEvent.pointerId !== pointerId) return;
+        pointerCleanupRef.current = null;
         isDraggingThumbRef.current = false;
         try {
           if (thumbEl.hasPointerCapture?.(pointerId)) {
@@ -223,6 +280,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
         window.removeEventListener("pointercancel", handlePointerUp);
       };
 
+      pointerCleanupRef.current = handlePointerUp;
       window.addEventListener("pointermove", handlePointerMove);
       window.addEventListener("pointerup", handlePointerUp);
       window.addEventListener("pointercancel", handlePointerUp);
@@ -266,92 +324,172 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
     };
   }, [clips.length, index]);
 
-  const hasClips = clips.length > 0;
-  const showThumb = clips.length > 0;
-
   return (
-    <div className={s.scrapbook}>
-      <div className={s.frameWrapper}>
-        <div className={s.frameOuter}>
-          <div
-            className={s.frameInner}
-            onPointerDown={handlePointerDown}
-            role={current ? undefined : "region"}
-            aria-label={current ? undefined : "Empty scrapbook"}
-          >
-            {current ? (
-              <img
-                className={s.clip}
-                src={current.dataUrl}
-                alt={current.name}
-                width={512}
-                height={512}
-              />
-            ) : (
-              <p className={s.empty}>The Scrapbook is empty.</p>
-            )}
+    <div
+      className={s.scrapbook}
+      onKeyDown={(event) => {
+        if (
+          event.key === "Enter" &&
+          event.target instanceof HTMLButtonElement
+        ) {
+          event.stopPropagation();
+        }
+      }}
+    >
+      <div ref={book} className={s.book} hidden={tableOpen}>
+        <div className={s.frameWrapper}>
+          <div className={s.frameOuter}>
+            <div
+              className={s.frameInner}
+              onPointerDown={handlePointerDown}
+              role={current ? undefined : "region"}
+              aria-label={current ? undefined : "Empty scrapbook"}
+            >
+              {current ? (
+                <img
+                  className={s.clip}
+                  src={current.dataUrl}
+                  alt={current.name}
+                  width={512}
+                  height={512}
+                />
+              ) : (
+                <p className={s.empty}>The Scrapbook is empty.</p>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className={s.scrollBar}>
-        <button
-          type="button"
-          className={clsx(s.navButton, s.navButtonLeft)}
-          onClick={prev}
-          disabled={!current || index === 0}
-          aria-label="<"
-        >
-          <ArrowIcon />
-        </button>
+        {error && (
+          <div className={s.error} role="alert">
+            {error}
+            <MacButton type="button" className={s.project} onClick={() => setError(null)}>
+              OK
+            </MacButton>
+          </div>
+        )}
+        <div className={s.scrollBar}>
+          <button
+            type="button"
+            className={clsx(s.navButton, s.navButtonLeft)}
+            onClick={prev}
+            disabled={!current || index === 0}
+            aria-label="Previous clip"
+          >
+            <ArrowIcon />
+          </button>
 
-        <div
-          ref={trackRef}
-          className={clsx(s.track, {
-            [s.emptyTrack]: clips.length <= 1,
-          })}
-          onPointerDown={handleTrackPointerDown}
-        >
-          {showThumb && (
-            <div
-              className={s.thumb}
-              style={thumbStyle}
-              onPointerDown={handleThumbPointerDown}
-              role="slider"
-              aria-valuenow={hasClips ? index + 1 : 0}
-              aria-valuemin={hasClips ? 1 : 0}
-              aria-valuemax={clips.length}
-              aria-label="Scrapbook scroll"
-            />
-          )}
+          <div
+            ref={trackRef}
+            className={clsx(s.track, {
+              [s.emptyTrack]: clips.length <= 1,
+            })}
+            onPointerDown={handleTrackPointerDown}
+          >
+            {current && (
+              <div
+                className={s.thumb}
+                style={thumbStyle}
+                onPointerDown={handleThumbPointerDown}
+                role="slider"
+                tabIndex={clips.length > 1 ? 0 : -1}
+                aria-disabled={clips.length < 2}
+                aria-valuenow={index + 1}
+                aria-valuemin={1}
+                aria-valuemax={clips.length}
+                aria-label="Scrapbook scroll"
+                onKeyDown={(event) => {
+                  switch (event.key) {
+                    case "ArrowLeft":
+                    case "ArrowDown":
+                      prev();
+                      break;
+                    case "ArrowRight":
+                    case "ArrowUp":
+                      next();
+                      break;
+                    case "Home":
+                      setIndex(0);
+                      break;
+                    case "End":
+                      setIndex(clips.length - 1);
+                      break;
+                    default:
+                      return;
+                  }
+                  event.preventDefault();
+                  event.stopPropagation();
+                }}
+              />
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={clsx(s.navButton, s.navButtonRight)}
+            onClick={next}
+            disabled={!current || index >= clips.length - 1}
+            aria-label="Next clip"
+          >
+            <ArrowIcon />
+          </button>
         </div>
 
-        <button
-          type="button"
-          className={clsx(s.navButton, s.navButtonRight)}
-          onClick={next}
-          disabled={!current || index >= clips.length - 1}
-          aria-label=">"
-        >
-          <ArrowIcon />
-        </button>
+        <div className={s.footer}>
+          <span className={s.counter}>
+            {clips.length === 0 ? "0 / 0" : `${index + 1} / ${clips.length}`}
+          </span>
+          <MacButton
+            className={s.project}
+            disabled={!current || !pictures.includes(current)}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              setMode("all");
+            }}
+          >
+            Slide Show…
+          </MacButton>
+          <MacButton
+            className={s.project}
+            data-open-table
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              openTable();
+            }}
+          >
+            Light Table…
+          </MacButton>
+          <span className={s.fileType}>PICT</span>
+        </div>
       </div>
-
-      <div className={s.footer}>
-        <span className={s.counter}>
-          {clips.length === 0 ? "0 / 0" : `${index + 1} / ${clips.length}`}
-        </span>
-        <span className={s.fileType}>PICT</span>
-      </div>
-
+      {tableOpen && (
+        <LightTable
+          clips={pictures}
+          order={order}
+          playing={mode === "tray"}
+          active={active}
+          onOrder={setTray}
+          onClose={closeShow}
+          onPlay={() => {
+            setIndex(clips.findIndex((clip) => clip.id === order[0]));
+            setMode("tray");
+          }}
+        />
+      )}
+      {active && (mode === "tray" || mode === "all") && (
+        <SlideShow
+          onClose={mode === "tray" ? openTable : closeShow}
+          ids={mode === "tray" ? order : pictures.map((clip) => clip.id)}
+        />
+      )}
       {ghost && current ? (
         <img
           className={s.ghost}
           src={current.dataUrl}
           alt=""
           style={{
-            left: ghost.x - 32,
-            top: ghost.y - 32,
+            left: ghost.x,
+            top: ghost.y,
             zIndex: Z_INDEX.finderDragging,
           }}
         />

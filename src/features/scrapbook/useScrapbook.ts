@@ -1,9 +1,6 @@
 import { create } from "zustand";
 
-import {
-  readVersionedStorage,
-  writeVersionedStorage,
-} from "../../utils/storage";
+import { readVersionedStorage } from "../../utils/storage";
 import { getAssetPath } from "../../utils/assets";
 import {
   MAX_SCRAPBOOK_CLIPS,
@@ -21,13 +18,21 @@ export interface ScrapbookClip {
   createdAt: number;
 }
 
+interface ClipOptions {
+  requireSave?: boolean;
+}
+
 interface ScrapbookStore {
   clips: ScrapbookClip[];
   index: number;
-  addClip: (clip: Pick<ScrapbookClip, "name" | "dataUrl">) => ScrapbookClip;
+  addClip: (
+    clip: Pick<ScrapbookClip, "name" | "dataUrl">,
+    options?: ClipOptions,
+  ) => ScrapbookClip;
   addFromSource: (
     source: HTMLCanvasElement | string,
     name: string,
+    options?: ClipOptions,
   ) => Promise<ScrapbookClip>;
   removeCurrent: () => ScrapbookClip | null;
   clearCurrent: () => void;
@@ -108,23 +113,41 @@ export const DEFAULT_SCRAPBOOK_CLIPS: ScrapbookClip[] = [
   },
 ];
 
-const readClips = (): ScrapbookClip[] =>
-  readVersionedStorage<ScrapbookClip[]>(
+// Older tools also support session-only clippings when storage is unavailable.
+const sessionChanges = new Map<string, ScrapbookClip | null>();
+
+const readClips = (fallback = DEFAULT_SCRAPBOOK_CLIPS): ScrapbookClip[] => {
+  const saved = readVersionedStorage<unknown>(
     STORAGE_KEY,
     STORAGE_VERSION,
-    DEFAULT_SCRAPBOOK_CLIPS,
-    (stored) => {
-      if (!Array.isArray(stored)) return DEFAULT_SCRAPBOOK_CLIPS;
-      const userClips = stored
-        .map(normalizeClip)
-        .filter((clip): clip is ScrapbookClip => Boolean(clip))
-        .filter((clip) => clip.id !== "clip-scsi-memo-1988");
-      return [DEFAULT_SCRAPBOOK_CLIPS[0], ...userClips].slice(-MAX_SCRAPBOOK_CLIPS);
-    },
+    fallback,
+    (stored) => Array.isArray(stored) ? [DEFAULT_SCRAPBOOK_CLIPS[0], ...stored] : fallback,
   );
+  if (!Array.isArray(saved)) return fallback;
 
-const persist = (clips: ScrapbookClip[]) => {
-  writeVersionedStorage(STORAGE_KEY, STORAGE_VERSION, clips);
+  const clips = new Map<string, ScrapbookClip>();
+  for (const value of saved) {
+    const clip = normalizeClip(value);
+    if (clip) clips.set(clip.id, clip);
+  }
+  for (const [id, clip] of sessionChanges) {
+    if (clip) clips.set(id, clip);
+    else clips.delete(id);
+  }
+  return [...clips.values()].slice(-MAX_SCRAPBOOK_CLIPS);
+};
+
+const persist = (clips: ScrapbookClip[], changed: ScrapbookClip, requireSave = false) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, data: clips }));
+    sessionChanges.clear();
+  } catch (error) {
+    if (requireSave) throw error;
+    sessionChanges.set(changed.id, clips.includes(changed) ? changed : null);
+    for (const [id, clip] of sessionChanges) {
+      if (clip && !clips.some((item) => item.id === id)) sessionChanges.delete(id);
+    }
+  }
 };
 
 const createClipId = () =>
@@ -133,12 +156,15 @@ const createClipId = () =>
     : `clip-${Date.now()}`;
 
 const initialClips = readClips();
+const printId = typeof window === "undefined"
+  ? null
+  : new URLSearchParams(window.location.search).get("print");
 
 export const useScrapbook = create<ScrapbookStore>((set, get) => ({
   clips: initialClips,
-  index: 0,
+  index: Math.max(0, initialClips.findIndex((clip) => clip.id === printId)),
 
-  addClip: (clip) => {
+  addClip: (clip, options) => {
     const nextClip: ScrapbookClip = {
       id: createClipId(),
       name: clip.name,
@@ -147,21 +173,28 @@ export const useScrapbook = create<ScrapbookStore>((set, get) => ({
     };
 
     set((state) => {
-      const clips = [...state.clips, nextClip].slice(-MAX_SCRAPBOOK_CLIPS);
-      persist(clips);
+      const latest = readClips(state.clips);
+      if (options?.requireSave && latest.length >= MAX_SCRAPBOOK_CLIPS) {
+        throw new Error("Scrapbook is full");
+      }
+      const clips = [...latest, nextClip].slice(-MAX_SCRAPBOOK_CLIPS);
+      persist(clips, nextClip, options?.requireSave);
       return { clips, index: clips.length - 1 };
     });
 
     return nextClip;
   },
 
-  addFromSource: async (source, name) => {
+  addFromSource: async (source, name, options) => {
     const resolved =
       typeof source === "string" && !source.startsWith("data:")
         ? getAssetPath(source)
         : source;
     const dataUrl = await rasterizeToClip(resolved);
-    return get().addClip({ name, dataUrl });
+    const append = () => get().addClip({ name, dataUrl }, options);
+    return navigator.locks
+      ? navigator.locks.request(STORAGE_KEY, append)
+      : append();
   },
 
   removeCurrent: () => {
@@ -169,8 +202,8 @@ export const useScrapbook = create<ScrapbookStore>((set, get) => ({
     const current = clips[index];
     if (!current) return null;
 
-    const nextClips = clips.filter((clip) => clip.id !== current.id);
-    persist(nextClips);
+    const nextClips = readClips(clips).filter((clip) => clip.id !== current.id);
+    persist(nextClips, current);
     set({
       clips: nextClips,
       index: Math.max(0, Math.min(index, nextClips.length - 1)),
@@ -204,7 +237,33 @@ export const useScrapbook = create<ScrapbookStore>((set, get) => ({
     })),
 }));
 
+const refreshClips = () => {
+  const { clips, index } = useScrapbook.getState();
+  const latest = readClips();
+  const selected = latest.findIndex((clip) => clip.id === clips[index]?.id);
+  useScrapbook.setState({
+    clips: latest,
+    index: selected >= 0 ? selected : Math.max(0, Math.min(index, latest.length - 1)),
+  });
+};
+
+if (typeof window !== "undefined") {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) refreshClips();
+  };
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) refreshClips();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("pageshow", onPageShow);
+  import.meta.hot?.dispose(() => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("pageshow", onPageShow);
+  });
+}
+
 export const copyToScrapbook = (
   source: HTMLCanvasElement | string,
   name: string,
-) => useScrapbook.getState().addFromSource(source, name);
+  options?: ClipOptions,
+) => useScrapbook.getState().addFromSource(source, name, options);

@@ -1,5 +1,7 @@
-import { memo, Suspense } from "react";
+import { lazy, memo, Suspense, useState } from "react";
 
+import { useWindowOpenAnimation } from "../WindowOpenAnimation";
+import { getFileSystemItemIdFromPath } from "../../utils/routing";
 import type { AppItem } from "../../store/useFileSystem";
 import s from "./Window.module.scss";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
@@ -105,6 +107,56 @@ export const preloadedApps = {
   ),
 };
 
+function AppUnavailable() {
+  return (
+    <div role="alert" className={s.contentText}>
+      <p>This application could not load. Check your connection before reloading the desktop.</p>
+      <button type="button" onClick={() => location.reload()}>Reload desktop</button>
+    </div>
+  );
+}
+
+const FinderHeights = lazy(() =>
+  import("../FinderHeights/FinderHeightsWindow").catch(() => ({ default: AppUnavailable })),
+);
+
+const PrintLab = lazy(() =>
+  import("../PrintLab/PrintLab").catch(() => ({ default: AppUnavailable })),
+);
+const Clockwork = lazy(() =>
+  import("../Clockwork/Clockwork").catch(() => ({ default: AppUnavailable })),
+);
+
+const BadgeSharePage = lazy(() =>
+  import("../BadgeSharePage").then(({ BadgeSharePage }) => ({ default: BadgeSharePage }))
+    .catch(() => ({ default: AppUnavailable })),
+);
+const HapticsTester = lazy(() =>
+  import("../HapticsTester/HapticsTester").then(({ HapticsTester }) => ({ default: HapticsTester }))
+    .catch(() => ({ default: AppUnavailable })),
+);
+
+const routedApps = {
+  "print-lab": PrintLab,
+  clockwork: Clockwork,
+  badge: BadgeSharePage,
+  "haptics-tester": HapticsTester,
+};
+
+function RoutedWindow({ app, windowId, isActive }: Pick<WindowAppContentProps, "windowId" | "isActive"> & { app: keyof typeof routedApps }) {
+  const { closeWindowAnimated } = useWindowOpenAnimation();
+  const [initialSearch] = useState(() =>
+    isActive && getFileSystemItemIdFromPath(location.pathname) === windowId ? location.search : "",
+  );
+  const Content = routedApps[app];
+  return (
+    <Suspense fallback={<div className={s.contentText}>Loading...</div>}>
+      <Content initialSearch={initialSearch} windowId={windowId} isActive={isActive}
+        onClose={() => closeWindowAnimated(windowId)} />
+    </Suspense>
+  );
+}
+
 interface WindowAppContentProps {
   app: AppItem["app"];
   isActive: boolean;
@@ -152,6 +204,12 @@ export const WindowAppContent = memo(function WindowAppContent({
           savedIconName={title}
           windowId={windowId}
         />
+      )}
+      {app in routedApps && (
+        <RoutedWindow app={app as keyof typeof routedApps} windowId={windowId} isActive={isActive} />
+      )}
+      {app === "finder-heights" && (
+        <FinderHeights windowId={windowId} isActive={isActive} />
       )}
       {app === "dither-studio" && <DitherStudio windowId={windowId} />}
       {app === "model-viewer" && (

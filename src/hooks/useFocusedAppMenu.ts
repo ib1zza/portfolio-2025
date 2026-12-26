@@ -7,9 +7,11 @@ import {
 } from "../store/useMenuStore";
 import { useWindowManager } from "../store/useWindowManager";
 
+const noTabs: CustomTab[] = [];
+
 export function useFocusedAppMenu(
   windowId: string | undefined,
-  customTabs: CustomTab[] = [],
+  customTabs: CustomTab[] = noTabs,
   fileOverrides?: Array<MenuAction | null>,
   editOverrides?: Array<MenuAction | null>,
 ) {

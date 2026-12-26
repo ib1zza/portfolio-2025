@@ -3,6 +3,7 @@ import { getStageSize } from "../../utils/stageViewport";
 import { isMobilePointerMode } from "../../constants/responsive";
 import { getTopbarHeight } from "../../constants/windowLayout";
 import type { FileSystemItem, Position } from "./types";
+import { studioApps } from "./studioApps";
 import { getChildItems } from "./types";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -99,6 +100,8 @@ export const APPLICATION_ITEM_IDS: readonly string[] = [
   "resEdit",
   "puzzle",
   "scrapbook",
+  ...studioApps.map((app) => app.id),
+  "finderHeights",
 ];
 
 /** @deprecated Apps live in Applications. Kept as an alias of APPLICATION_ITEM_IDS. */

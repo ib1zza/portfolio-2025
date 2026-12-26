@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { studioApps } from "../store/fileSystem/studioApps";
+import { useFileSystem } from "../store/useFileSystem";
 import {
   getFileSystemItemIdFromPath,
   getItemPathFromId,
-  isStandaloneBadgePath,
-  isStandaloneRoutePath,
-  isStandaloneTestPath,
 } from "./routing";
 
 describe("Routing Utilities", () => {
@@ -78,24 +77,33 @@ describe("Routing Utilities", () => {
     });
   });
 
-  describe("standalone routes", () => {
-    it("treats only exact /badge as the share page", () => {
-      expect(isStandaloneBadgePath("/badge")).toBe(true);
-      expect(isStandaloneBadgePath("/badge/")).toBe(true);
-      expect(isStandaloneBadgePath("/badge-generator")).toBe(false);
+  describe("Macintosh window routes", () => {
+    it.each([["/badge", "badgeShare"], ["/test", "hapticsTester"], ["/badge-generator", "badgeGenerator"]])(
+      "opens %s in its own Finder window", (path, id) => {
+        expect(getFileSystemItemIdFromPath(path + "/")).toBe(id);
+        expect(getItemPathFromId(id)).toBe(path.slice(1));
+        expect(useFileSystem.getState().items[id].type).toBe("app");
+      },
+    );
+
+    it("opens Finder Heights on the desktop", () => {
+      const { items } = useFileSystem.getState();
+      expect(items.applications.type === "folder" && items.applications.children).toContain("finderHeights");
+      expect(items.finderHeights).toMatchObject({ type: "app", app: "finder-heights", parentId: "applications" });
+      expect(getFileSystemItemIdFromPath("/finder-heights/")).toBe("finderHeights");
+      expect(getItemPathFromId("finderHeights")).toBe("finder-heights");
     });
 
-    it("treats only exact /test as the haptics page", () => {
-      expect(isStandaloneTestPath("/test")).toBe(true);
-      expect(isStandaloneTestPath("/test/")).toBe(true);
-      expect(isStandaloneTestPath("/terminal")).toBe(false);
+    it.each(studioApps)("launches $name from Applications and its canonical URL", (app) => {
+      const { items } = useFileSystem.getState();
+      expect(items.applications.type === "folder" && items.applications.children).toContain(app.id);
+      expect(items[app.id]).toMatchObject({ ...app, type: "app", parentId: "applications" });
+      expect(getItemPathFromId(app.id)).toBe(app.app);
+      for (const path of ["/" + app.app, "/" + app.app + "/", "/" + app.id, "/" + app.app.toUpperCase()]) {
+        expect(getFileSystemItemIdFromPath(path)).toBe(app.id);
+      }
     });
 
-    it("groups standalone routes without matching app slugs", () => {
-      expect(isStandaloneRoutePath("/badge")).toBe(true);
-      expect(isStandaloneRoutePath("/test")).toBe(true);
-      expect(isStandaloneRoutePath("/badge-generator")).toBe(false);
-    });
   });
 
   describe("Sitemap and Meta Integrity Check", () => {
@@ -137,11 +145,9 @@ describe("Routing Utilities", () => {
           }
         }
 
-        // Exclusions:
-        // - "trash" is a virtual folder on the desktop, not indexed in SEO
-        // - "badge" is a standalone route from App.tsx, not in routing.ts fileSystem
-        const routingForSEO = routingRoutes.filter((r) => r !== "trash");
-        const configForRouting = configRoutes.filter((c) => c !== "badge");
+        // Trash and the haptic control tester are not indexed.
+        const routingForSEO = routingRoutes.filter((r) => r !== "trash" && r !== "test");
+        const configForRouting = configRoutes;
 
         // Verify that routing paths map 1-to-1 to SEO configuration
         expect(routingForSEO.sort()).toEqual(configForRouting.sort());

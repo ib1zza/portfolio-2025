@@ -1,5 +1,7 @@
 import { memo } from "react";
 
+import FinderHeightsSvg from "../../assets/icons/finder-heights.svg?react";
+import WatchSvg from "../../assets/cursors/watch.svg?react";
 import IconPainterSvg from "../../assets/icons/icon-painter.svg?react";
 import DitherStudioSvg from "../../assets/icons/dither-studio.svg?react";
 import ModelViewerSvg from "../../assets/icons/model-viewer.svg?react";
@@ -38,6 +40,10 @@ export type FinderIconType =
   | "file-audio"
   | "file-video"
   | "file-image"
+  | "watch"
+  | "app-printLab"
+  | "app-clockwork"
+  | "app-finderHeights"
   | "saved-icon"
   | "trash"
   | "trash-empty"
@@ -135,7 +141,11 @@ export const FinderIcon = memo(function FinderIcon({
     return <FileVideoIcon />;
   }
 
-  if (type === "file-image") {
+  if (type === "watch" || type === "app-clockwork") return <WatchSvg />;
+
+  if (type === "app-finderHeights") return <FinderHeightsSvg />;
+
+  if (type === "file-image" || type === "app-printLab") {
     return <FileImageIcon />;
   }
 

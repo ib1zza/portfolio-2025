@@ -10,14 +10,6 @@ vi.mock('./components/CustomCursor', () => ({
   default: () => <div data-testid="cursor">Cursor</div>,
 }));
 
-vi.mock('./components/BadgeSharePage', () => ({
-  BadgeSharePage: () => <div data-testid="badge-page">Badge</div>,
-}));
-
-vi.mock('./components/HapticsTester/HapticsTester', () => ({
-  HapticsTester: () => <div data-testid="haptics-tester">Haptics</div>,
-}));
-
 vi.mock('./components/Window/WindowAppContent', () => ({
   preloadedApps: {},
 }));
@@ -55,30 +47,14 @@ describe('App', () => {
     });
   });
 
-  test('renders haptics tester on /test route', async () => {
-    mockLocation('/test');
-    const App = (await import('./App')).default;
-    render(<App />);
-    expect(await screen.findByTestId('haptics-tester', {}, { timeout: 10000 })).toBeInTheDocument();
-  }, 15000);
-
-  test('renders badge share page on /badge route', async () => {
-    mockLocation('/badge');
-    const App = (await import('./App')).default;
-    render(<App />);
-    expect(await screen.findByTestId('badge-page', {}, { timeout: 10000 })).toBeInTheDocument();
-  }, 15000);
-
-  test('does not treat /badge-generator as the badge share page', async () => {
-    mockLocation('/badge-generator');
-    const App = (await import('./App')).default;
-    render(<App />);
-    expect(screen.queryByTestId('badge-page')).not.toBeInTheDocument();
-    await waitFor(() => {
-      const loaderOverlay = document.querySelector('[class*="_loaderOverlay"]');
-      expect(loaderOverlay).toBeInTheDocument();
-    });
-  });
+  test.each(['/test', '/badge', '/badge-generator', '/clockwork', '/print-lab'])(
+    'boots the Macintosh desktop for %s', async (path) => {
+      mockLocation(path);
+      const App = (await import('./App')).default;
+      render(<App />);
+      expect(await screen.findByTestId('desktop', {}, { timeout: 10000 })).toBeInTheDocument();
+    }, 15000,
+  );
 
   test('renders loader on default route', async () => {
     const App = (await import('./App')).default;

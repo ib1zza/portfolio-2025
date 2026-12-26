@@ -29,12 +29,14 @@ export function DitherSettingsControls({
       <div className={s.selects}>
         <PopupSelect
           label="Mode:"
+          stackedOnMobile
           value={settings.mode}
           options={DITHER_MODES}
           onChange={(mode: DitherMode) => update("mode", mode)}
         />
         <PopupSelect
           label="Size:"
+          stackedOnMobile
           value={settings.outputSize}
           options={OUTPUT_SIZES}
           onChange={(outputSize: OutputSize) => update("outputSize", outputSize)}
@@ -69,6 +71,7 @@ export function DitherSettingsControls({
 
       <div className={s.actions}>
         <MacButton
+          aria-pressed={settings.invert}
           isPressed={settings.invert}
           onClick={() => update("invert", !settings.invert)}
         >

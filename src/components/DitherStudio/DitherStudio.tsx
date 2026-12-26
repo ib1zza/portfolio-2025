@@ -4,7 +4,8 @@ import { MacButton, MacPromptDialog, PopupSelect } from "../UIKit";
 import { drawDitheredImage } from "./ditherCanvas";
 import { downloadText, getSvgFromCanvas } from "./ditherExport";
 import { getAssetPath } from "../../utils/assets";
-import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
+import { copyToScrapbook, useScrapbook } from "../../features/scrapbook/useScrapbook";
+import { MAX_SCRAPBOOK_CLIPS } from "../../features/scrapbook/scrapbookImage";
 import {
   formatPhotoDitherCatalogSnippet,
   photoDitherKeys,
@@ -14,6 +15,7 @@ import {
 import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 import { saveIconToDesktop } from "../IconPainter/iconPainterDesktop";
 import { useFileSystem } from "../../store/useFileSystem";
+import { getItemWindowOpenConfig } from "../../store/fileSystem/resolveItem";
 import { useMenuStore } from "../../store/useMenuStore";
 import { useWindowManager } from "../../store/useWindowManager";
 import { DitherSettingsControls } from "./DitherSettingsControls";
@@ -46,18 +48,17 @@ export const DitherStudio = memo(function DitherStudio({
   );
   const [exportFormat, setExportFormat] = useState<ExportFormat>("png");
   const [isSaveIconDialogOpen, setIsSaveIconDialogOpen] = useState(false);
-  const [status, setStatus] = useState("ready");
-  void status;
+  const [status, setStatus] = useState<string | { error: string }>("");
+  const [importError, setImportError] = useState("");
+  const scrapbook = useFileSystem((state) => state.items.scrapbook);
+  const setActive = useFileSystem((state) => state.setActive);
+  const openWindow = useWindowManager((state) => state.openWindow);
+  const [copying, setCopying] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const pendingImage = useRef<HTMLImageElement | null>(null);
 
   const { mode, threshold, contrast, invert, outputSize } = settings;
-
-  const applySettingsForSource = useCallback((url?: string, name?: string) => {
-    const keys = photoDitherKeys(url, name);
-    setSettingsKey(url || name || "");
-    setSettings(resolvePhotoDitherSettings(keys));
-  }, []);
 
   useEffect(() => {
     drawDitheredImage(
@@ -71,35 +72,43 @@ export const DitherStudio = memo(function DitherStudio({
     );
   }, [contrast, image, invert, mode, outputSize, threshold]);
 
-  const loadFile = useCallback((file: File | undefined) => {
-    if (!file || !file.type.startsWith("image/")) return;
-
-    const url = URL.createObjectURL(file);
+  const loadImage = useCallback((source: string | File, name: string) => {
+    const url = typeof source === "string" ? source : undefined;
+    const src = typeof source === "string" ? getAssetPath(source) : URL.createObjectURL(source);
     const nextImage = new Image();
-
-    nextImage.onload = () => {
-      setImage(nextImage);
-      setFileName(file.name);
-      applySettingsForSource(undefined, file.name);
-      setStatus("image loaded");
-      URL.revokeObjectURL(url);
-    };
-    nextImage.src = url;
-  }, [applySettingsForSource]);
-
-  const loadFromUrl = useCallback((url: string, name: string) => {
-    const nextImage = new Image();
-
-    nextImage.onload = () => {
+    pendingImage.current = nextImage;
+    setImportError("");
+    setStatus("Opening image…");
+    const finish = (loaded: boolean) => {
+      if (typeof source !== "string") URL.revokeObjectURL(src);
+      if (pendingImage.current !== nextImage) return;
+      pendingImage.current = null;
+      if (!loaded) {
+        setStatus("");
+        setImportError("Could not open this image. Choose another file.");
+        return;
+      }
       setImage(nextImage);
       setFileName(name);
-      applySettingsForSource(url, name);
-      setStatus("image loaded");
+      setSettingsKey(url || name);
+      setSettings(resolvePhotoDitherSettings(photoDitherKeys(url, name)));
+      setStatus("");
     };
-    nextImage.src = getAssetPath(url);
-  }, [applySettingsForSource]);
+    nextImage.onload = () => finish(true);
+    nextImage.onerror = () => finish(false);
+    nextImage.src = src;
+  }, []);
 
-  useFinderMediaDrop(windowId, ["image"], loadFromUrl);
+  const loadFile = useCallback((file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setImportError("Choose an image file.");
+      return;
+    }
+    loadImage(file, file.name);
+  }, [loadImage]);
+
+  useFinderMediaDrop(windowId, ["image"], loadImage);
 
   const exportPng = useCallback(() => {
     const link = document.createElement("a");
@@ -127,42 +136,60 @@ export const DitherStudio = memo(function DitherStudio({
 
   const copyCurrent = useCallback(async () => {
     const canvas = canvasRef.current;
-    if (!canvas || !navigator.clipboard) return;
-
-    if (exportFormat === "svg") {
-      const svg = getSvgFromCanvas(canvas);
-      if (!svg) return;
-
-      await navigator.clipboard.writeText(svg);
-      setStatus("copied svg");
-      return;
+    if (!canvas) return;
+    try {
+      if (exportFormat === "svg") {
+        await navigator.clipboard.writeText(getSvgFromCanvas(canvas));
+      } else {
+        const png = new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PNG export failed")), "image/png");
+        });
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      }
+      setStatus(`Copied ${exportFormat.toUpperCase()}.`);
+    } catch {
+      setStatus({ error: "Could not copy the image. Use Export to save it." });
     }
-
-    if (!window.ClipboardItem) return;
-
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, "image/png");
-    });
-
-    if (!blob) return;
-
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        [blob.type]: blob,
-      }),
-    ]);
-    setStatus("copied png");
   }, [exportFormat]);
 
-  const copyToScrapbookCurrent = useCallback(() => {
+  const copyToScrapbookCurrent = useCallback(async () => {
     const canvas = canvasRef.current;
-    if (!canvas || !image) return;
+    if (!canvas || !image || copying) return;
+    if (!scrapbook) {
+      setStatus({ error: "Scrapbook is unavailable." });
+      return;
+    }
+    if (useScrapbook.getState().clips.length >= MAX_SCRAPBOOK_CLIPS) {
+      setStatus({ error: "Scrapbook is full. Remove a clip or export the image." });
+      return;
+    }
     const baseName =
       fileName && fileName !== "No image"
         ? fileName.replace(/\.[^/.]+$/, "")
         : "dither-studio";
-    void copyToScrapbook(canvas, `${baseName}.png`);
-  }, [fileName, image]);
+    setCopying(true);
+    try {
+      await copyToScrapbook(canvas, `${baseName}.png`, { requireSave: true });
+    } catch {
+      setStatus({ error: "Could not copy the image. Try again." });
+      return;
+    } finally {
+      setCopying(false);
+    }
+    setStatus("");
+    if (windowId && useWindowManager.getState().focusedWindowId !== windowId) return;
+    const { preferredSize, windowOptions } = getItemWindowOpenConfig(scrapbook);
+    openWindow(
+      scrapbook.id,
+      scrapbook.name,
+      scrapbook.id,
+      undefined,
+      preferredSize,
+      windowId,
+      windowOptions,
+    );
+    setActive(scrapbook.id);
+  }, [copying, fileName, image, openWindow, scrapbook, setActive, windowId]);
 
   const saveIcon = useCallback(
     (name: string) => {
@@ -190,21 +217,25 @@ export const DitherStudio = memo(function DitherStudio({
 
         return data[dataIndex] < 128;
       });
-      const savedIcon = saveIconToDesktop({ name, pixels });
-
-      upsertSavedIconItem(savedIcon);
       setIsSaveIconDialogOpen(false);
-      setStatus("saved 32 px icon");
+      try {
+        upsertSavedIconItem(saveIconToDesktop({ name, pixels }));
+        setStatus("Saved icon to the desktop.");
+      } catch {
+        setStatus({ error: "Could not save the icon. Check browser storage." });
+      }
     },
     [contrast, image, invert, mode, threshold, upsertSavedIconItem],
   );
 
   const clearImage = useCallback(() => {
+    pendingImage.current = null;
+    setImportError("");
     setImage(null);
     setFileName("No image");
     setSettingsKey("");
     setSettings(DEFAULT_PHOTO_DITHER_SETTINGS);
-    setStatus("ready");
+    setStatus("");
   }, []);
 
   const persistSettings = useCallback(() => {
@@ -212,17 +243,18 @@ export const DitherStudio = memo(function DitherStudio({
     if (!key || key === "No image") return;
 
     savePhotoDitherOverride(key, settings);
-    setStatus("saved dither settings");
+    setStatus("Saved settings.");
   }, [fileName, settings, settingsKey]);
 
   const copySettings = useCallback(async () => {
     const key = settingsKey || fileName;
-    if (!key || key === "No image" || !navigator.clipboard) return;
-
-    await navigator.clipboard.writeText(
-      formatPhotoDitherCatalogSnippet(key, settings),
-    );
-    setStatus("copied dither settings");
+    if (!key || key === "No image") return;
+    try {
+      await navigator.clipboard.writeText(formatPhotoDitherCatalogSnippet(key, settings));
+      setStatus("Copied settings.");
+    } catch {
+      setStatus({ error: "Allow clipboard access to copy settings." });
+    }
   }, [fileName, settings, settingsKey]);
 
   const handleDrop = useCallback(
@@ -275,7 +307,7 @@ export const DitherStudio = memo(function DitherStudio({
         {
           title: "Copy to Scrapbook",
           action: copyToScrapbookCurrent,
-          disabled: !image,
+          disabled: !image || copying,
         },
       ],
       [{ title: "Clear Image", action: clearImage, disabled: !image }],
@@ -293,13 +325,21 @@ export const DitherStudio = memo(function DitherStudio({
     copySettings,
     persistSettings,
     copyToScrapbookCurrent,
+    copying,
     clearImage,
     setAppMenu,
     clearAppMenu,
   ]);
 
   return (
-    <div className={s.ditherStudio}>
+    <div
+      className={s.ditherStudio}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && event.target instanceof HTMLButtonElement) {
+          event.stopPropagation();
+        }
+      }}
+    >
       <section className={s.importPanel}>
         <div className={s.previewPanel}>
           <div
@@ -309,6 +349,7 @@ export const DitherStudio = memo(function DitherStudio({
           />
           <canvas
             ref={canvasRef}
+            aria-label={image ? `Dithered preview of ${fileName}` : "Empty preview"}
             className={s.preview}
             width={Number(outputSize)}
             height={Number(outputSize)}
@@ -321,13 +362,21 @@ export const DitherStudio = memo(function DitherStudio({
             className={s.fileInput}
             type="file"
             accept="image/*"
-            onChange={(event) => loadFile(event.target.files?.[0])}
+            onChange={(event) => {
+              loadFile(event.target.files?.[0]);
+              event.target.value = "";
+            }}
           />
           <MacButton onClick={() => inputRef.current?.click()}>open</MacButton>
           <MacButton onClick={clearImage} disabled={!image}>
             clear
           </MacButton>
         </div>
+        {importError ? (
+          <div role="alert" className={s.meta}>{importError}</div>
+        ) : (
+          <p className={s.meta}>{image ? fileName : "Open an image or drop it here."}</p>
+        )}
       </section>
 
       <section className={s.controlPanel}>
@@ -344,6 +393,7 @@ export const DitherStudio = memo(function DitherStudio({
               onChange={setExportFormat}
             />
             <MacButton
+              className={s.exportButton}
               variant="default"
               onClick={exportCurrent}
               disabled={!image}
@@ -367,18 +417,19 @@ export const DitherStudio = memo(function DitherStudio({
             <MacButton onClick={copySettings} disabled={!image}>
               copy settings
             </MacButton>
+            <MacButton
+              onClick={copyToScrapbookCurrent}
+              disabled={!image} aria-disabled={copying || undefined}
+            >
+              {copying ? "Copying…" : "Copy to Scrapbook"}
+            </MacButton>
           </div>
+          {status && (
+            <div className={s.meta} role={typeof status === "string" ? "status" : "alert"}>
+              {typeof status === "string" ? status : status.error}
+            </div>
+          )}
         </div>
-
-        {/* <div className={s.meta}>
-          <span>{fileName}</span>
-          <span>1-bit black / white</span>
-          <span>{mode} mode</span>
-          <span>
-            {outputSize} x {outputSize} pixels
-          </span>
-          <span>{status}</span>
-        </div> */}
       </section>
 
       {isSaveIconDialogOpen && (

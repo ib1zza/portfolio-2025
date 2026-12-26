@@ -9,6 +9,7 @@ import s from "./Folder.module.scss";
 import { useWindowManager } from "../../store/useWindowManager";
 import { canTrashItem, useFileSystem } from "../../store/useFileSystem";
 import { useDesktopDrop } from "../../store/useDesktopDrop";
+import { openFinderLink } from "../../store/fileSystem/studioApps";
 import {
   getItemWindowOpenConfig,
   resolveFileSystemItem,
@@ -218,9 +219,9 @@ export const Folder = memo(function Folder({
     }
 
     fileOpen();
-    if (sourceItem?.type === "link") {
+    if (resolved?.type === "link") {
       setActive(id);
-      window.open(sourceItem.href, "_blank", "noopener,noreferrer");
+      openFinderLink(resolved);
       return;
     }
 
