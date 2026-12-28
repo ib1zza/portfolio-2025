@@ -1,3 +1,4 @@
+import type { Projection } from "./ProjectorScreen";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
@@ -51,6 +52,7 @@ import {
 import { EASTER_EGG_DEFINITIONS } from "../easterEggDefinitions";
 import { useEasterEggProgress } from "../useEasterEggProgress";
 import { ProjectorScreen } from "./ProjectorScreen";
+import { MacButton } from "../../../components/UIKit/MacButton";
 import s from "./ExitSceneOverlay.module.scss";
 
 const isExitSceneDebugActive = () => {
@@ -79,6 +81,7 @@ const DESK_LAMP_HEIGHT = 1.15;
 type ScenePhase = "entering" | "exploring" | "returning";
 
 interface ExitSceneOverlayProps {
+  projection?: Projection;
   snapshotCanvas: HTMLCanvasElement;
   reducedMotion: boolean;
   onReady: () => void;
@@ -92,6 +95,7 @@ interface CameraInput {
 }
 
 interface RoomSceneProps {
+  projection?: Projection;
   cameraTargetRef: React.RefObject<CameraInput>;
   macintosh: MacintoshModel;
   onCurtainsProgress: (openProgress: number) => void;
@@ -558,6 +562,7 @@ function DevOrbitControls({ target }: { target: Vector3 }) {
 }
 
 function RoomScene({
+  projection,
   cameraTargetRef,
   macintosh,
   onCurtainsProgress,
@@ -594,7 +599,7 @@ function RoomScene({
     ),
   );
   const showProjector =
-    isAllPriorEggsFound ||
+    !!projection || isAllPriorEggsFound ||
     EXIT_SCENE_DEBUG ||
     (typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).has("projector"));
@@ -865,7 +870,7 @@ function RoomScene({
   return (
     <>
       <RoomPrimitives lamp={sceneDebug.lamp} lights={sceneDebug.lights} />
-      {showProjector && <ProjectorScreen debug={sceneDebug.projector} />}
+      {showProjector && <ProjectorScreen projection={projection} debug={sceneDebug.projector} />}
       <group position={[0, DESK_TOP_Y, MAC_Z]}>
         <primitive
           object={macintosh.object}
@@ -914,12 +919,14 @@ function RoomScene({
 }
 
 export function ExitSceneOverlay({
+  projection,
   snapshotCanvas,
   reducedMotion,
   onReady,
   onComplete,
   onFailure,
 }: ExitSceneOverlayProps) {
+  const isProjection = !!projection;
   const [macintosh, setMacintosh] = useState<MacintoshModel | null>(null);
   const [phase, setPhase] = useState<ScenePhase>("entering");
   const cameraTargetRef = useRef<CameraInput>({ yaw: 0, pitch: 0 });
@@ -959,11 +966,12 @@ export function ExitSceneOverlay({
   }, [onFailure]);
 
   useEffect(() => {
+    if (isProjection) return;
     soundManager.startRetroBeat();
     return () => {
       soundManager.stopRetroBeat();
     };
-  }, []);
+  }, [isProjection]);
 
   useEffect(() => {
     if (phase === "returning") {
@@ -1073,7 +1081,7 @@ export function ExitSceneOverlay({
       role="dialog"
       aria-label="A low-poly room with a Macintosh computer"
       onPointerMove={handlePointerMove}
-      onClick={handleClick}
+      onClick={isProjection ? undefined : handleClick}
     >
       {macintosh && (
         <Suspense fallback={null}>
@@ -1126,6 +1134,7 @@ export function ExitSceneOverlay({
             }}
           >
             <RoomScene
+              projection={projection}
               cameraTargetRef={cameraTargetRef}
               macintosh={macintosh}
               onCurtainsProgress={handleCurtainsProgress}
@@ -1187,13 +1196,12 @@ export function ExitSceneOverlay({
         aria-hidden="true"
       />
 
-      <button
-        type="button"
+      {!projection && <MacButton
         className={s.returnButton}
         onClick={() => setPhase("returning")}
       >
         Return to desktop
-      </button>
+      </MacButton>}
 
       {EXIT_SCENE_DEBUG && ExitSceneLeva && (
         <Suspense fallback={null}>

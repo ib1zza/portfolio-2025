@@ -28,6 +28,12 @@ Guides for the architecture, systems, and maintenance workflows of this Macintos
 - [**Apps**](./apps.md)
   Built-in applications and how they register in windows and menus.
 
+- [**Finder Heights and Picture Disk**](./2026-12-26-picture-disk.md)
+  A Russian walkthrough of the shop windows, filmstrip, GIF export and Work Index exchange, with local WebGL measurements.
+
+- [**Macintosh · 27 December handoff**](./2026-12-27-macintosh.md)
+  A short continuation note for the one-bit UI pass, app keyboard and focus behavior, and owner checks.
+
 - [**Assets and Models**](./assets-and-models.md)
   `public/` conventions and the SVGO optimization pipeline.
 

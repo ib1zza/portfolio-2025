@@ -1,0 +1,55 @@
+@use "../../global/styles/mixins" as *;
+@use "../../global/styles/vars" as *;
+
+@mixin panel {
+  --control-title-font-size: 20px;
+  --control-title-line-height: 22px;
+  --mac-button-min-width: 84px;
+  --mac-default-button-min-width: 140px;
+  --panel-edge: 12px;
+  --panel-space: 8px;
+
+  @include textMain(22px, 22px);
+  color: $black;
+  background: $white;
+
+  button {
+    padding-inline: 12px;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    &:disabled { cursor: default; }
+  }
+
+  @container scrapbook (max-width: 527px) {
+    --control-title-font-size: 17px;
+    --control-title-line-height: 19px;
+    --mac-button-min-width: 60px;
+    --mac-default-button-min-width: 112px;
+    --panel-edge: 8px;
+    --panel-space: 6px;
+    @include textMain(20px, 20px);
+    button { padding-inline: 8px; }
+  }
+
+  @include mobile-touch {
+    button, input { min-height: 44px; }
+  }
+}
+
+@mixin toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--panel-space);
+  padding: 6px var(--panel-edge);
+  background: $white;
+}
+
+@mixin heading {
+  @include textTitle(var(--control-title-font-size), var(--control-title-line-height));
+  font-weight: normal;
+  white-space: nowrap;
+  margin-right: auto;
+}

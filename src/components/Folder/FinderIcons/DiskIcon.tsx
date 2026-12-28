@@ -3,6 +3,8 @@ export const DiskIcon = () => (
     width="32"
     height="32"
     viewBox="0 0 32 32"
+    shapeRendering="crispEdges"
+    aria-hidden="true"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
@@ -12,13 +14,6 @@ export const DiskIcon = () => (
       clipRule="evenodd"
       d="M31 19H1V20H0V28H1V29H31V28H32V20H31V19ZM31 20V28H1V20H31Z"
       fill="black"
-    />
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M31 19H1V20H0V28H1V29H31V28H32V20H31V19ZM31 20V28H1V20H31Z"
-      fill="black"
-      fillOpacity="0.2"
     />
     <rect x="4" y="25" width="2" height="1" fill="black" />
   </svg>

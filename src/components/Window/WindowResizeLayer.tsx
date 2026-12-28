@@ -86,25 +86,19 @@ export const WindowResizeLayer = memo(function WindowResizeLayer({
   useEffect(() => {
     if (!isResizingProxy) return;
 
-    const handleMouseMove = (event: MouseEvent) => {
-      const dx = event.clientX - startMouseRef.current.x;
-      const dy = event.clientY - startMouseRef.current.y;
-
-      scheduleProxySize(
-        getResizableSize(position, {
-          width: startSizeRef.current.width + dx,
-          height: startSizeRef.current.height + dy,
-        })
-      );
-    };
-
-    const handleMouseUp = () => {
+    const sizeAt = (event: MouseEvent) =>
+      getResizableSize(position, {
+        width: startSizeRef.current.width + event.clientX - startMouseRef.current.x,
+        height: startSizeRef.current.height + event.clientY - startMouseRef.current.y,
+      });
+    const handleMouseMove = (event: MouseEvent) => scheduleProxySize(sizeAt(event));
+    const handleMouseUp = (event: MouseEvent) => {
       if (resizeFrameRef.current !== null) {
         window.cancelAnimationFrame(resizeFrameRef.current);
         resizeFrameRef.current = null;
       }
 
-      const nextSize = resizeDraftSizeRef.current;
+      const nextSize = sizeAt(event);
 
       setProxySize(nextSize);
       setIsResizingProxy(false);
@@ -150,6 +144,7 @@ export const WindowResizeLayer = memo(function WindowResizeLayer({
     <>
       <button
         aria-label="Resize window"
+        tabIndex={-1}
         className={s.windowResizeHitbox}
         onMouseDown={handleResizeMouseDown}
         style={{

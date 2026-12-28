@@ -6,6 +6,11 @@ import { getStageSize } from "../utils/stageViewport";
 export type WindowAppId =
   | "icon-painter"
   | "dither-studio"
+  | "print-lab"
+  | "clockwork"
+  | "badge"
+  | "haptics-tester"
+  | "finder-heights"
   | "model-viewer"
   | "badge-generator"
   | "audio-player"
@@ -42,6 +47,9 @@ const SIZE = {
 
   // Per-app window sizes
   appSize: { width: 580, height: 380 },
+  printLabSize: { width: 495, height: 330 },
+  clockworkSize: { width: 520, height: 340 },
+  finderHeightsSize: { width: 490, height: 340 },
   ditherStudioSize: { width: 580, height: 350 },
   modelViewerSize: { width: 680, height: 390 },
   audioPlayerSize: { width: 600, height: 450 },
@@ -71,6 +79,11 @@ const APP_WINDOW_SIZES: Record<WindowAppId, { width: number; height: number }> =
   {
     "icon-painter": SIZE.appSize,
     "dither-studio": SIZE.ditherStudioSize,
+    "print-lab": SIZE.printLabSize,
+    clockwork: SIZE.clockworkSize,
+    badge: { width: 364, height: 282 },
+    "haptics-tester": { width: 410, height: 310 },
+    "finder-heights": SIZE.finderHeightsSize,
     "model-viewer": SIZE.modelViewerSize,
     "badge-generator": SIZE.badgeGeneratorSize,
     "audio-player": SIZE.audioPlayerSize,

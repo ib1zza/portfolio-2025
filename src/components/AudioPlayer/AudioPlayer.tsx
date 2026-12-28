@@ -142,22 +142,33 @@ export const AudioPlayer = memo(function AudioPlayer({
     setCurrentTime(0);
   }, []);
 
+  const handleLoopToggle = useCallback(() => {
+    const audio = audioRef.current;
+    const nextLoop = !loop;
+    if (audio) {
+      audio.loop = nextLoop;
+    }
+    loopRef.current = nextLoop;
+    setLoop(nextLoop);
+  }, [loop]);
+
   const controlsMenu = useMemo(
     () => [
       {
         title: "Controls",
         submenu: [
-          { title: isPlaying ? "Pause" : "Play", action: () => void handlePlayPause() },
-          { title: "Stop", action: handleStop },
+          { title: isPlaying ? "Pause" : "Play", action: () => void handlePlayPause(), disabled: !isInitialized },
+          { title: "Stop", action: handleStop, disabled: !isInitialized },
           {
             title: "Loop",
-            action: () => setLoop((current) => !current),
+            action: handleLoopToggle,
+            disabled: !isInitialized,
             checked: loop,
           },
         ],
       },
     ],
-    [handlePlayPause, handleStop, isPlaying, loop],
+    [handlePlayPause, handleStop, handleLoopToggle, isInitialized, isPlaying, loop],
   );
 
   useFocusedAppMenu(windowId, controlsMenu);
@@ -178,16 +189,6 @@ export const AudioPlayer = memo(function AudioPlayer({
     volumeRef.current = value;
     setVolume(value);
   }, []);
-
-  const handleLoopToggle = useCallback(() => {
-    const audio = audioRef.current;
-    const nextLoop = !loop;
-    if (audio) {
-      audio.loop = nextLoop;
-    }
-    loopRef.current = nextLoop;
-    setLoop(nextLoop);
-  }, [loop]);
 
   useEffect(() => {
     if (!fileUrl) return;
@@ -333,13 +334,13 @@ export const AudioPlayer = memo(function AudioPlayer({
                 </MacButton>
                 <MacButton onClick={handleStop}>Stop</MacButton>
                 <div className={s.secondaryTransportControls}>
-                  <button
-                    className={clsx(s.loopBtn, loop && s.active)}
+                  <MacButton
+                    className={s.loopBtn} aria-pressed={loop}
                     type="button"
                     onClick={handleLoopToggle}
                   >
                     Loop
-                  </button>
+                  </MacButton>
                   <MacButton onClick={handleOpenClick}>Open</MacButton>
                 </div>
               </div>

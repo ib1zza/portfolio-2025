@@ -78,6 +78,7 @@ vi.mock('../WindowOpenAnimation', () => ({
   useWindowOpenAnimation: () => ({
     openWindowAnimated: vi.fn(),
     closeWindowAnimated: mockCloseWindowAnimated,
+    cancelPendingOpens: vi.fn(),
   }),
 }));
 
@@ -125,24 +126,61 @@ describe('Topbar', () => {
     expect(screen.getByText('Special')).toBeInTheDocument();
   });
 
+  test('keeps disk commands in place and the menu focused while the active app loads', () => {
+    const insert = vi.fn();
+    render(<Topbar onInsertDisk={insert} />);
+    const file = screen.getByText('File');
+    fireEvent.pointerDown(file, { button: 0, isPrimary: true });
+    expect(fireEvent.mouseDown(file, { button: 0 })).toBe(false);
+    const disk = screen.getByText('Insert Disk…');
+    const photos = screen.getByText('Import Photos…');
+    act(() => {
+      useMenuStore.setState({
+        fileMenuOverrides: [{ title: 'Cut', action: vi.fn() }, { title: 'Copy', action: vi.fn() }],
+      });
+    });
+    expect(screen.getByText('Insert Disk…')).toBe(disk);
+    expect(screen.getByText('Import Photos…')).toBe(photos);
+    expect(fireEvent.mouseDown(photos, { button: 0 })).toBe(false);
+    expect(fireEvent.mouseDown(photos, { button: 2 })).toBe(true);
+    fireEvent.pointerUp(photos, { button: 0, isPrimary: true });
+    expect(insert).toHaveBeenCalledWith('photos');
+    expect(file).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('lists Terminal, Chooser, Puzzle and Shut Down in the Apple menu', () => {
     render(<Topbar />);
-    fireEvent.pointerDown(screen.getByText('¤'));
+    fireEvent.pointerDown(screen.getByText('¤'), { button: 0, isPrimary: true });
     expect(screen.getByText('Terminal')).toBeInTheDocument();
     expect(screen.getByText('MacWeb')).toBeInTheDocument();
     expect(screen.getByText('ResEdit')).toBeInTheDocument();
     expect(screen.getByText('Chooser')).toBeInTheDocument();
     expect(screen.getByText('Puzzle')).toBeInTheDocument();
     expect(screen.getByText('Scrapbook')).toBeInTheDocument();
+    expect(screen.getByText('Print Lab')).toBeInTheDocument();
+    expect(screen.getByText('Clockwork')).toBeInTheDocument();
+    expect(screen.getByText('Finder Heights')).toBeInTheDocument();
     expect(screen.getByText('Sound')).toBeInTheDocument();
     expect(screen.getByText('About This Macintosh...')).toBeInTheDocument();
     expect(screen.getByText('Shut Down...')).toBeInTheDocument();
     expect(screen.queryByText('Show Balloons')).not.toBeInTheDocument();
   });
 
+  test('navigates the Apple menu with arrows and restores focus on Escape', () => {
+    render(<Topbar />);
+    const apple = screen.getByRole('button', { name: 'Apple menu' });
+    fireEvent.keyDown(apple, { key: 'ArrowDown' });
+    expect(screen.getByText('About This Macintosh...')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    expect(screen.getByText('Shut Down...')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(apple).toHaveFocus();
+    expect(apple).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('opens Show Balloons from the help button', () => {
     render(<Topbar />);
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Help' }), { button: 0, isPrimary: true });
     expect(screen.getByText('Welcome…')).toBeInTheDocument();
     expect(screen.getByText('Show Balloons')).toBeInTheDocument();
   });
@@ -160,7 +198,7 @@ describe('Topbar', () => {
         ?.className,
     ).toMatch(/mobileHidden/);
 
-    fireEvent.pointerDown(screen.getByText('¤'));
+    fireEvent.pointerDown(screen.getByText('¤'), { button: 0, isPrimary: true });
     expect(screen.getByText('Sound')).toBeInTheDocument();
   });
 
@@ -208,13 +246,13 @@ describe('Topbar', () => {
     mockFsState.items = {};
 
     render(<Topbar />);
-    fireEvent.pointerDown(screen.getByText('File'));
+    fireEvent.pointerDown(screen.getByText('File'), { button: 0, isPrimary: true });
 
     const makeAliasItem = screen.getByText('Make Alias');
     expect(makeAliasItem).toBeInTheDocument();
     expect(makeAliasItem.className).toMatch(/disabled/);
 
-    fireEvent.pointerUp(makeAliasItem);
+    fireEvent.pointerUp(makeAliasItem, { button: 0, isPrimary: true });
     expect(mockCreateApplicationAlias).not.toHaveBeenCalled();
   });
 
@@ -230,13 +268,15 @@ describe('Topbar', () => {
     };
 
     render(<Topbar />);
-    fireEvent.pointerDown(screen.getByText('File'));
+    fireEvent.pointerDown(screen.getByText('File'), { button: 0, isPrimary: true });
 
     const makeAliasItem = screen.getByText('Make Alias');
     expect(makeAliasItem).toBeInTheDocument();
     expect(makeAliasItem.className).not.toMatch(/disabled/);
 
-    fireEvent.pointerUp(makeAliasItem);
+    fireEvent.pointerUp(makeAliasItem, { button: 2, isPrimary: true });
+    expect(mockCreateApplicationAlias).not.toHaveBeenCalled();
+    fireEvent.pointerUp(makeAliasItem, { button: 0, isPrimary: true });
     expect(mockCreateApplicationAlias).toHaveBeenCalledWith('puzzle');
   });
 
@@ -259,13 +299,13 @@ describe('Topbar', () => {
     };
 
     render(<Topbar />);
-    fireEvent.pointerDown(screen.getByText('File'));
+    fireEvent.pointerDown(screen.getByText('File'), { button: 0, isPrimary: true });
 
     const makeAliasItem = screen.getByText('Make Alias');
     expect(makeAliasItem).toBeInTheDocument();
     expect(makeAliasItem.className).toMatch(/disabled/);
 
-    fireEvent.pointerUp(makeAliasItem);
+    fireEvent.pointerUp(makeAliasItem, { button: 0, isPrimary: true });
     expect(mockCreateApplicationAlias).not.toHaveBeenCalled();
   });
 
@@ -281,7 +321,7 @@ describe('Topbar', () => {
     };
 
     const { rerender } = render(<Topbar />);
-    fireEvent.pointerDown(screen.getByText('File'));
+    fireEvent.pointerDown(screen.getByText('File'), { button: 0, isPrimary: true });
     expect(screen.getByText('Make Alias').className).toMatch(/disabled/);
 
     // User selects the app
@@ -289,7 +329,7 @@ describe('Topbar', () => {
     rerender(<Topbar />);
 
     expect(screen.getByText('Make Alias').className).not.toMatch(/disabled/);
-    fireEvent.pointerUp(screen.getByText('Make Alias'));
+    fireEvent.pointerUp(screen.getByText('Make Alias'), { button: 0, isPrimary: true });
     expect(mockCreateApplicationAlias).toHaveBeenCalledWith('modelViewer');
   });
 });

@@ -1,9 +1,10 @@
 .modelViewerApp {
   display: grid;
-  grid-template-columns: ui(374px) minmax(ui(258px), 1fr);
+  grid-template-columns: minmax(0, 1.36fr) minmax(ui(198px), 1fr);
+  container: model / inline-size;
   gap: var(--app-gap);
   width: 100%;
-  min-width: var(--model-viewer-min-width);
+  min-width: 0;
   min-height: 100%;
   padding: var(--app-padding);
   background: $white;
@@ -33,9 +34,11 @@
   padding: var(--section-gap);
 }
 
-.viewer {
-  width: var(--model-viewer-width);
-  height: var(--model-viewer-height);
+.viewerPanel > .viewer {
+  width: min(100%, var(--model-viewer-width));
+  height: auto;
+  aspect-ratio: 9 / 7;
+  flex: 0 0 auto;
 
   @include mobile-touch {
     width: 100%;
@@ -48,7 +51,7 @@
 .controlsPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--panel-gap);
+  gap: var(--panel-padding);
   min-width: 0;
   padding: var(--panel-padding);
 }
@@ -70,5 +73,63 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+.previewTools, .modelActions, .lamp {
+  display: flex;
+  gap: var(--section-gap);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.modelActions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.lamp, .feedback {
+  @include textMain(var(--font-main-size), ui(16px));
+}
+
+.lamp {
+  justify-content: space-between;
+
+  [role="slider"] {
+    flex: 0 0 100%;
+    width: 100%;
+  }
+}
+
+.feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--section-gap);
+  min-height: ui(32px);
+  overflow-wrap: anywhere;
+}
+
+.previewTools { justify-content:center; }
+
+@container model (max-width: 714px) {
+  .viewerPanel, .controlsPanel { grid-column:1/-1; }
+  .viewerPanel > .viewer { width:min(100%, 51svh); }
+  .previewTools > button { min-width:0; }
+}
+@container model (max-width: 875px) {
+  .controlsPanel { gap: var(--section-gap); }
+  .feedback { min-height:0; }
+}
+.outputs {
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  align-items:center;
+  gap: var(--section-gap);
+
+  > button {
+    min-width:0;
+    padding-inline:ui(5px);
+    white-space:nowrap;
   }
 }

@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { getMacWebPages, MACWEB_DITHER_ERROR } from "./macWebPages";
+import { getMacWebPages, getMacWebSnapshot, MACWEB_DITHER_ERROR } from "./macWebPages";
 
 describe("macWebPages", () => {
+  it("refreshes only on-demand snapshots when the connection changes", () => {
+    for (const page of getMacWebPages()) {
+      for (const src of page.snapshotSrcs) {
+        const url = getMacWebSnapshot(src, false);
+        if (["3d-outlet", "simplex", "silkworm"].includes(page.id)) {
+          expect(url).toMatch(/\.webp\?v=[a-f0-9]+$/);
+          expect(getMacWebSnapshot(src, true)).toBe(`${url}&offline`);
+        } else {
+          expect(getMacWebSnapshot(src, true)).toBe(src);
+        }
+      }
+    }
+  });
+
   it("bookmarks live sites and uses project snapshots", () => {
     const pages = getMacWebPages();
     const simplex = pages.find((page) => page.id === "simplex");

@@ -41,7 +41,6 @@
     border: 0;
     background: transparent;
     text-align: left;
-    outline: none;
     @include textMain(ui(12px), ui(16px));
 
     svg {
@@ -51,6 +50,11 @@
       flex-shrink: 0;
     }
 
+    &:focus-visible {
+      outline: var(--window-line-size, 2px) dotted currentColor;
+      outline-offset: calc(-2 * var(--window-line-size, 2px));
+    }
+    &:active,
     &.selected {
       background: $black;
       color: $white;
@@ -62,14 +66,6 @@
   }
 }
 
-.selected {
-  background: $black;
-  color: $white;
-
-  svg {
-    filter: invert(1);
-  }
-}
 
 .footer {
   display: flex;

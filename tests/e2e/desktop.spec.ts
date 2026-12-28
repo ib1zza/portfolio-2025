@@ -86,44 +86,23 @@ test.describe('Retro Portfolio E2E Tests', () => {
     const windowEl = page.locator('[data-window-id="projects"]');
     await expect(windowEl).toBeVisible();
 
-    // Get initial position of Projects window using the Framer Motion drag handle
-    const dragHandle = page.locator('[class*="dragHandle"]').first();
-    await expect(dragHandle).toBeVisible();
-
-    const initialBox = await dragHandle.boundingBox();
-    expect(initialBox).not.toBeNull();
-
-    // Drag the window by moving mouse to empty space at x: 100, y: 100 to avoid interception
-    await page.mouse.move(initialBox!.x + initialBox!.width / 2, initialBox!.y + initialBox!.height / 2);
+    const before = (await windowEl.boundingBox())!;
+    await page.mouse.move(before.x + before.width / 2, before.y + 14);
     await page.mouse.down();
-    await page.waitForTimeout(150); // wait for drag gesture recognition threshold in framer-motion
-    await page.mouse.move(100, 100, { steps: 15 });
+    await page.mouse.move(before.x + before.width / 2 - 90, before.y + 94, { steps: 15 });
     await page.mouse.up();
+    await expect.poll(async () => (await windowEl.boundingBox())?.x).toBeLessThan(before.x - 40);
+    const savedBounds = (await windowEl.boundingBox())!;
 
-    // Wait 1 second to ensure throttled localStorage write finishes completely
-    await page.waitForTimeout(1000);
-
-    // Get the window position after dragging
-    const handleBoxAfterDrag = await dragHandle.boundingBox();
-    expect(handleBoxAfterDrag).not.toBeNull();
-
-    // Reload the page
+    await expect(page).toHaveURL(/\/projects$/);
     await page.reload();
-
-    // Open projects folder again
-    const projectsIconReloaded = page.locator('[data-finder-item-id="projects"]');
-    await expect(projectsIconReloaded).toBeVisible();
-    await projectsIconReloaded.dblclick();
-
-    // Verify the window opened at the saved coordinates
-    const windowElReloaded = page.locator('[data-window-id="projects"]');
-    await expect(windowElReloaded).toBeVisible();
-    const dragHandleReloaded = page.locator('[class*="dragHandle"]').first();
-    const handleBoxAfterReload = await dragHandleReloaded.boundingBox();
-    expect(handleBoxAfterReload).not.toBeNull();
-
-    // Check that it opened at the dragged position (within viewport padding tolerance)
-    expect(Math.abs(handleBoxAfterReload!.x - handleBoxAfterDrag!.x)).toBeLessThanOrEqual(20);
+    await expect(windowEl).toBeVisible({ timeout: 15000 });
+    for (const axis of ['x', 'y'] as const) {
+      await expect.poll(async () => {
+        const box = await windowEl.boundingBox();
+        return box ? Math.abs(box[axis] - savedBounds[axis]) : Infinity;
+      }).toBeLessThanOrEqual(20);
+    }
   });
 
   test('Open Terminal', async ({ page }) => {

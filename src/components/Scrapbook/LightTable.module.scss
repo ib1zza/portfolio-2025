@@ -1,0 +1,113 @@
+@use "panels";
+
+.table {
+  @include panels.panel;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  header,
+  footer {
+    @include panels.toolbar;
+  }
+  header {
+    border-bottom: $border;
+    svg { vertical-align: middle; }
+  }
+  strong { @include panels.heading; }
+  footer {
+    border-top: $border;
+    justify-content: space-between;
+  }
+  section {
+    flex: 1;
+    min-height: 76px;
+    overflow: auto;
+    padding: var(--panel-space) var(--panel-edge);
+  }
+  .incoming {
+    display: grid;
+    grid-template-rows: minmax(64px, 1fr) auto;
+    gap: 6px;
+    text-align: center;
+
+    img {
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    span {
+      overflow-wrap: anywhere;
+      border-top: 1px dotted;
+      padding: 6px;
+    }
+  }
+  h2 {
+    @include panels.heading;
+    margin-block: 4px var(--panel-space);
+  }
+  p { margin: var(--panel-space) 0; }
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    border-top: 1px dotted;
+    display: flex;
+    align-items: center;
+    gap: var(--panel-space);
+    padding: 6px 0;
+  }
+  img {
+    width: clamp(32px, 13cqi, 58px);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  li > span:last-of-type {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  li button,
+  footer button[aria-label] {
+    flex: none;
+    padding: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  @container scrapbook (max-width: 527px) {
+    header button, footer button { min-width: 0; }
+    footer button { flex: auto; }
+  }
+
+  @container scrapbook (max-width: 380px) {
+    header { gap: 5px; }
+    header button, footer button { padding-inline: 6px; }
+    li { gap: 4px; }
+  }
+  @container scrapbook (max-width: 353px) {
+    header:has([data-open-disk]) strong { width: 100%; }
+    header:has([data-open-disk]) button { flex: auto; }
+    li > span:first-child { display: none; }
+  }
+}
+
+.tray:not([hidden]) {
+  display: contents;
+}
+
+.tray[hidden] {
+  display: none;
+}

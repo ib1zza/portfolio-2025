@@ -1,21 +1,25 @@
+.viewport {
+  container: badge / size;
+  height: 100%;
+  font-size: ui(16px);
+}
+
 .badgeGenerator {
   position: relative;
   display: grid;
   grid-template-columns: minmax(ui(340px), 1fr) ui(280px);
   gap: var(--app-gap);
   width: 100%;
-  min-width: var(--badge-generator-min-width);
+  min-width: 0;
   min-height: 100%;
   padding: var(--app-padding);
   background: $white;
   color: $black;
   user-select: none;
 
-  @include mobile-touch {
-    grid-template-columns: 1fr;
-    min-width: 0;
+  @container badge (max-width: 41em) {
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    overflow: auto;
   }
 }
 
@@ -31,25 +35,25 @@
   position: sticky;
   top: var(--app-padding);
   align-self: start;
+  height: max(var(--badge-preview-height), calc(100cqh - 2 * var(--app-padding)));
+
+  @container badge (max-width: 41em) {
+    position: static;
+    height: auto;
+  }
 
   @include mobile-touch {
-    position: static;
     border: 0;
     box-sizing: border-box;
   }
 }
 
 .badgePreview {
-  width: var(--badge-preview-width);
-  height: var(--badge-preview-height);
+  width: min(100%, var(--badge-preview-width));
+  height: auto;
+  aspect-ratio: 16 / 9;
   background: $white;
   image-rendering: pixelated;
-
-  @include mobile-touch {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
 
   svg {
     display: block;
@@ -185,33 +189,6 @@
   }
 }
 
-.dialogBackdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 100000;
-  display: grid;
-  place-items: center;
-  background: transparent;
-
-  @include mobile-touch {
-    position: fixed;
-  }
-}
-
-.importDialog {
-  width: var(--dialog-width);
-  border: $border;
-  padding: var(--panel-padding);
-  background: $white;
-  box-shadow: ui(3px) ui(3px) 0 $black;
-}
-
-.dialogTitle {
-  @include textTitle(var(--control-title-font-size), ui(18px));
-  padding-bottom: var(--section-gap);
-  border-bottom: $border;
-}
-
 .iconList {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -232,7 +209,8 @@
   color: $black;
   background: $white;
 
-  &[data-selected="true"] {
+  &:active,
+  &[aria-pressed="true"] {
     color: $white;
     background: $black;
   }
@@ -257,55 +235,4 @@
   grid-column: 1 / -1;
   align-self: center;
   text-align: center;
-}
-
-.dialogActions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--panel-padding);
-  align-items: center;
-}
-
-.qrFrame {
-  display: grid;
-  place-items: center;
-  padding: var(--app-gap) 0 var(--panel-padding);
-
-  img {
-    display: block;
-    width: var(--qr-size);
-    height: var(--qr-size);
-    border: $border;
-    image-rendering: pixelated;
-  }
-}
-
-.shareUrl {
-  @include textMain(var(--font-main-size), ui(14px));
-  border: $border;
-  padding: ui(4px);
-  margin-bottom: var(--panel-padding);
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-.contactList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--section-gap);
-  padding: var(--panel-gap) 0;
-
-  a {
-    @include textMain(var(--font-main-size), ui(16px));
-    color: $black;
-    text-decoration: underline;
-
-    &:hover,
-    &:focus-visible {
-      color: $white;
-      background: $black;
-      outline: none;
-    }
-  }
 }

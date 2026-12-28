@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 
 import { portfolio } from "../../data/portfolio";
-import { MacButton } from "../UIKit";
+import { appPath } from "../../utils/appPath";
+import { MacButton, MacAlertDialog } from "../UIKit";
+import { useStudioWindow, type StudioWindowProps } from "../../hooks/useStudioWindow";
 import { createBlankIconPixels } from "../IconPainter/iconPainterDesktop";
 import {
   BADGE_QR_SIZE,
@@ -23,18 +25,16 @@ const FALLBACK_BADGE: BadgeInput = {
   pixels: createBlankIconPixels(),
 };
 
-export function BadgeSharePage() {
+export function BadgeSharePage({ windowId, initialSearch = location.search, isActive = true, onClose }: StudioWindowProps) {
+  const [search, setSearch] = useState(initialSearch);
+  useStudioWindow("/badge", windowId, isActive, search, setSearch, (e) => {
+    if (e.key === "Escape") onClose?.();
+  });
   const [popup, setPopup] = useState<"share" | "contacts" | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState("");
-  const input = useMemo(() => {
-    const input = readBadgeInputFromSearch(window.location.search, FALLBACK_BADGE);
-
-    document.title = `${input.name} badge`;
-
-    return input;
-  }, []);
+  const input = useMemo(() => readBadgeInputFromSearch(search, FALLBACK_BADGE), [search]);
   const badgeSvg = useMemo(() => createBadgeSvg(input), [input]);
-  const pageUrl = useMemo(() => window.location.href, []);
+  const pageUrl = location.origin + appPath("badge") + search;
 
   useEffect(() => {
     let isActive = true;
@@ -65,7 +65,7 @@ export function BadgeSharePage() {
   }, [pageUrl]);
 
   return (
-    <main className={s.badgePage}>
+    <section className={s.badgePage} aria-label="Badge">
       <div
         className={s.badgeFrame}
         dangerouslySetInnerHTML={{ __html: badgeSvg }}
@@ -81,7 +81,6 @@ export function BadgeSharePage() {
           onCopy={copyLink}
           onOpen={openPage}
           qrDataUrl={qrDataUrl}
-          backdropClassName={s.dialogBackdrop}
         />
       )}
 
@@ -91,7 +90,7 @@ export function BadgeSharePage() {
           onClose={() => setPopup(null)}
         />
       )}
-    </main>
+    </section>
   );
 }
 
@@ -107,9 +106,7 @@ const ContactsDialog = ({
   const visibleContacts = contacts.filter((contact) => contact.href.trim());
 
   return (
-    <div className={s.dialogBackdrop}>
-      <div className={s.popupWindow}>
-        <div className={s.dialogTitle}>Contacts</div>
+    <MacAlertDialog title="Contacts" hideCancel onConfirm={onClose} onCancel={onClose}>
         <div className={s.contactList}>
           {visibleContacts.length ? (
             visibleContacts.map((contact, index) => (
@@ -126,12 +123,6 @@ const ContactsDialog = ({
             <div className={s.emptyState}>No contacts</div>
           )}
         </div>
-        <div className={s.dialogActions}>
-          <MacButton variant="default" onClick={onClose}>
-            OK
-          </MacButton>
-        </div>
-      </div>
-    </div>
+    </MacAlertDialog>
   );
 };

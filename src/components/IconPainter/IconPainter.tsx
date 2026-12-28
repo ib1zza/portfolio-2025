@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
-import { MacPromptDialog } from "../UIKit";
+import { MacButton, MacPromptDialog } from "../UIKit";
 import { useFileSystem } from "../../store/useFileSystem";
 import { useMenuStore } from "../../store/useMenuStore";
 import { useWindowManager } from "../../store/useWindowManager";
@@ -10,7 +10,9 @@ import { writeVersionedStorage } from "../../utils/storage";
 import { readSavedIcon, saveIconToDesktop } from "./iconPainterDesktop";
 import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
 import s from "./IconPainter.module.scss";
+import { Flipbook, type FlipbookSession } from "./Flipbook";
 
+import type { TypeSession } from "./typeCase/TypeCase";
 import type { Tool, ExportFormat, SaveMode, PreviewSize, IconPainterProps } from "./types";
 import {
   GRID_SIZE,
@@ -37,6 +39,8 @@ import {
   PreviewCanvases,
 } from "./IconPainterComponents";
 
+const TypeCase = lazy(() => import("./typeCase/TypeCase"));
+
 export const IconPainter = memo(function IconPainter({
   savedIconId,
   savedIconName,
@@ -51,6 +55,12 @@ export const IconPainter = memo(function IconPainter({
   const setAppMenu = useMenuStore((state) => state.setAppMenu);
   const clearAppMenu = useMenuStore((state) => state.clearAppMenu);
   const [tool, setTool] = useState<Tool>("pencil");
+  const [book, setBook] = useState<FlipbookSession>();
+  const [caseDraft, setCaseDraft] = useState<TypeSession>();
+  const [sign, setSign] = useState("NEVA");
+  const [editingType, setEditingType] = useState(() =>
+    !savedIconId && new URLSearchParams(location.search).get("type") === "depot");
+  const [editingBook, setEditingBook] = useState(false);
   const [pixels, setPixels] = useState(() => readInitialPixels(savedIconId));
   const [undoStack, setUndoStack] = useState<boolean[][]>([]);
   const [redoStack, setRedoStack] = useState<boolean[][]>([]);
@@ -97,14 +107,20 @@ export const IconPainter = memo(function IconPainter({
     if (!savedIconId) {
       writeVersionedStorage(STORAGE_KEY, STORAGE_VERSION, pixels);
     }
-    drawAllPixels(pixels);
-  }, [drawAllPixels, pixels, savedIconId]);
+  }, [pixels, savedIconId]);
+
+  useEffect(() => {
+    if (!editingBook && !editingType) drawAllPixels(pixels);
+  }, [drawAllPixels, pixels, editingBook, editingType]);
 
   useEffect(() => {
     if (loadedSavedIconIdRef.current === savedIconId) return;
 
     const nextPixels = readInitialPixels(savedIconId);
     loadedSavedIconIdRef.current = savedIconId;
+    setBook(undefined);
+    setEditingType(false);
+    setEditingBook(false);
     pixelsRef.current = nextPixels;
     setPixels(nextPixels);
     setUndoStack([]);
@@ -207,6 +223,7 @@ export const IconPainter = memo(function IconPainter({
   );
 
   const stopDrawing = useCallback(() => {
+    if (!isDrawingRef.current) return;
     if (strokeStartPixelsRef.current) {
       pushHistory(strokeStartPixelsRef.current, pixelsRef.current);
     }
@@ -297,10 +314,11 @@ export const IconPainter = memo(function IconPainter({
     const previousPixels = undoStack.at(-1);
     if (!previousPixels) return;
 
+    const currentPixels = pixelsRef.current;
     setUndoStack((currentStack) => currentStack.slice(0, -1));
     setRedoStack((currentStack) => [
       ...currentStack.slice(-(MAX_HISTORY_LENGTH - 1)),
-      pixelsRef.current,
+      currentPixels,
     ]);
     pixelsRef.current = previousPixels;
     drawAllPixels(previousPixels);
@@ -311,10 +329,11 @@ export const IconPainter = memo(function IconPainter({
     const nextPixels = redoStack.at(-1);
     if (!nextPixels) return;
 
+    const currentPixels = pixelsRef.current;
     setRedoStack((currentStack) => currentStack.slice(0, -1));
     setUndoStack((currentStack) => [
       ...currentStack.slice(-(MAX_HISTORY_LENGTH - 1)),
-      pixelsRef.current,
+      currentPixels,
     ]);
     pixelsRef.current = nextPixels;
     drawAllPixels(nextPixels);
@@ -334,7 +353,7 @@ export const IconPainter = memo(function IconPainter({
   }, [commitPixels]);
 
   useEffect(() => {
-    if (!isFocused) return;
+    if (!isFocused || editingBook || editingType) return;
 
     setAppMenu(
       [
@@ -357,6 +376,7 @@ export const IconPainter = memo(function IconPainter({
               checked: tool === "fill",
             },
             null,
+            { title: "Type Case…", action: () => { stopDrawing(); setEditingType(true); } },
             {
               title: "Toggle Grid",
               action: toggleGrid,
@@ -391,6 +411,9 @@ export const IconPainter = memo(function IconPainter({
     return () => clearAppMenu();
   }, [
     isFocused,
+    editingBook,
+    editingType,
+    stopDrawing,
     tool,
     isGridVisible,
     setTool,
@@ -408,6 +431,34 @@ export const IconPainter = memo(function IconPainter({
     clearAppMenu,
   ]);
 
+  const leaveType = useCallback((draft: TypeSession, destination: string) => {
+    setCaseDraft(draft);
+    setSign(destination);
+    setEditingType(false);
+  }, []);
+
+  if (editingType) {
+    return <Suspense fallback={<div role="status">Opening Type Case…</div>}>
+      <TypeCase initial={caseDraft} destination={sign} focused={isFocused || !windowId} onBack={leaveType}/>
+    </Suspense>;
+  }
+
+  if (editingBook) {
+    return (
+      <Flipbook
+        initial={book}
+        icon={pixels}
+        savedIconId={savedIconId}
+        windowId={windowId}
+        focused={isFocused || !windowId}
+        onBack={(session) => {
+          setBook(session);
+          setEditingBook(false);
+        }}
+      />
+    );
+  }
+
   return (
     <div className={s.iconPainter}>
       <div className={s.canvasPanel}>
@@ -417,6 +468,7 @@ export const IconPainter = memo(function IconPainter({
           onPointerMove={handlePointerMove}
           onPointerUp={stopDrawing}
           onPointerCancel={stopDrawing}
+          onLostPointerCapture={stopDrawing}
           onDragStart={(event) => event.preventDefault()}
         >
           <canvas
@@ -446,7 +498,23 @@ export const IconPainter = memo(function IconPainter({
           onToggleGrid={toggleGrid}
           onClear={clearPixels}
           onInvert={invertPixels}
-        />
+        >
+          <MacButton
+            autoFocus={Boolean(book && !caseDraft)}
+            onClick={() => {
+              stopDrawing();
+              setEditingBook(true);
+            }}
+          >
+            Flipbook
+          </MacButton>
+          <MacButton autoFocus={Boolean(caseDraft)} onClick={() => {
+            stopDrawing();
+            setEditingType(true);
+          }}>
+            Type Case
+          </MacButton>
+        </EditControls>
         <ExportControls
           exportFormat={exportFormat}
           onExportFormatChange={setExportFormat}

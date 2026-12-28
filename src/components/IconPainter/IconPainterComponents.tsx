@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { MacButton, PopupSelect } from "../UIKit";
 import { TOOL_OPTIONS, EXPORT_FORMATS, PREVIEW_SIZES } from "./constants";
 import type { Tool, ExportFormat, PreviewSize } from "./types";
@@ -16,7 +16,7 @@ export const ToolControls = memo(function ToolControls({
       {TOOL_OPTIONS.map((item) => (
         <MacButton
           key={item}
-          isPressed={tool === item}
+          aria-pressed={tool === item}
           onClick={() => onToolChange(item)}
         >
           {item}
@@ -35,6 +35,7 @@ export const EditControls = memo(function EditControls({
   onToggleGrid,
   onClear,
   onInvert,
+  children,
 }: {
   canUndo: boolean;
   canRedo: boolean;
@@ -44,6 +45,7 @@ export const EditControls = memo(function EditControls({
   onToggleGrid: () => void;
   onClear: () => void;
   onInvert: () => void;
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -54,13 +56,14 @@ export const EditControls = memo(function EditControls({
         <MacButton onClick={onRedo} disabled={!canRedo}>
           redo
         </MacButton>
-        <MacButton isPressed={isGridVisible} onClick={onToggleGrid}>
+        <MacButton aria-pressed={isGridVisible} onClick={onToggleGrid}>
           grid
         </MacButton>
       </div>
       <div className={s.section}>
         <MacButton onClick={onClear}>clear</MacButton>
         <MacButton onClick={onInvert}>invert</MacButton>
+        {children}
       </div>
     </>
   );

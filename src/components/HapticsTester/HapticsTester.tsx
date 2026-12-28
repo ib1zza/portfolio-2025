@@ -1,5 +1,7 @@
-// src/pages/WebHapticsTestPage.tsx
 import { useState } from "react";
+import { MacButton } from "../UIKit/MacButton";
+import { useStudioWindow, type StudioWindowProps } from "../../hooks/useStudioWindow";
+import s from "./HapticsTester.module.scss";
 import { useHaptics } from "../../hooks/useHaptics";
 
 type TestButton = {
@@ -13,7 +15,10 @@ type TestGroup = {
   buttons: TestButton[];
 };
 
-export const HapticsTester = () => {
+export const HapticsTester = ({ windowId, isActive = true, onClose }: StudioWindowProps) => {
+  useStudioWindow("/test", windowId, isActive, "", () => {}, (e) => {
+    if (e.key === "Escape") onClose?.();
+  });
   const [lastEffect, setLastEffect] = useState<string>("—");
   const [isRunning, setIsRunning] = useState(false);
   const [debug, setDebug] = useState(false);
@@ -183,195 +188,29 @@ export const HapticsTester = () => {
   ];
 
   return (
-    <main
-      style={{
-        minHeight: "100dvh",
-        padding: "24px",
-        color: "#000",
-        background: "#ffffff",
-        fontFamily: "inherit",
-      }}
-    >
-      <section
-        style={{
-          display: "grid",
-          gap: "18px",
-          maxWidth: "920px",
-          margin: "0 auto",
-        }}
-      >
-        <header
-          style={{
-            display: "grid",
-            gap: "8px",
-            padding: "16px",
-            border: "2px solid #000",
-            background: "#fff",
-            boxShadow: "4px 4px 0 #000",
-          }}
-        >
-          <h1
-            style={{
-              margin: 0,
-              fontSize: "24px",
-              lineHeight: 1.1,
-            }}
-          >
-            WebHaptics Test Page
-          </h1>
-
-          <p
-            style={{
-              margin: 0,
-              fontSize: "14px",
-              lineHeight: 1.4,
-            }}
-          >
-            Тестовая страница для проверки всех haptic-эффектов из
-            <code> useWebHapticsEffects</code>.
-          </p>
-
-          <p
-            style={{
-              margin: 0,
-              fontSize: "13px",
-              lineHeight: 1.4,
-            }}
-          >
-            Last effect: <strong>{lastEffect}</strong>
-          </p>
-
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "12px",
-              marginTop: "4px",
-            }}
-          >
-            <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                fontSize: "13px",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={debug}
-                onChange={(event) => setDebug(event.target.checked)}
-              />
-              Debug audio
-            </label>
-
-            <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                fontSize: "13px",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={showSwitch}
-                onChange={(event) => setShowSwitch(event.target.checked)}
-              />
-              Show WebHaptics switch
-            </label>
-
-            <button
-              type="button"
-              onClick={() => haptics.cancel()}
-              style={{
-                padding: "6px 10px",
-                border: "2px solid #000",
-                background: "#fff",
-                color: "#000",
-                font: "inherit",
-                fontSize: "13px",
-                boxShadow: "2px 2px 0 #000",
-                cursor: "pointer",
-              }}
-            >
-              Cancel current vibration
-            </button>
+    <section className={s.tester} aria-label="WebHaptics Test Page">
+      <h1>WebHaptics Test Page</h1>
+      <p role="status">Last effect: <strong>{lastEffect}</strong></p>
+      <div className={s.controls}>
+        <label><input type="checkbox" checked={debug} onChange={(e) => setDebug(e.target.checked)} />Debug audio</label>
+        <label><input type="checkbox" checked={showSwitch} onChange={(e) => setShowSwitch(e.target.checked)} />Show WebHaptics switch</label>
+        <MacButton onClick={() => haptics.cancel()}>Cancel current vibration</MacButton>
+      </div>
+      {groups.map((group) => (
+        <section key={group.title}>
+          <h2>{group.title}</h2>
+          <div className={s.effects}>
+            {group.buttons.map((button) => (
+              <div key={button.label}>
+                <MacButton disabled={isRunning} onClick={() => runEffect(button.label, button.run)}>
+                  {button.label}
+                </MacButton>
+                <p>{button.description}</p>
+              </div>
+            ))}
           </div>
-        </header>
-
-        {groups.map((group) => (
-          <section
-            key={group.title}
-            style={{
-              display: "grid",
-              gap: "10px",
-            }}
-          >
-            <h2
-              style={{
-                margin: 0,
-                fontSize: "17px",
-                lineHeight: 1.2,
-              }}
-            >
-              {group.title}
-            </h2>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: "10px",
-              }}
-            >
-              {group.buttons.map((button) => (
-                <button
-                  key={button.label}
-                  type="button"
-                  disabled={isRunning}
-                  title={button.description}
-                  onClick={() => runEffect(button.label, button.run)}
-                  style={{
-                    appearance: "none",
-                    display: "grid",
-                    gap: "6px",
-                    minHeight: "82px",
-                    padding: "12px",
-                    border: "2px solid #000",
-                    borderRadius: 0,
-                    background: isRunning ? "#000000" : "#ffffff",
-                    color: isRunning ? "#ffffff" : "#000000",
-                    font: "inherit",
-                    textAlign: "left",
-                    cursor: isRunning ? "default" : "pointer",
-                    boxShadow: "3px 3px 0 #000000",
-                  }}
-                >
-                  <strong
-                    style={{
-                      fontSize: "14px",
-                      lineHeight: 1.2,
-                    }}
-                  >
-                    {button.label}
-                  </strong>
-
-                  <span
-                    style={{
-                      fontSize: "12px",
-                      lineHeight: 1.3,
-                      opacity: 0.75,
-                    }}
-                  >
-                    {button.description}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </section>
-    </main>
+        </section>
+      ))}
+    </section>
   );
 };

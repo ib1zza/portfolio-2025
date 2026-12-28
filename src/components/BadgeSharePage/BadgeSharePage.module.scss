@@ -1,8 +1,9 @@
 .badgePage {
     display: grid;
     gap: var(--app-gap);
-    min-height: 100vh;
-    padding: var(--font-main-line-height);
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--panel-padding);
     place-items: center;
     align-content: center;
     background: $white;
@@ -10,7 +11,7 @@
 }
 
 .badgeFrame {
-    width: var(--badge-page-width);
+    width: min(100%, var(--badge-page-width));
     aspect-ratio: 16 / 9;
     image-rendering: pixelated;
 
@@ -23,88 +24,10 @@
 
 .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--panel-padding);
     align-items: center;
     justify-content: center;
-}
-
-.dialogBackdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    display: grid;
-    place-items: center;
-    background: transparent;
-
-    @include mobile-touch {
-        display: block;
-        padding: ui(48px) ui(32px) ui(14px) ui(16px);
-        box-sizing: border-box;
-    }
-}
-
-.popupWindow {
-    width: min(ui(240px), calc(100vw - var(--dialog-mobile-inline-gap)));
-    border: $border;
-    padding: var(--panel-padding);
-    background: $white;
-    box-shadow: ui(3px) ui(3px) 0 $black;
-
-    @include mobile-touch {
-        width: 100% !important;
-        max-width: none !important;
-        box-sizing: border-box;
-    }
-}
-
-.dialogTitle {
-    @include textTitle(var(--control-title-font-size), ui(18px));
-    padding-bottom: var(--section-gap);
-    border-bottom: $border;
-}
-
-.qrFrame {
-    display: grid;
-    place-items: center;
-    padding: var(--app-gap) 0 var(--panel-padding);
-
-    img {
-        display: block;
-        width: var(--qr-size);
-        height: var(--qr-size);
-        border: $border;
-        image-rendering: pixelated;
-    }
-}
-
-.dialogActions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--panel-padding);
-    width: 100%;
-    align-items: center;
-}
-
-.dialogSeparator {
-    display: block;
-    grid-column: 1 / -1;
-    height: var(--line-size, 1px);
-    background: $black;
-    border: none;
-    margin: ui(4px) 0;
-    width: 100%;
-}
-
-.openBtn,
-.copyBtn {
-    width: 100% !important;
-    max-width: none !important;
-}
-
-.closeBtn {
-    grid-column: 1 / -1;
-    width: 100% !important;
-    max-width: none !important;
 }
 
 .contactList {
@@ -117,8 +40,9 @@
         @include textMain(var(--font-main-size), ui(16px));
         color: $black;
         text-decoration: underline;
+        overflow-wrap: anywhere;
 
-        &:hover,
+        &:active,
         &:focus-visible {
             color: $white;
             background: $black;
@@ -126,18 +50,6 @@
         }
     }
 }
-
-.emptyState {
-    @include textMain(var(--font-main-size), ui(15px));
-    text-align: center;
-}
-
-&:focus-visible {
-    color: $white;
-    background: $black;
-    outline: none;
-}
-
 
 .emptyState {
     @include textMain(var(--font-main-size), ui(15px));

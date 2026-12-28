@@ -1,0 +1,133 @@
+.tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 8px;
+  border-bottom: var(--line) solid;
+  --control-title-font-size: min(#{ui(12px)}, 20px);
+  font: var(--control-title-font-size)/1.1 "ChiKareGo2", sans-serif;
+
+  button {
+    height: var(--control);
+    text-transform: none;
+    &:disabled { cursor: default; }
+  }
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 0 1 270px;
+  min-width: 154px;
+  gap: 4px;
+  padding: 0 6px;
+  background: black;
+  &::before, &::after {
+    content: "";
+    height: 4px;
+    margin-block: 3px 0;
+    grid-column: 1 / -1;
+    background: repeating-linear-gradient(to right, white 0 6px, black 6px 12px);
+  }
+  &::after { margin-block: 0 3px; }
+}
+.blank, .strip .shot {
+  height: var(--control);
+  padding: 0;
+  background: white;
+  min-width: 0;
+}
+.blank {
+  display: grid;
+  place-items: center;
+  font: bold 15px/1 Monaco, monospace;
+}
+.strip .shot {
+  position: relative;
+  border: 1px solid white;
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+  }
+  .number {
+    position: absolute;
+    inset: auto auto 0 0;
+    padding: 1px 3px;
+    color: white;
+    background: black;
+    font: bold 10px/1 Monaco, monospace;
+  }
+  &[aria-pressed="true"] .number, &:active .number {
+    color: black;
+    background: white;
+  }
+  &[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px dashed white;
+    box-shadow: 0 0 0 1px black, inset 0 0 0 1px black;
+  }
+  &:focus-visible {
+    outline: 2px dashed black;
+    outline-offset: 0;
+    box-shadow: 0 0 0 2px white;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shot img {
+    animation: expose 320ms steps(6, end);
+  }
+  @keyframes expose {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+.controls {
+  --mac-popup-inset: 0.375em;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  .edit { width: 4.3em; }
+  .snap, .full { width: 6em; }
+  .full {
+    display: block;
+    text-align: center;
+    font-size: inherit;
+  }
+}
+@container heights (max-width: 660px) {
+  .tray {
+    gap: 5px;
+    padding-inline: 4px;
+    --control-title-font-size: 16px;
+  }
+  .controls {
+    gap: 4px;
+    button { padding-inline: 6px; }
+  }
+  .long { display: none; }
+}
+@container heights (max-height: 320px) {
+  .tray { padding-block: 2px; }
+  .strip {
+    gap: 2px;
+    &::before, &::after { height: 2px; margin-block: 1px 0; }
+    &::after { margin-block: 0 1px; }
+  }
+}
+@container heights (max-width: 510px) {
+  .tray { flex-direction: column; }
+  .strip {
+    flex: none;
+    width: min(100%, 290px);
+  }
+  .controls {
+    --control-title-font-size: clamp(13px, 4.8cqi, 16px);
+    font-size: var(--control-title-font-size);
+    .snap, .full { width: 4.7em; }
+  }
+}

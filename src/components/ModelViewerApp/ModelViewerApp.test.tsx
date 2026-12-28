@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, describe, vi, beforeEach } from 'vitest';
 
@@ -38,10 +39,33 @@ vi.mock('../../store/useFileSystem', () => ({
 }));
 
 import { ModelViewerApp } from './ModelViewerApp';
+import { useModelPlate } from './useModelPlate';
 
 describe('ModelViewerApp', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  test('a Relief Press link starts one terrain request in Strict Mode and aborts it on close', async () => {
+    const url = location.href;
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation((_, init) =>
+      new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
+      }),
+    );
+    try {
+      history.replaceState(null, '', '/model-viewer?terrain=mount-st-helens&width=140&lift=11');
+      const hook = renderHook(() => useModelPlate('test-win', true), { wrapper: StrictMode });
+      await act(async () => {});
+      expect(request).toHaveBeenCalledTimes(1);
+      const signal = request.mock.calls[0][1]?.signal;
+      expect(signal?.aborted).toBe(false);
+      hook.unmount();
+      expect(signal?.aborted).toBe(true);
+    } finally {
+      request.mockRestore();
+      history.replaceState(null, '', url);
+    }
   });
 
   test('renders without crashing', () => {

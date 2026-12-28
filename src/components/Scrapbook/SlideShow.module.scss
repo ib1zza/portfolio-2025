@@ -1,0 +1,138 @@
+@use "../../global/styles/mixins" as *;
+
+.show {
+  @include textMain(24px, 24px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: black;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: white;
+
+  &,
+  & * {
+    cursor: auto !important;
+  }
+  &::backdrop {
+    background: black;
+  }
+}
+
+.flat {
+  touch-action: pan-y pinch-zoom;
+  position: absolute;
+  inset: 6vh 5vw calc(84px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  margin: 0;
+  text-align: center;
+  background: #fff;
+  color: #000;
+  padding: clamp(8px, 2vmin, 20px);
+  outline: 1px solid white;
+  outline-offset: 4px;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 160ms ease-out;
+    &[data-dragging] {
+      transition: none;
+      transform: translateX(var(--swipe-offset));
+    }
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  figcaption {
+    margin-top: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.controls {
+  position: fixed;
+  z-index: 100003;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: white;
+  color: black;
+  border: 2px solid black;
+  box-shadow: 0 0 0 1px white;
+  button {
+    @include textTitle(20px, 22px);
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 10px;
+    text-transform: none;
+    cursor: pointer !important;
+    &:focus-visible {
+      outline: 2px dotted black;
+      outline-offset: 1px;
+    }
+    &:disabled { cursor: default !important; }
+  }
+  button[aria-label] { padding-inline: 0; }
+  @media (max-width: 420px) {
+    font-size: 17px;
+    gap: 4px;
+    button {
+      font-size: 16px;
+      padding-inline: 6px;
+    }
+  }
+}
+
+.preview p {
+  align-self: center;
+  white-space: normal;
+}
+
+.timing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline: 8px;
+  font-size: 20px;
+  > span { min-width: 96px; }
+  .slider {
+    width: 140px;
+    height: 28px;
+    cursor: pointer !important;
+    @media (pointer: coarse) { height: 44px; }
+  }
+}
+
+@media (max-width: 580px) {
+  .preview {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+    font-size: 19px;
+  }
+  .export {
+    width: min(94vw, 320px);
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: center;
+    button { flex: 1; }
+  }
+  .timing {
+    flex: 1 1 100%;
+    height: 44px;
+    .slider { flex: 1; width: auto; }
+  }
+}

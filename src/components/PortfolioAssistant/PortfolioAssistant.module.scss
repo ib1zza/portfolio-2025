@@ -97,6 +97,7 @@
   text-align: left;
   overflow-wrap: anywhere;
 
+  &:focus-visible,
   &:active {
     color: $white;
     background: $black;

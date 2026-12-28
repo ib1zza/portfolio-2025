@@ -1,6 +1,7 @@
 import {
   readVersionedStorage,
 } from "../../utils/storage";
+import { draftKey, storeDraft } from "./flipbookDraft";
 
 export const ICON_GRID_SIZE = 32;
 const ICON_PIXEL_COUNT = ICON_GRID_SIZE * ICON_GRID_SIZE;
@@ -119,7 +120,9 @@ export const saveIconToDesktop = ({
 };
 
 export const deleteSavedIcon = (id: string) => {
+  if (!id) return;
   writeSavedIcons(readSavedIcons().filter((icon) => icon.id !== id));
+  storeDraft(draftKey(id), null);
 };
 
 export const iconPixelsToRects = (

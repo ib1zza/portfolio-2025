@@ -1,0 +1,264 @@
+.page {
+  container: studio / size;
+  height: 100%;
+  width: 100%;
+  color: black;
+  background: white;
+  font: 20px/1.1 "ChiKareGo2", sans-serif;
+  .presets button:active,
+  .presets button[aria-pressed="true"] {
+    background: black;
+    color: white;
+  }
+  button {
+    min-width: 0;
+    min-height: 40px;
+    height: auto;
+    font: inherit;
+    text-transform: none;
+    padding: 4px 7px;
+    cursor: pointer;
+    &:disabled { cursor: default; }
+  }
+  button:focus-visible,
+  canvas:focus-visible,
+  input:focus-visible {
+    outline: 2px dashed black;
+    outline-offset: 3px;
+  }
+}
+.row {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  aside {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    border-left: 2px solid;
+  }
+}
+.stage {
+  padding: 12px;
+  align-self: center;
+  min-width: 0;
+  canvas {
+    display: block;
+    width: min(100%, max(280px, calc(150cqh - 168px)));
+    margin-inline: auto;
+    height: auto;
+    aspect-ratio: 3/2;
+    image-rendering: pixelated;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  p {
+    font:
+      15px/1.35 Monaco,
+      monospace;
+    min-height: 1.35em;
+  }
+}
+.counter {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+@mixin tapeThumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 24px;
+  border: 2px solid black;
+  border-radius: 0;
+  background: white repeating-linear-gradient(90deg, black 0 2px, white 2px 4px) center / 6px 12px no-repeat;
+}
+.tape {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  align-items: center;
+  input {
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    cursor: ew-resize;
+    touch-action: none;
+    background:
+      linear-gradient(white 0 0) center / calc(100% - 4px) 6px no-repeat,
+      linear-gradient(black 0 0) center / 100% 10px no-repeat,
+      repeating-linear-gradient(90deg, black 0 1px, transparent 1px 12.5%) center bottom 4px / calc(100% - 14px) 5px no-repeat,
+      repeating-linear-gradient(90deg, black 0 1px, transparent 1px 3.125%) center bottom 5px / calc(100% - 14px) 2px no-repeat;
+    &::-webkit-slider-thumb { @include tapeThumb; }
+    &::-moz-range-thumb { @include tapeThumb; }
+    &:disabled {
+      cursor: default;
+      mask-image: repeating-conic-gradient(black 0 25%, transparent 25% 50%);
+      mask-size: 4px 4px;
+    }
+  }
+  button {
+    min-width: 64px;
+  }
+}
+.presets,
+.tools,
+.actions {
+  display: grid;
+  gap: 8px;
+  kbd {
+    font:
+      18px Monaco,
+      monospace;
+    background: black;
+    color: white;
+    letter-spacing: 3px;
+    border: 1px solid white;
+    padding: 0 2px 0 5px;
+  }
+}
+.presets {
+  gap: 0;
+  outline: 2px solid;
+  button {
+    color: black;
+    background: white;
+    text-align: left;
+    padding-left: 13px;
+    border: none;
+  }
+}
+.tools {
+  grid-template-columns: repeat(2, 1fr);
+}
+.gravity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  border-block: 2px dotted;
+  padding: 14px 0;
+  div {
+    display: grid;
+    gap: 6px;
+    text-align: center;
+  }
+  .gauge {
+    border: 2px solid black;
+    width: 88px;
+    height: 88px;
+    display: grid;
+    place-items: center;
+    background: repeating-conic-gradient(black 0 2deg, white 2deg 10deg);
+    color: black;
+    border-radius: 50%;
+    font:
+      46px/1 Arial,
+      sans-serif;
+    span {
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      background: white;
+      border: 2px solid;
+      border-radius: 50%;
+    }
+  }
+  .gauge:not(:disabled):active {
+    background: black;
+    color: black;
+  }
+}
+@container studio (max-width: 724px) or (max-height: 470px) {
+  .row button { min-height: 44px; }
+  .stage {
+    padding: 6px;
+    canvas {
+      width: min(100%, max(250px, calc(150cqh - 655px)));
+      image-rendering: auto;
+    }
+    p { font-size: 13px; min-height: 2.7em; }
+  }
+  .row {
+    display: block;
+    aside {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px;
+      border-left: none;
+      border-top: 2px solid;
+    }
+  }
+  .presets, .tools {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(3, 1fr);
+    button { font-size: 17px; text-align: center; padding: 3px; }
+  }
+  .tools { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .tape {
+    gap: 5px;
+    padding: 8px 0;
+    input { min-height: 44px; }
+    button { min-width: 44px; font-size: 17px; padding-inline: 4px; }
+  }
+  .gravity {
+    border: 0;
+    padding: 0;
+    justify-content: center;
+    font-size: 17px;
+    .gauge {
+      width: 62px;
+      height: 62px;
+      font-size: 28px;
+      span { width: 43px; height: 43px; }
+    }
+  }
+  .actions button, .actions kbd { font-size: 17px; }
+}
+@container studio (max-width: 330px) {
+  .row aside { padding: 7px; gap: 6px; }
+  .gravity { gap: 3px; }
+}
+@container studio (min-width: 476px) and (max-height: 470px) {
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 266px;
+    align-items: center;
+    aside {
+      grid-area: 1 / 2;
+      padding: 7px;
+      gap: 6px;
+      border: none;
+    }
+  }
+  .stage {
+    display: contents;
+    canvas {
+      margin: 4px auto;
+      width: min(calc(100% - 8px), max(180px, calc(150cqh - 150px)));
+    }
+    p { padding: 0 7px; min-height: 0; grid-column: 1/-1; }
+  }
+  .tape { grid-column: 1/-1; padding: 4px; }
+}
+
+@container studio (min-width: 510px) and (max-height: 300px) {
+  .stage { display: block; padding: 0 3px; }
+  .stage canvas { width: min(100%, max(150px, calc(150cqh - 153px))); }
+  .tape { padding: 2px 0; gap: 3px; }
+}
+
+@container studio (max-width: 475px) and (max-height: 510px) {
+  .stage canvas { width: min(100%, max(174px, calc(150cqh - 498px))); }
+  .tape { padding: 4px 0; }
+}

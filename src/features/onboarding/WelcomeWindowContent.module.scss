@@ -1,5 +1,7 @@
 .welcomeWindow {
-  min-height: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   padding: ui(14px) ui(16px) ui(16px);
@@ -116,6 +118,11 @@
   align-items: center;
   gap: ui(10px);
   flex-wrap: wrap;
+  @media (max-height: 520px) {
+    order: -1;
+    margin-top: 0;
+    justify-content: flex-start;
+  }
 }
 
 .actionButton {

@@ -3,6 +3,7 @@ import {
   ICON_GRID_SIZE,
   iconPixelsToRects,
 } from "../IconPainter/iconPainterDesktop";
+import { appPath } from "../../utils/appPath";
 
 export interface BadgeInput {
   name: string;
@@ -48,9 +49,6 @@ const escapeXml = (value: string) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-
-export const toLatinOnly = (value: string) =>
-  value.replace(/[^\x20-\x7E\n\r\t]/g, "");
 
 export const trimLine = (value: string, maxLength: number) =>
   value.length > maxLength ? `${value.slice(0, maxLength - 1)}.` : value;
@@ -352,7 +350,7 @@ const pixelsFromHex = (value: string | null) => {
 };
 
 export const createBadgeUrl = (input: BadgeInput) => {
-  const url = new URL("/badge", window.location.origin);
+  const url = new URL(appPath("badge"), window.location.origin);
 
   url.searchParams.set("name", input.name);
   url.searchParams.set("role", input.role);

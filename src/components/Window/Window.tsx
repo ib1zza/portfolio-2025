@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import { motion } from "motion/react";
-import { memo, useCallback, useState, useRef, useEffect } from "react";
+import { memo, useCallback, useState, useRef, useEffect, useLayoutEffect } from "react";
 import type {
   MouseEventHandler,
   DragEvent as ReactDragEvent,
-  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
 } from "react";
 import { useShallow } from "zustand/react/shallow";
 import s from "./Window.module.scss";
@@ -27,13 +27,13 @@ import { WindowFolderContent } from "./WindowFolderContent";
 import { WindowResizeLayer } from "./WindowResizeLayer";
 import { WindowScrollbars } from "./WindowScrollbars";
 import { WindowTitleBar } from "./WindowTitleBar";
+import { suspendWindowTabOrder } from "./windowTabOrder";
 import {
   getAppWindowSize,
-  getTopbarHeight,
+  fitWindowToViewport,
 } from "../../constants/windowLayout";
 import type { WindowAppId } from "../../constants/windowLayout";
 import { useHaptics } from "../../hooks/useHaptics";
-import { getStageSize } from "../../utils/stageViewport";
 
 interface WindowProps {
   data: WindowInstance;
@@ -67,6 +67,36 @@ export const Window = memo(function Window({ data }: WindowProps) {
 
   const windowRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const lastControl = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const root = windowRef.current;
+    if (!root) return;
+    const origin = document.activeElement;
+    if (!isFocused) {
+      if (origin instanceof HTMLElement && root.contains(origin) && !useWindowManager.getState().focusedWindowId) {
+        origin.blur();
+      }
+      return suspendWindowTabOrder(root);
+    }
+    if (root.contains(origin)) return;
+    const restore = () => {
+      const control = lastControl.current;
+      const target = control && root.contains(control) && !control.matches(":disabled") &&
+        !control.closest("[inert]") && control.getClientRects().length
+        ? control
+        : root;
+      target.focus({ preventScroll: true });
+    };
+    if (origin?.closest("[data-window-id]")) {
+      restore();
+    } else if (origin === document.body && lastControl.current) {
+      // Let a dialog or tour restore its own focus after the menu unmounts.
+      const frame = requestAnimationFrame(() => {
+        if (document.activeElement === document.body) restore();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [isFocused]);
   const verticalTrackRef = useRef<HTMLDivElement>(null);
   const horizontalTrackRef = useRef<HTMLDivElement>(null);
 
@@ -106,9 +136,11 @@ export const Window = memo(function Window({ data }: WindowProps) {
     width: windowDimensions.width,
   });
 
-  const handleWindowMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
-    focusWindow(id);
-    if (!(event.target as HTMLElement).closest("[data-finder-item-id]")) {
+  const handleWindowPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!event.isPrimary || !(target instanceof Element) || !event.currentTarget.contains(target)) return;
+    if (!isFocused) focusWindow(id);
+    if (!target.closest("[data-finder-item-id]")) {
       removeActive();
     }
   };
@@ -133,16 +165,9 @@ export const Window = memo(function Window({ data }: WindowProps) {
             : undefined;
 
       if (itemAppId) {
-        const targetSize = getAppWindowSize(itemAppId);
-        const topbarHeight = getTopbarHeight();
-        const { width: stageWidth, height: stageHeight } = getStageSize();
-        const nextPosition = {
-          x: Math.min(position.x, Math.max(0, stageWidth - targetSize.width)),
-          y: Math.min(
-            Math.max(topbarHeight, position.y),
-            Math.max(topbarHeight, stageHeight - targetSize.height),
-          ),
-        };
+        const { x, y, width, height } = fitWindowToViewport(position, getAppWindowSize(itemAppId));
+        const targetSize = { width, height };
+        const nextPosition = { x, y };
         commitWindowDimensions(targetSize);
         updateWindowBounds(id, { position: nextPosition, size: targetSize });
         return;
@@ -213,6 +238,12 @@ export const Window = memo(function Window({ data }: WindowProps) {
         data-file-id={fileId}
         data-drop-accept={dropAccept ?? undefined}
         role="dialog"
+        tabIndex={-1}
+        onFocusCapture={(event) => {
+          if (event.target !== event.currentTarget && event.currentTarget.contains(event.target)) {
+            lastControl.current = event.target;
+          }
+        }}
         aria-label={title}
         className={clsx(
           s.window,
@@ -228,7 +259,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
           width: windowDimensions.width || "auto",
           height: windowDimensions.height || "auto",
         }}
-        onMouseDown={handleWindowMouseDown}
+        onPointerDownCapture={handleWindowPointerDown}
         draggable={false}
         onDragStartCapture={preventNativeDrag}
       >
@@ -242,6 +273,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
 
         {showFinderData && (
           <WindowFinderData
+            folderId={fileId}
             files={fileId ? childItems.length : 0}
             variant={fileId === "trash" ? "trash" : "default"}
           />

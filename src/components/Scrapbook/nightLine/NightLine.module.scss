@@ -1,0 +1,111 @@
+@use "../panels";
+
+.line {
+  @include panels.panel;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+
+  header {
+    @include panels.toolbar;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-bottom: $border;
+    strong { @include panels.heading; }
+  }
+}
+
+.frame {
+  min-height: 226px;
+  flex: 1;
+  background: $black;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: $white;
+
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  p { text-align: center; padding: 8px; }
+}
+
+.inputs {
+  display: grid;
+  grid-template-columns: minmax(138px, .7fr) repeat(2, minmax(0, 1fr));
+  gap: var(--panel-space) var(--panel-edge);
+  border-top: $border;
+  padding: var(--panel-space) var(--panel-edge) 0;
+
+  label {
+    @include textTitle(var(--control-title-font-size), var(--control-title-line-height));
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    gap: 4px;
+  }
+
+  select { width: 100%; }
+  label > span { justify-self: start; }
+  input {
+    min-width: 0;
+    font-size-adjust: cap-height .625;
+    &:focus-visible { outline: var(--line-size) dotted black; outline-offset: 1px; }
+  }
+}
+
+.hint { margin: var(--panel-space) var(--panel-edge); }
+
+@container scrapbook (max-width: 465px) {
+  .inputs {
+    grid-template-columns: 128px minmax(0, 1fr);
+    label:last-child {
+      grid-column: 1 / -1;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto;
+      gap: var(--panel-edge);
+    }
+  }
+}
+
+@container scrapbook (max-width: 315px) {
+  .inputs { grid-template-columns: 42% minmax(0, 1fr); }
+}
+
+@container scrapbook (max-width: 282px) {
+  .line header strong { display: none; }
+  .line header button { flex: 1; }
+}
+
+@media (max-height: 460px) {
+  @container scrapbook (min-width: 510px) {
+    .line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      grid-template-rows: auto minmax(180px, 1fr) auto;
+      header { grid-column: 1 / -1; }
+    }
+    .frame { min-height: 0; border-right: $border; }
+    .inputs {
+      --control-title-font-size: 17px;
+      grid-template-columns: 1fr;
+      align-content: center;
+      padding: 6px;
+      gap: 6px;
+      border: 0;
+      label {
+        grid-template-columns: 118px minmax(0, 1fr);
+        grid-template-rows: auto;
+        gap: 6px;
+      }
+    }
+    .hint {
+      grid-column: 1 / -1;
+      margin: 0;
+      border-top: $border;
+      padding: 4px var(--panel-edge);
+    }
+  }
+}

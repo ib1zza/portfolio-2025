@@ -5,23 +5,12 @@ import { useWindowManager } from "./store/useWindowManager";
 import {
   ROUTE_METADATA,
   getItemPathFromId,
-  isStandaloneBadgePath,
-  isStandaloneTestPath,
 } from "./utils/routing";
 import { soundManager } from "./utils/soundManager";
+import { withoutBase } from "./utils/appPath";
 
 const LazyDesktop = lazy(() => import("./components/Desktop"));
 const LazyCursor = lazy(() => import("./components/CustomCursor"));
-const LazyBadgeSharePage = lazy(() =>
-  import("./components/BadgeSharePage").then((m) => ({
-    default: m.BadgeSharePage,
-  })),
-);
-const LazyHapticsTester = lazy(() =>
-  import("./components/HapticsTester/HapticsTester").then((m) => ({
-    default: m.HapticsTester,
-  })),
-);
 const PRODUCTION_LOADER_DURATION_MS = 3000;
 const LOADER_AFTER_CONTENT_READY_MS = 100;
 
@@ -34,6 +23,7 @@ function getMinLoaderDurationMs() {
       : null;
 
   if (urlParams?.has("skipLoader")) return 0;
+  if (/^\/(finder-heights|print-?lab|clockwork|badge|test)\/?$/i.test(withoutBase(window.location.pathname))) return 0;
 
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
@@ -51,19 +41,11 @@ function App() {
 
   const focusedWindowId = useWindowManager((state) => state.focusedWindowId);
 
-  const isTestRoute = isStandaloneTestPath(window.location.pathname);
-  const isBadgeRoute = isStandaloneBadgePath(window.location.pathname);
-  const isStandaloneRoute = isBadgeRoute || isTestRoute;
-
   useEffect(() => {
     soundManager.init();
   }, []);
 
-
-
   useEffect(() => {
-    if (isStandaloneRoute) return;
-
     const path = focusedWindowId ? getItemPathFromId(focusedWindowId) : "";
     const meta = ROUTE_METADATA[path] || ROUTE_METADATA[""];
     const siteUrl = import.meta.env.VITE_SITE_URL || "https://ib1zza.me";
@@ -87,23 +69,9 @@ function App() {
     document.querySelector('meta[property="twitter:url"]')?.setAttribute("content", `${siteUrl}/${routePath}`);
     document.querySelector('meta[property="twitter:title"]')?.setAttribute("content", meta.ogTitle);
     document.querySelector('meta[property="twitter:description"]')?.setAttribute("content", meta.description);
-  }, [focusedWindowId, isStandaloneRoute]);
+  }, [focusedWindowId]);
 
   useEffect(() => {
-    document.body.classList.toggle("native-cursor", isStandaloneRoute);
-
-    if (isStandaloneRoute) {
-      document.body.style.cursor = "default";
-      setIsCustomCursorEnabled(false);
-      setIsContentReady(true);
-      setIsLoaderVisible(false);
-
-      return () => {
-        document.body.classList.remove("native-cursor");
-        document.body.style.cursor = "default";
-      };
-    }
-
     let isCancelled = false;
     let revealTimer: number | undefined;
 
@@ -154,13 +122,12 @@ function App() {
       }
 
       mediaQuery.removeEventListener("change", syncCursorMode);
-      document.body.classList.remove("native-cursor");
       document.body.style.cursor = "default";
     };
-  }, [isStandaloneRoute]);
+  }, []);
 
   useEffect(() => {
-    if (isStandaloneRoute || isLoaderVisible) return;
+    if (isLoaderVisible) return;
 
     const timeoutIds: number[] = [];
 
@@ -214,24 +181,7 @@ function App() {
     return () => {
       timeoutIds.forEach((id) => window.clearTimeout(id));
     };
-  }, [isLoaderVisible, isStandaloneRoute]);
-
-
-
-  if (isTestRoute) {
-    return (
-      <Suspense fallback={null}>
-        <LazyHapticsTester />
-      </Suspense>
-    );
-  }
-  if (isBadgeRoute) {
-    return (
-      <Suspense fallback={null}>
-        <LazyBadgeSharePage />
-      </Suspense>
-    );
-  }
+  }, [isLoaderVisible]);
 
   return (
     <>

@@ -9,6 +9,15 @@ export interface MacWebPage {
 }
 
 export const MACWEB_DITHER_ERROR = -400;
+declare const __MACWEB_SNAPSHOT_URLS__: Record<string, string>;
+const snapshotUrls: Record<string, string> =
+  typeof __MACWEB_SNAPSHOT_URLS__ === "undefined" ? {} : __MACWEB_SNAPSHOT_URLS__;
+
+export const getMacWebSnapshot = (src: string, offline: boolean) => {
+  const url = snapshotUrls[src];
+  // Chromium keeps decoded previews in memory until the image URL changes.
+  return url ? url + (offline ? "&offline" : "") : src;
+};
 
 export const getMacWebPages = (): MacWebPage[] =>
   portfolio.projects.flatMap((project: PortfolioProject) => {

@@ -1,4 +1,6 @@
+import { studioApps } from "./studioApps";
 import { portfolio } from "../../data/portfolio";
+import { scaleUiSize } from "../../utils/uiScale";
 import {
   readSavedIcons,
   type SavedDesktopIcon,
@@ -12,6 +14,7 @@ import {
   ROOT_ALIAS_ITEM_IDS,
   ROOT_FILE_ITEM_IDS,
   ROOT_SYSTEM_ITEM_IDS,
+  getCleanWindowPosition,
   getTrashPosition,
   recalculateRootPositions,
 } from "./layout";
@@ -433,6 +436,15 @@ export const createInitialItems = (
       parentId: "applications",
       app: "icon-painter",
     },
+    badgeShare: { id: "badgeShare", name: "Badge", app: "badge", type: "app" },
+    hapticsTester: { id: "hapticsTester", name: "WebHaptics", app: "haptics-tester", type: "app" },
+    finderHeights: {
+      id: "finderHeights",
+      name: "Finder Heights",
+      type: "app",
+      parentId: "applications",
+      app: "finder-heights",
+    },
     ditherStudio: {
       id: "ditherStudio",
       name: "Dither Studio",
@@ -734,6 +746,35 @@ export const createInitialItems = (
     ...workDiskItems,
     ...extensionItems,
   };
+
+  for (const app of studioApps) {
+    items[app.id] = { ...app, type: "app", parentId: "applications" };
+  }
+
+  const savedAppPositions = APPLICATION_ITEM_IDS
+    .map((id) => itemPositions[id])
+    .filter((position): position is Position => Boolean(position));
+  if (savedAppPositions.length) {
+    const occupied = [...savedAppPositions];
+    // Finder icons have an 82px minimum width, a 32px image and a 12px label.
+    const icon = scaleUiSize({ width: 82, height: 44 });
+    APPLICATION_ITEM_IDS.forEach((id, index) => {
+      if (itemPositions[id]) {
+        items[id].position = itemPositions[id];
+        return;
+      }
+
+      let slot = index;
+      let position = getCleanWindowPosition(slot);
+      while (occupied.some(({ x, y }) =>
+        Math.abs(x - position.x) < icon.width && Math.abs(y - position.y) < icon.height
+      )) {
+        position = getCleanWindowPosition(++slot);
+      }
+      items[id].position = position;
+      occupied.push(position);
+    });
+  }
 
   const deletedDefaultAliases = readDeletedDefaultAliases();
   for (const id of deletedDefaultAliases) {

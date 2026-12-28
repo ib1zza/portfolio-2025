@@ -61,7 +61,7 @@ export const WindowScrollbars = memo(function WindowScrollbars({
     return (
       <div className={s.contentPlain}>
         <div
-          ref={contentRef}
+          ref={contentRef} data-window-scroll=""
           onScroll={updateScrollMetrics}
           className={s.contentWindowPlain}
         >
@@ -74,7 +74,7 @@ export const WindowScrollbars = memo(function WindowScrollbars({
   return (
     <div className={s.content}>
       <div
-        ref={contentRef}
+        ref={contentRef} data-window-scroll=""
         onScroll={updateScrollMetrics}
         className={clsx(s.contentWindow, {
           [s.needToScrollHorizontal]: hasHorizontalScroll,
@@ -85,6 +85,7 @@ export const WindowScrollbars = memo(function WindowScrollbars({
       </div>
       <div className={s.verticalScroll}>
         <button
+          aria-label="Scroll up"
           className={clsx(s.navigationButton, s.navigationButtonUp)}
           onClick={() => scrollContent(0, -48)}
           disabled={!hasVerticalScroll}
@@ -106,6 +107,7 @@ export const WindowScrollbars = memo(function WindowScrollbars({
           )}
         </div>
         <button
+          aria-label="Scroll down"
           className={clsx(s.navigationButton, s.navigationButtonDown)}
           onClick={() => scrollContent(0, 48)}
           disabled={!hasVerticalScroll}
@@ -115,6 +117,7 @@ export const WindowScrollbars = memo(function WindowScrollbars({
       </div>
       <div className={s.horizontalScroll}>
         <button
+          aria-label="Scroll left"
           className={clsx(s.navigationButton, s.navigationButtonLeft)}
           onClick={() => scrollContent(-48, 0)}
           disabled={!hasHorizontalScroll}
@@ -136,6 +139,7 @@ export const WindowScrollbars = memo(function WindowScrollbars({
           )}
         </div>
         <button
+          aria-label="Scroll right"
           className={clsx(s.navigationButton, s.navigationButtonRight)}
           onClick={() => scrollContent(48, 0)}
           disabled={!hasHorizontalScroll}

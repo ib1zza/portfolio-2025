@@ -41,7 +41,7 @@ interface WindowManagerStore {
     openerWindowId?: string,
     windowOptions?: Pick<WindowInstance, "resizable" | "windowVariant">,
   ) => void;
-  focusWindow: (id: string) => void;
+  focusWindow: (id: string, openerWindowId?: string) => void;
   moveWindow: (id: string, position: Position) => void;
   updateWindowBounds: (
     id: string,
@@ -138,10 +138,17 @@ export const useWindowManager = create<WindowManagerStore>()(
           focusedWindowId: id,
         }));
       },
-      focusWindow: (id) =>
-        set((state) =>
-          state.focusedWindowId === id ? state : { focusedWindowId: id },
-        ),
+      focusWindow: (id, openerWindowId) =>
+        set((state) => {
+          const target = state.windows[id];
+          if (target && openerWindowId && target.openerWindowId !== openerWindowId) {
+            return {
+              focusedWindowId: id,
+              windows: { ...state.windows, [id]: { ...target, openerWindowId } },
+            };
+          }
+          return state.focusedWindowId === id ? state : { focusedWindowId: id };
+        }),
       moveWindow: (id, position) =>
         set((state) => {
           const currentWindow = state.windows[id];

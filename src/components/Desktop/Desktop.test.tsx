@@ -1,5 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { expect, test, describe, vi, beforeEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { expect, test, describe, vi, beforeEach, afterEach } from 'vitest';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -21,7 +21,7 @@ const hoisted = vi.hoisted(() => {
     },
   };
 
-  const mockGetChildItems = vi.fn(() => []);
+  const mockGetChildItems = vi.fn((): unknown[] => []);
 
   const fsState = {
     items: {
@@ -52,7 +52,7 @@ const hoisted = vi.hoisted(() => {
   const wmState = {
     windows: {},
     windowIds: [],
-    focusedWindowId: undefined,
+    focusedWindowId: undefined as string | undefined,
     windowHistory: {},
     openFileIds: {},
     openWindow: vi.fn(),
@@ -125,6 +125,8 @@ vi.mock('../../features/easter-eggs/useEasterEggProgress', () => ({
 
 import { useOnboarding } from '../../features/onboarding/useOnboarding';
 import { useSystemDialogs } from '../../store/useSystemDialogs';
+import { usePictureDisk } from '../../features/scrapbook/usePictureDisk';
+import * as diskFiles from '../../features/scrapbook/disk';
 import { Desktop } from './Desktop';
 
 function renderDesktop() {
@@ -132,6 +134,10 @@ function renderDesktop() {
 }
 
 describe('Desktop', () => {
+  afterEach(() => {
+    usePictureDisk.getState().eject();
+    vi.restoreAllMocks();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     useOnboarding.setState({ seen: true });
@@ -166,6 +172,117 @@ describe('Desktop', () => {
     renderDesktop();
     expect(screen.getByText('¤')).toBeInTheDocument();
     expect(screen.getByText('File')).toBeInTheDocument();
+  });
+
+  test('File offers the disk picker for keyboard users', () => {
+    renderDesktop();
+    const input = screen.getByLabelText('Insert a picture disk');
+    const choose = vi.spyOn(input, 'click').mockImplementation(() => {});
+    fireEvent.keyDown(screen.getByText('File'), { key: 'ArrowDown' });
+    const insert = screen.getByRole('button', { name: 'Insert Disk…' });
+    expect(insert).toHaveFocus();
+    fireEvent.click(insert);
+    expect(choose).toHaveBeenCalledOnce();
+  });
+
+  test('ignores normal drags and refuses multiple disks or a drop over a modal', () => {
+    const { container } = renderDesktop();
+    const desktop = container.querySelector('[data-desktop]')!;
+    const file = new File(['x'], 'studio.macdisk');
+    const drop = (files: File[]) => fireEvent.drop(desktop, { dataTransfer: { files } });
+    expect(drop([])).toBe(true);
+    expect(drop([new File(['x'], 'notes.txt')])).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(drop([file, file])).toBe(false);
+    expect(screen.getByText(/Choose one .macdisk/)).toBeVisible();
+    expect(drop([file])).toBe(false);
+    expect(hoisted.openWinAnimated).not.toHaveBeenCalled();
+  });
+
+  test('a PNG over a disk preview neither opens a browser tab nor starts a photo import', () => {
+    const { container } = renderDesktop();
+    const book = document.createElement('section');
+    book.dataset.windowId = 'scrapbook';
+    const preview = book.appendChild(document.createElement('img'));
+    container.querySelector('[data-desktop]')!.appendChild(book);
+    const dataTransfer = { types: ['Files'], files: [new File(['x'], 'cover.png')], dropEffect: '' };
+    expect(fireEvent.dragOver(preview, { dataTransfer })).toBe(false);
+    expect(dataTransfer.dropEffect).toBe('copy');
+    expect(fireEvent.drop(preview, { dataTransfer })).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(hoisted.openWinAnimated).not.toHaveBeenCalled();
+  });
+
+  test('Back cancels a slow disk read and the next insertion can finish first', async () => {
+    hoisted.fsState.items.scrapbook = {
+      id: 'scrapbook', type: 'app', app: 'scrapbook', name: 'Scrapbook',
+    };
+    const slow = new File(['x'], 'slow.macdisk');
+    const next = [{ name: 'next.png', dataUrl: 'data:image/png;base64,abc' }];
+    let resume!: (value: string) => void;
+    const text = vi.spyOn(slow, 'text').mockReturnValue(new Promise((resolve) => { resume = resolve; }));
+    const read = vi.spyOn(diskFiles, 'readDisk');
+    renderDesktop();
+    const choose = (file: File) => fireEvent.change(screen.getByLabelText('Insert a picture disk'), {
+      target: { files: [file] },
+    });
+    choose(slow);
+    await waitFor(() => expect(text).toHaveBeenCalledOnce());
+    fireEvent(window, new PopStateEvent('popstate'));
+    expect(read.mock.calls[0][1]?.aborted).toBe(true);
+    read.mockResolvedValueOnce(next);
+    choose(new File(['x'], 'next.macdisk'));
+    await waitFor(() => expect(hoisted.openWinAnimated).toHaveBeenCalledOnce());
+    await act(async () => { resume('bad data'); });
+    expect(hoisted.openWinAnimated).toHaveBeenCalledOnce();
+    expect(usePictureDisk.getState().pictures).toEqual(next);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('offers multiple photos in File and leaves application image drops alone', () => {
+    const { container } = renderDesktop();
+    const input = screen.getByLabelText('Import photos');
+    const choose = vi.spyOn(input, 'click').mockImplementation(() => {});
+    expect(input).toHaveAttribute('multiple');
+    fireEvent.keyDown(screen.getByText('File'), { key: 'ArrowDown' });
+    fireEvent.click(screen.getByRole('button', { name: 'Import Photos…' }));
+    expect(choose).toHaveBeenCalledOnce();
+    const target = document.createElement('div');
+    target.dataset.windowId = 'ditherStudio';
+    container.querySelector('[data-desktop]')!.appendChild(target);
+    expect(fireEvent.drop(target, { dataTransfer: { files: [new File(['x'], 'cover.png')] } })).toBe(true);
+    expect(hoisted.openWinAnimated).not.toHaveBeenCalled();
+  });
+
+  test('validates a replacement before asking to end an active exhibition', async () => {
+    const old = [{ name: 'old.png', dataUrl: 'data:image/png;base64,abc' }];
+    const next = [{ name: 'new.png', dataUrl: 'data:image/png;base64,def' }];
+    usePictureDisk.getState().insert(old);
+    usePictureDisk.getState().exhibit();
+    hoisted.fsState.items.scrapbook = {
+      id: 'scrapbook', type: 'app', app: 'scrapbook', name: 'Scrapbook',
+    };
+    vi.spyOn(diskFiles, 'readDisk')
+      .mockRejectedValueOnce(new Error('Damaged file'))
+      .mockResolvedValue(next);
+    const { container } = renderDesktop();
+    const desktop = container.querySelector('[data-desktop]')!;
+    const drop = () => fireEvent.drop(desktop, {
+      dataTransfer: { files: [new File(['test'], 'Studio.MACDISK')] },
+    });
+    drop();
+    fireEvent.click(await screen.findByRole('button', { name: 'OK' }));
+    expect(usePictureDisk.getState().pictures).toEqual(old);
+    drop();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(usePictureDisk.getState().exhibition?.[0].name).toBe('old.png');
+    expect(hoisted.openWinAnimated).not.toHaveBeenCalled();
+    drop();
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+    expect(hoisted.openWinAnimated).toHaveBeenCalledWith(expect.objectContaining({ id: 'scrapbook' }));
+    expect(usePictureDisk.getState()).toMatchObject({
+      exhibition: null, pictures: next, previewRequested: true,
+    });
   });
 
   test('background click removes active and unfocuses', () => {
@@ -312,6 +429,28 @@ describe('Desktop', () => {
     expect(hoisted.openWinAnimated).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'welcome', title: 'Welcome to This Macintosh' }),
     );
+  });
+
+  test('an invitation skips the first welcome without marking onboarding as seen', async () => {
+    vi.stubEnv('VITE_WORK_INDEX_URL', 'https://work.example');
+    useOnboarding.setState({ seen: false });
+    history.replaceState(null, '', '/#studio-v1?print=recipe');
+    try {
+      const { unmount } = renderDesktop();
+      await waitFor(() => expect(document.querySelector('iframe')).toBeInTheDocument());
+      expect(hoisted.openWinAnimated).not.toHaveBeenCalled();
+      expect(useOnboarding.getState().seen).toBe(false);
+      fireEvent.error(document.querySelector('iframe')!);
+      expect(screen.getByRole('dialog', { name: 'Picture Disk' })).toHaveTextContent('File → Insert Disk');
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      unmount();
+      renderDesktop();
+      expect(hoisted.openWinAnimated).toHaveBeenCalledWith(expect.objectContaining({ id: 'welcome' }));
+    } finally {
+      history.replaceState(null, '', '/');
+      vi.unstubAllEnvs();
+    }
   });
 
   test('does not open welcome after it was seen', () => {

@@ -44,6 +44,16 @@ describe('MacPromptDialog', () => {
     expect(handleConfirm).toHaveBeenCalledWith('new value');
   });
 
+  it('keeps focus in the prompt and cancels from the buttons', async () => {
+    const onCancel = vi.fn();
+    render(<MacPromptDialog {...defaultProps} onCancel={onCancel} />);
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus();
+    await userEvent.keyboard('[Escape]');
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
   it('calls onCancel when Escape is pressed', async () => {
     const handleCancel = vi.fn();
     render(<MacPromptDialog {...defaultProps} onCancel={handleCancel} />);
@@ -61,9 +71,23 @@ describe('MacPromptDialog', () => {
     expect(okButton).toBeDisabled();
   });
 
+  it('keeps an imported name intact and requires a supported replacement to confirm', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(<MacPromptDialog {...defaultProps} initialValue="Имя.ttf" onConfirm={onConfirm} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue("Имя.ttf");
+    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
+    await user.keyboard('{Enter}');
+    expect(onConfirm).not.toHaveBeenCalled();
+    await user.paste('New.ttf');
+    await user.keyboard('{Enter}');
+    expect(onConfirm).toHaveBeenCalledWith('New.ttf');
+  });
+
   it('renders with dialog role and aria-modal', () => {
-    const { container } = render(<MacPromptDialog {...defaultProps} />);
-    const dialog = container.querySelector('[role="dialog"]');
+    render(<MacPromptDialog {...defaultProps} />);
+    const dialog = screen.getByRole('dialog');
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute('aria-modal', 'true');
   });

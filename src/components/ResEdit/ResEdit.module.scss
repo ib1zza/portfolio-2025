@@ -65,6 +65,11 @@
     white-space: nowrap;
   }
 
+  &:focus-visible {
+    outline: var(--window-line-size, 2px) dotted currentColor;
+    outline-offset: calc(-2 * var(--window-line-size, 2px));
+  }
+  &:active,
   &.selected {
     filter: invert(1);
   }

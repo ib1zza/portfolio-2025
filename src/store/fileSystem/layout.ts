@@ -3,6 +3,7 @@ import { getStageSize } from "../../utils/stageViewport";
 import { isMobilePointerMode } from "../../constants/responsive";
 import { getTopbarHeight } from "../../constants/windowLayout";
 import type { FileSystemItem, Position } from "./types";
+import { studioApps } from "./studioApps";
 import { getChildItems } from "./types";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -85,7 +86,9 @@ export const ROOT_FOLDER_ITEM_IDS: readonly string[] = [
 ];
 
 export const APPLICATION_ITEM_IDS: readonly string[] = [
+  "finderHeights",
   "iconPainter",
+  ...studioApps.map((app) => app.id),
   "ditherStudio",
   "modelViewer",
   "badgeGenerator",

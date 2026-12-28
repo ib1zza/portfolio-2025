@@ -115,6 +115,21 @@ Read-only catalog of cursors, fonts, dialogs, dither code, and Finder icons (`sr
 
 Clippings from Dither Studio, Icon Painter, and the camera. Persist key: `portfolio-2025-scrapbook`. Supports clipboard copy and drag-out as a generated Finder file.
 
+In Dither Studio, choose **Copy to Scrapbook** to open the new picture. **Slide Show…** starts with the selected picture. On a desktop with WebGL 2 the room projects the picture above the Macintosh. **Full image** switches to a flat view, also used on touch screens or if the renderer fails. Use arrows or swipe in flat view. Esc returns to the previous view. The show leaves the Terminal exit sequence and secret progress alone.
+
+**Light Table…** orders pictures with ↑ and ↓. Minus moves a picture to the shelf without deleting the original. Plus adds it back. The tray stores only IDs under `portfolio-2025-scrapbook-tray-v1`. **Use all** restores Scrapbook order. **Play tray** starts at the first included picture. **Contact Sheet PNG** downloads a numbered one-bit proof of that selection. The system memo stays out of slides and sheets.
+
+### Print Lab, Clockwork and Finder Heights
+
+Open these apps from the Apple menu or Applications. Each runs in a movable, resizable desktop window. Click a menu title to keep it open or hold the mouse button and release it over a command. Closing an app opened from Finder Heights returns you to the same part of town.
+
+- **Print Lab** (`/print-lab`) offers Neva Nights, Wire Knot and Type Echo. Drag the print to steer the scene. **Save PNG** downloads the frame. **Save strip** prints three phases side by side, with the current frame in the middle. **Copy to Scrapbook** saves a copy for projection.
+- **Clockwork** (`/clockwork`) runs Twin drive, Orrery and Cascade. Draw rails, rotate gravity, slow the motion or rewind it. **Loop** or L replays the last eight seconds. Play and Pause control playback, and editing a recorded frame stops the loop.
+- **Finder Heights** (`/finder-heights`) connects nine stops by tram and ferry. On the map, use the wheel or pinch to zoom at the pointer. Drag to pan and choose Map again to reset. Click a building to inspect it. Click again to open the app.
+  - Choose **Walk** or press W to enter the street. Use WASD to move, Shift to run and drag to turn. On touchscreens, steer with the stick and use a second finger to look around. E or Enter activates the door or tram in view. Return to Map and choose the compass marker to resume the same walk.
+  - In **Tram**, look around by dragging and press E to get off at the platform or request the next stop. Choose **Ferry** to follow the boat from above. Esc goes back through the stop, map and desktop.
+  - **Save postcard** downloads a PNG. **Copy postcard to Scrapbook** adds the framed picture to your album and opens it. Both commands are in the File menu. A link such as `/finder-heights?ride=Walk&stop=about&night=1` starts at the same address after dark. When WebGL2 is unavailable the original 2D view remains usable.
+
 ### Space Invaders
 
 **Location:** `src/components/SpaceInvaders/`

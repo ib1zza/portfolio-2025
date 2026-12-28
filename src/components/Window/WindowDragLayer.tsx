@@ -79,11 +79,15 @@ export const WindowDragLayer = memo(function WindowDragLayer({
     focusOwner();
   };
 
+  const positionAt = ({ x, y }: PanInfo["offset"]) =>
+    getContainedPosition({ x: position.x + x, y: position.y + y }, size);
+
   const handleDragProxy = (
     _event: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo,
   ) => {
-    scheduleDragOffset({ x: info.offset.x, y: info.offset.y });
+    const next = positionAt(info.offset);
+    scheduleDragOffset({ x: next.x - position.x, y: next.y - position.y });
   };
 
   const handleDragEndProxy = (
@@ -97,16 +101,7 @@ export const WindowDragLayer = memo(function WindowDragLayer({
 
     setIsDraggingProxy(false);
     setCurrentDragOffset({ x: 0, y: 0 });
-    moveWindow(
-      id,
-      getContainedPosition(
-        {
-          x: position.x + info.offset.x,
-          y: position.y + info.offset.y,
-        },
-        size,
-      ),
-    );
+    moveWindow(id, positionAt(info.offset));
     focusOwner();
   };
 
@@ -144,8 +139,9 @@ export const WindowDragLayer = memo(function WindowDragLayer({
           style={{
             zIndex: isFocused ? Z_INDEX.windowProxy : zIndex + 1,
             position: "absolute",
-            left: position.x + currentDragOffset.x,
-            top: position.y + currentDragOffset.y,
+            left: position.x,
+            top: position.y,
+            transform: `translate3d(${currentDragOffset.x}px, ${currentDragOffset.y}px, 0)`,
             width: size.width,
             height: size.height,
           }}

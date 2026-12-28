@@ -39,7 +39,14 @@ export const HEADER_MENU_Y = 64;
  */
 export const SUBTITLE_UNDERLINE_WIDTH = 1200;
 
+export interface Projection {
+  clip: { dataUrl: string; name: string };
+  next: () => void;
+  onError: () => void;
+}
+
 interface ProjectorScreenProps {
+  projection?: Projection;
   slides?: CreditSlide[];
   debug?: ExitSceneProjectorDebug;
   frameInset?: number;
@@ -261,6 +268,7 @@ function renderSlide(
 }
 
 export function ProjectorScreen({
+  projection,
   slides = CREDITS_SLIDES,
   debug = DEFAULT_EXIT_SCENE_DEBUG.projector,
   frameInset: frameInsetProp,
@@ -293,8 +301,38 @@ export function ProjectorScreen({
 
   useEffect(() => () => texture.dispose(), [texture]);
 
-  // Initial draw and font load sync
+  const image = projection?.clip;
+  const onError = projection?.onError;
   useEffect(() => {
+    if (!image) return;
+    const picture = new Image();
+    picture.onload = () => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return onError?.();
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(26, 26, canvas.width - 52, canvas.height - 52);
+      const ratio = Math.min((canvas.width - 120) / picture.width, (canvas.height - 180) / picture.height);
+      const w = Math.round(ratio * picture.width);
+      const h = Math.round(ratio * picture.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(picture, Math.round((canvas.width - w) / 2), Math.round((canvas.height - h - 60) / 2), w, h);
+      ctx.fillStyle = "#111";
+      ctx.textAlign = "center";
+      ctx.font = "44px 'ChiKareGo2', monospace";
+      ctx.fillText(image.name, canvas.width / 2, canvas.height - 62, canvas.width - 140);
+      texture.needsUpdate = true;
+      invalidate();
+    };
+    picture.onerror = () => onError?.();
+    picture.src = image.dataUrl;
+    return () => { picture.onload = picture.onerror = null; };
+  }, [canvas, image, invalidate, onError, texture]);
+
+  useEffect(() => {
+    if (image) return;
     const draw = () => {
       const ctx = canvas.getContext("2d");
       if (!ctx || slides.length === 0) return;
@@ -319,7 +357,7 @@ export function ProjectorScreen({
         draw();
       });
     }
-  }, [canvas, frameInset, invalidate, slideIndex, slides, texture, verificationCode]);
+  }, [image, canvas, frameInset, invalidate, slideIndex, slides, texture, verificationCode]);
 
   const goToNext = useCallback(() => {
     if (slides.length <= 1) return;
@@ -339,6 +377,7 @@ export function ProjectorScreen({
 
   // Arrow keys navigation
   useEffect(() => {
+    if (image) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         e.key === "ArrowRight" ||
@@ -360,7 +399,7 @@ export function ProjectorScreen({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [goToNext, goToPrev]);
+  }, [image, goToNext, goToPrev]);
 
   // Animation frame for smooth slide fade
   useFrame(() => {
@@ -394,7 +433,8 @@ export function ProjectorScreen({
 
   const handleScreenClick = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
-    goToNext();
+    if (projection) projection.next();
+    else goToNext();
   };
 
   const [posX, posY, posZ] = debug.position;

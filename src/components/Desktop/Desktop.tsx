@@ -1,6 +1,10 @@
 import s from "./Desktop.module.scss";
 import { Topbar } from "../Topbar";
+import { useDiskDrive } from "./useDiskDrive";
+import { useStudioInvite } from "./useStudioInvite";
+import { MacAlertDialog } from "../UIKit/MacAlertDialog";
 import { getChildItems, useFileSystem } from "../../store/useFileSystem";
+import { openFinderLink, studioApps } from "../../store/fileSystem/studioApps";
 import {
   getItemWindowOpenConfig,
   resolveFileSystemItem,
@@ -8,7 +12,7 @@ import {
 import { getFinderIconType } from "../Folder/getFinderIconType";
 import { useWindowManager } from "../../store/useWindowManager";
 import Folder from "../Folder";
-import { Suspense, useCallback, useEffect, useRef, type MouseEventHandler } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, type MouseEventHandler } from "react";
 import { useShallow } from "zustand/react/shallow";
 import {
   WindowOpenAnimationProvider,
@@ -16,16 +20,18 @@ import {
 } from "../WindowOpenAnimation";
 import { EasterEggProvider } from "../../features/easter-eggs/EasterEggProvider";
 import { useEasterEggs } from "../../features/easter-eggs/EasterEggContext";
+import { isTourReadme } from "../../features/desktop-tour/stops";
+import { DesktopTour } from "../../features/desktop-tour/DesktopTour";
 import { BalloonHelp } from "../../features/balloon-help/BalloonHelp";
 import { useOnboarding } from "../../features/onboarding/useOnboarding";
 import { SystemDialogHost } from "../SystemDialogs/SystemDialogHost";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
+import { appPath } from "../../utils/appPath";
 import { OpenedPattern } from "../Folder/FinderIcons/OpenedPattern";
 import {
   getFileSystemItemIdFromPath,
   getItemPathFromId,
   isExitSceneTestPath,
-  isStandaloneRoutePath,
 } from "../../utils/routing";
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -50,6 +56,10 @@ const waitForBootLoaderGone = (onReady: () => void) => {
   observer.observe(document.body, { childList: true, subtree: true });
   return () => observer.disconnect();
 };
+
+const ownsWindowKeys = (id?: string | null) =>
+  id === "finderHeights" || id === "badgeShare" || id === "hapticsTester" ||
+  studioApps.some((app) => app.id === id);
 
 const isEditableTarget = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false;
@@ -209,6 +219,8 @@ const getNextSpatialItem = (
 };
 
 function DesktopContent() {
+  const diskDrive = useDiskDrive();
+  const { invited, failed, dismiss } = useStudioInvite();
   const removeActive = useFileSystem((state) => state.removeActive);
   const setActive = useFileSystem((state) => state.setActive);
   const activeItemId = useFileSystem((state) => state.activeItemId);
@@ -260,11 +272,6 @@ function DesktopContent() {
   // 1. URL to Window (On Mount)
   useEffect(() => {
     const path = initialPathRef.current;
-    if (isStandaloneRoutePath(path)) {
-      hasRoutedRef.current = true;
-      return;
-    }
-
     if (isExitSceneTestPath(path)) {
       hasRoutedRef.current = true;
       return;
@@ -287,6 +294,10 @@ function DesktopContent() {
     const { preferredSize, windowOptions } = getItemWindowOpenConfig(resolved);
 
     const timer = setTimeout(() => {
+      if (location.pathname !== path) {
+        hasRoutedRef.current = true;
+        return;
+      }
       openWindowAnimated({
         id: resolved.id,
         title: resolved.name,
@@ -305,10 +316,9 @@ function DesktopContent() {
 
   useEffect(() => {
     const path = initialPathRef.current;
-    if (isStandaloneRoutePath(path)) return;
     if (isExitSceneTestPath(path)) return;
     if (getFileSystemItemIdFromPath(path)) return;
-    if (useOnboarding.getState().seen) return;
+    if (invited || useOnboarding.getState().seen) return;
 
     return waitForBootLoaderGone(() => {
       if (useOnboarding.getState().seen) return;
@@ -327,27 +337,62 @@ function DesktopContent() {
         setActive(target.id);
       }
     });
-  }, [itemsMap, openWindowAnimated, setActive]);
+  }, [invited, itemsMap, openWindowAnimated, setActive]);
 
   // 2. Window to URL (On Change)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!hasRoutedRef.current) return;
 
     const currentPath = window.location.pathname;
-    if (isStandaloneRoutePath(currentPath)) return;
     if (isExitSceneTestPath(currentPath)) return;
 
     if (focusedWindowId) {
-      const targetPath = `/${getItemPathFromId(focusedWindowId)}`;
+      const targetPath = appPath(getItemPathFromId(focusedWindowId));
       if (currentPath !== targetPath) {
-        window.history.pushState(null, "", targetPath);
+        if (getFileSystemItemIdFromPath(currentPath) === focusedWindowId) {
+          window.history.replaceState(window.history.state, "", targetPath + window.location.search + window.location.hash);
+        } else {
+          window.history.pushState(null, "", targetPath);
+        }
       }
     } else {
-      if (currentPath !== "/") {
-        window.history.pushState(null, "", "/");
+      if (currentPath !== appPath()) {
+        window.history.pushState({ unfocused: true }, "", appPath());
       }
     }
   }, [focusedWindowId]);
+
+  useEffect(() => {
+    const isImageWorkspace = (id?: string | null) =>
+      id === "scrapbook" || id === "ditherStudio" || id === "modelViewer";
+    const isRoutedWindow = (id?: string | null) =>
+      ownsWindowKeys(id) || isTourReadme(id) || isImageWorkspace(id);
+    const restoreWindow = (event: PopStateEvent) => {
+      const manager = useWindowManager.getState();
+      const id = getFileSystemItemIdFromPath(location.pathname);
+      const current = manager.focusedWindowId;
+      if (!isRoutedWindow(id) && !isRoutedWindow(current)) return;
+      if (!id) {
+        if (current && !event.state?.unfocused && !isImageWorkspace(current)) {
+          manager.closeWindow(current);
+        }
+        manager.unfocusAll();
+        removeActive();
+        return;
+      }
+      const item = useFileSystem.getState().items[id];
+      if (!item || item.type === "link") return;
+      if (manager.windows[id]) {
+        manager.focusWindow(id, event.state?.fromFinder && current && current !== id ? current : undefined);
+      } else {
+        const { preferredSize, windowOptions } = getItemWindowOpenConfig(item);
+        manager.openWindow(id, item.name, id, undefined, preferredSize, manager.focusedWindowId, windowOptions);
+      }
+      setActive(id);
+    };
+    window.addEventListener("popstate", restoreWindow);
+    return () => window.removeEventListener("popstate", restoreWindow);
+  }, [removeActive, setActive]);
 
   // 3. Keep desktop icons and open windows strictly within screen bounds on resize & fullscreen
   useEffect(() => {
@@ -440,13 +485,13 @@ function DesktopContent() {
       return;
     }
 
-    if (item.type === "link") {
-      window.open(item.href, "_blank", "noopener,noreferrer");
+    const resolved = resolveFileSystemItem(items, item);
+    if (resolved.type === "link") {
+      openFinderLink(resolved);
       setActive(item.id);
       return;
     }
 
-    const resolved = resolveFileSystemItem(items, item);
     const { preferredSize, windowOptions } = getItemWindowOpenConfig(resolved);
 
     const sourceElement = document.querySelector<HTMLElement>(
@@ -474,7 +519,9 @@ function DesktopContent() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (isEditableTarget(event.target)) return;
+      if (event.defaultPrevented || isEditableTarget(event.target) || ownsWindowKeys(focusedWindowId)) return;
+      if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
+      if (event.target instanceof Element && event.target.closest("button, a[href], [role=menuitem]")) return;
 
       if (event.key === "Escape") {
         removeActive();
@@ -532,11 +579,19 @@ function DesktopContent() {
       ref={desktopRef}
       data-desktop=""
       onClick={handleBgClick}
+      onDragOver={diskDrive.onDragOver}
+      onDrop={diskDrive.onDrop}
     >
       <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }}>
         <OpenedPattern id="opened-pattern" />
       </svg>
-      <Topbar />
+      <Topbar onInsertDisk={diskDrive.pickDisk} />
+      {diskDrive.controls}
+      {failed && (
+        <MacAlertDialog title="Picture Disk" hideCancel onCancel={dismiss} onConfirm={dismiss}>
+          Could not open this exhibition. Try the link again or choose File → Insert Disk… to open a .macdisk file.
+        </MacAlertDialog>
+      )}
 
       {/* Папки на рабочем столе */}
       {desktopItems.map((item) =>
@@ -569,6 +624,7 @@ function DesktopContent() {
           </Suspense>
         );
       })}
+      <DesktopTour desktop={desktopRef} />
       <BalloonHelp />
       <SystemDialogHost />
     </div>

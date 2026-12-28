@@ -9,6 +9,10 @@
   background: $white;
   user-select: none;
 
+  &[data-inactive] > * {
+    pointer-events: none;
+  }
+
   @include mobile-touch {
     grid-template-columns: 1fr;
     min-width: 0;

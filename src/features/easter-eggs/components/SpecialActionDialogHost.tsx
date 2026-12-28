@@ -1,7 +1,6 @@
-import clsx from "clsx";
-import { memo, useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useState } from "react";
 
-import { MacButton, MacProgress } from "../../../components/UIKit";
+import { MacAlertDialog, MacProgress } from "../../../components/UIKit";
 import type { SpecialAction } from "../EasterEggContext";
 import s from "./SpecialActionDialogHost.module.scss";
 
@@ -10,53 +9,20 @@ interface SpecialActionDialogHostProps {
   onClose: () => void;
 }
 
-interface DialogFrameProps {
-  buttons: ReactNode;
-  children: ReactNode;
-  title: string;
-  className?: string;
-}
-
 const RESULT_MESSAGES: Record<"calibrate-inspiration", string> = {
   "calibrate-inspiration": "Inspiration levels nominal.",
 };
-
-const DialogFrame = ({
-  buttons,
-  children,
-  title,
-  className,
-}: DialogFrameProps) => (
-  <div className={s.backdrop} role="dialog" aria-modal="true" aria-label={title}>
-    <section
-      className={clsx(s.dialog, className)}
-      onMouseDown={(event) => event.stopPropagation()}
-    >
-      <div className={s.titleBar}>
-        <div className={s.titleLines} aria-hidden="true" />
-        <div className={s.title}>{title}</div>
-        <div className={s.titleLines} aria-hidden="true" />
-      </div>
-      <div className={s.body}>{children}</div>
-      <footer className={s.buttons}>{buttons}</footer>
-    </section>
-  </div>
-);
 
 const IncreaseCreativityDialog = ({ onClose }: { onClose: () => void }) => {
   const [percent] = useState(() => Math.floor(Math.random() * 100) + 1);
 
   return (
-    <DialogFrame
+    <MacAlertDialog
       title="Increase Creativity"
-      buttons={
-        <MacButton variant="default" onClick={onClose}>
-          OK
-        </MacButton>
-      }
+      hideCancel onCancel={onClose} onConfirm={onClose}
     >
       <p>{`Creativity increased by ${percent}%.`}</p>
-    </DialogFrame>
+    </MacAlertDialog>
   );
 };
 
@@ -77,15 +43,12 @@ const DefragmentRealityDialog = ({ onClose }: { onClose: () => void }) => {
   }, []);
 
   return (
-    <DialogFrame
+    <MacAlertDialog
       title="Defragment Reality"
-      buttons={
-        progress === 100 ? (
-          <MacButton variant="default" onClick={onClose}>
-            OK
-          </MacButton>
-        ) : null
-      }
+      hideCancel
+      confirmDisabled={progress < 100}
+      onCancel={onClose}
+      onConfirm={onClose}
     >
       {progress === 100 ? (
         <p>Reality optimized successfully.</p>
@@ -99,7 +62,7 @@ const DefragmentRealityDialog = ({ onClose }: { onClose: () => void }) => {
           />
         </>
       )}
-    </DialogFrame>
+    </MacAlertDialog>
   );
 };
 
@@ -108,33 +71,24 @@ const RebootUniverseDialog = ({ onClose }: { onClose: () => void }) => {
 
   if (hasContinued) {
     return (
-      <DialogFrame
+      <MacAlertDialog
         title="Reboot Universe"
-        buttons={
-          <MacButton variant="default" onClick={onClose}>
-            OK
-          </MacButton>
-        }
+        hideCancel onCancel={onClose} onConfirm={onClose}
       >
         <p>Universe reboot postponed.</p>
-      </DialogFrame>
+      </MacAlertDialog>
     );
   }
 
   return (
-    <DialogFrame
+    <MacAlertDialog
       title="Reboot Universe"
-      buttons={
-        <>
-          <MacButton onClick={onClose}>Cancel</MacButton>
-          <MacButton variant="default" onClick={() => setHasContinued(true)}>
-            Continue
-          </MacButton>
-        </>
-      }
+      confirmLabel="Continue"
+      onCancel={onClose}
+      onConfirm={() => setHasContinued(true)}
     >
       <p>Unsaved civilizations may be lost.</p>
-    </DialogFrame>
+    </MacAlertDialog>
   );
 };
 
@@ -155,15 +109,11 @@ export const SpecialActionDialogHost = memo(function SpecialActionDialogHost({
   }
 
   return (
-    <DialogFrame
+    <MacAlertDialog
       title="Calibrate Inspiration"
-      buttons={
-        <MacButton variant="default" onClick={onClose}>
-          OK
-        </MacButton>
-      }
+      hideCancel onCancel={onClose} onConfirm={onClose}
     >
       <p>{RESULT_MESSAGES[action]}</p>
-    </DialogFrame>
+    </MacAlertDialog>
   );
 });

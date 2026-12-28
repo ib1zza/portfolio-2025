@@ -52,7 +52,7 @@ export interface SystemItem extends BaseItem {
 export interface LinkItem extends BaseItem {
   type: "link";
   href: string;
-  icon: "vk" | "telegram" | "email" | "github";
+  icon: "vk" | "telegram" | "email" | "github" | "file-image" | "watch";
 }
 
 export interface AliasItem extends BaseItem {
@@ -65,8 +65,13 @@ export interface AppItem extends BaseItem {
   app:
     | "icon-painter"
     | "dither-studio"
+    | "print-lab"
+    | "clockwork"
+    | "finder-heights"
     | "model-viewer"
     | "badge-generator"
+    | "badge"
+    | "haptics-tester"
     | "audio-player"
     | "video-player"
     | "space-invaders"

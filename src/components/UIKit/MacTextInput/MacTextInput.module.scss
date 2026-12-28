@@ -1,16 +1,57 @@
+.hint {
+  @include textTitle(min(#{ui(14px)}, 5.5vw), 1.15);
+  position: fixed;
+  z-index: 10031;
+  top: max(4px, env(safe-area-inset-top));
+  inset-inline: 0;
+  width: fit-content;
+  max-width: calc(100vw - 16px);
+  margin-inline: auto;
+  padding: ui(3px) ui(8px);
+  text-align: center;
+  pointer-events: none;
+  color: $white;
+  background: $black;
+}
+
 .input {
   @include textTitle(var(--control-title-font-size), ui(18px));
   width: 100%;
   height: var(--mac-input-height);
   border: $border;
   border-radius: 0;
-  padding: 0 ui(5px) ui(2px);
+  padding: 0 ui(4px) ui(1px);
   color: $black;
   background: $white;
-  outline: 0;
+
+  &::placeholder {
+    color: inherit;
+    opacity: 0.6;
+  }
+
+  @media (forced-colors: none) {
+    filter: grayscale(1) contrast(3);
+    outline: 0;
+
+    &:disabled {
+      opacity: 1;
+      filter: grayscale(1);
+      color: $disabled-ink;
+      -webkit-text-fill-color: currentColor;
+
+      &::placeholder {
+        opacity: 1;
+      }
+    }
+  }
 
   &:focus {
     color: $white;
     background: $black;
+
+    &::selection {
+      color: $black;
+      background: $white;
+    }
   }
 }

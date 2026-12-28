@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { canUseMediaKey } from "../../utils/mediaKeys";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 
@@ -30,6 +31,8 @@ export const VideoPlayer = memo(function VideoPlayer({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.8);
   const [loop, setLoop] = useState(true);
+  const volumeRef = useRef(volume);
+  const loopRef = useRef(loop);
   const [isDragging, setIsDragging] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [ditherMode, setDitherMode] = useState<DitherMode>("bayer");
@@ -96,8 +99,8 @@ export const VideoPlayer = memo(function VideoPlayer({
 
       video.muted = false;
       video.src = url;
-      video.volume = volume;
-      video.loop = loop;
+      video.volume = volumeRef.current;
+      video.loop = loopRef.current;
       video.load();
 
       if (displayRef.current) {
@@ -111,7 +114,7 @@ export const VideoPlayer = memo(function VideoPlayer({
       setIsPlaying(false);
       setIsInitialized(true);
     },
-    [loop, volume],
+    [],
   );
 
   const loadFile = useCallback(
@@ -164,16 +167,27 @@ export const VideoPlayer = memo(function VideoPlayer({
     setCurrentTime(0);
   }, []);
 
+  const handleLoopToggle = useCallback(() => {
+    const video = videoRef.current;
+    const nextLoop = !loop;
+    if (video) {
+      video.loop = nextLoop;
+    }
+    loopRef.current = nextLoop;
+    setLoop(nextLoop);
+  }, [loop]);
+
   const controlsMenu = useMemo(
     () => [
       {
         title: "Controls",
         submenu: [
-          { title: isPlaying ? "Pause" : "Play", action: () => void handlePlayPause() },
-          { title: "Stop", action: handleStop },
+          { title: isPlaying ? "Pause" : "Play", action: () => void handlePlayPause(), disabled: !isInitialized },
+          { title: "Stop", action: handleStop, disabled: !isInitialized },
           {
             title: "Loop",
-            action: () => setLoop((current) => !current),
+            action: handleLoopToggle,
+            disabled: !isInitialized,
             checked: loop,
           },
           {
@@ -184,7 +198,7 @@ export const VideoPlayer = memo(function VideoPlayer({
         ],
       },
     ],
-    [handlePlayPause, handleStop, invert, isPlaying, loop],
+    [handlePlayPause, handleStop, handleLoopToggle, isInitialized, invert, isPlaying, loop],
   );
 
   useFocusedAppMenu(windowId, controlsMenu);
@@ -202,17 +216,9 @@ export const VideoPlayer = memo(function VideoPlayer({
     if (video) {
       video.volume = value;
     }
+    volumeRef.current = value;
     setVolume(value);
   }, []);
-
-  const handleLoopToggle = useCallback(() => {
-    const video = videoRef.current;
-    const nextLoop = !loop;
-    if (video) {
-      video.loop = nextLoop;
-    }
-    setLoop(nextLoop);
-  }, [loop]);
 
   useEffect(() => {
     if (!fileUrl) return;
@@ -339,21 +345,17 @@ export const VideoPlayer = memo(function VideoPlayer({
   }, [showOriginal, videoUrl, syncDisplay]);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement
-      )
-        return;
-      if (event.code === "Space") {
-        event.preventDefault();
-        handlePlayPause();
-      }
-    };
+    if (!isActive || !isInitialized) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.code !== "Space" || !canUseMediaKey(event)) return;
+      if (event.target instanceof Element && event.target.closest('button, [role="button"], a[href]')) return;
+      event.preventDefault();
+      if (!event.repeat) void handlePlayPause();
+    }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handlePlayPause]);
+  }, [handlePlayPause, isActive, isInitialized]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -421,6 +423,7 @@ export const VideoPlayer = memo(function VideoPlayer({
             <div className={s.originalWrap}>
               <video
                 ref={displayRef}
+                muted
                 src={videoUrl}
                 className={s.originalVideo}
                 playsInline
@@ -463,13 +466,13 @@ export const VideoPlayer = memo(function VideoPlayer({
               </MacButton>
               <MacButton onClick={handleStop}>Stop</MacButton>
               <div className={s.secondaryTransportControls}>
-                <button
-                  className={clsx(s.toggleBtn, loop && s.active)}
+                <MacButton
+                  className={s.toggleBtn} aria-pressed={loop}
                   type="button"
                   onClick={handleLoopToggle}
                 >
                   Loop
-                </button>
+                </MacButton>
                 <MacButton onClick={handleOpenClick}>Open</MacButton>
               </div>
             </div>
@@ -509,20 +512,20 @@ export const VideoPlayer = memo(function VideoPlayer({
                   }
                 />
               )}
-              <button
-                className={clsx(s.toggleBtn, invert && s.active)}
+              <MacButton
+                className={s.toggleBtn} aria-pressed={invert}
                 type="button"
                 onClick={handleInvertToggle}
               >
                 Invert
-              </button>
-              <button
-                className={clsx(s.toggleBtn, s.mobileHidden, showOriginal && s.active)}
+              </MacButton>
+              <MacButton
+                className={clsx(s.toggleBtn, s.mobileHidden)} aria-pressed={showOriginal}
                 type="button"
                 onClick={handleShowOriginalToggle}
               >
                 Original
-              </button>
+              </MacButton>
             </div>
           </div>
         )}

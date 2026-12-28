@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
 
@@ -26,7 +26,22 @@ interface AnimationFrame {
   key: string;
   from: WindowInstance["position"] & WindowInstance["size"];
   to: WindowInstance["position"] & WindowInstance["size"];
+  finishDoorTransition?: () => void;
 }
+
+interface PendingOpen {
+  id: string;
+  key: string;
+  position: WindowInstance["position"];
+  cancel: () => void;
+}
+
+interface LiveSource {
+  openerWindowId: string;
+  measure: () => DOMRect | null;
+}
+
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const rectToBounds = (rect: DOMRect) => {
   const stage = getStageViewport();
@@ -71,7 +86,24 @@ export function WindowOpenAnimationProvider({
   const closeWindow = useWindowManager((state) => state.closeWindow);
   const { startCursorOverride } = useCursor();
   const [animations, setAnimations] = useState<AnimationFrame[]>([]);
-  const pendingOpenPositionsRef = useRef<WindowInstance["position"][]>([]);
+  const pendingOpens = useRef<PendingOpen[]>([]);
+  const sources = useRef(new Map<string, LiveSource>());
+
+  const cancelPendingOpens = useCallback(() => {
+    const pending = pendingOpens.current;
+    if (!pending.length) return;
+    pendingOpens.current = [];
+    for (const item of pending) item.cancel();
+    setAnimations((frames) => frames.filter((frame) => !pending.some((item) => item.key === frame.key)));
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("popstate", cancelPendingOpens, true);
+    return () => {
+      window.removeEventListener("popstate", cancelPendingOpens, true);
+      cancelPendingOpens();
+    };
+  }, [cancelPendingOpens]);
 
   const openWindowAnimated = useCallback(
     ({
@@ -85,10 +117,18 @@ export function WindowOpenAnimationProvider({
       windowOptions,
     }: OpenWindowAnimatedParams) => {
       const windowManager = useWindowManager.getState();
+      const measure = typeof sourceRect === "function" ? sourceRect : undefined;
+      const source = measure && openerWindowId ? { openerWindowId, measure } : undefined;
       if (windowManager.windows[id] || windowManager.openFileIds[id]) {
-        windowManager.focusWindow(id);
+        if (source) {
+          sources.current.set(id, source);
+          windowManager.focusWindow(id, source.openerWindowId);
+        } else {
+          windowManager.focusWindow(id);
+        }
         return;
       }
+      if (source && pendingOpens.current.some((item) => item.id === id)) return;
 
       const windowHistory = windowManager.windowHistory[id];
       const lastOpenId =
@@ -97,7 +137,7 @@ export function WindowOpenAnimationProvider({
         windowHistory?.position ??
         position ??
         getCascadedWindowPosition(
-          pendingOpenPositionsRef.current.at(-1) ??
+          pendingOpens.current.at(-1)?.position ??
             (lastOpenId
               ? windowManager.windows[lastOpenId]?.position
               : undefined),
@@ -113,62 +153,77 @@ export function WindowOpenAnimationProvider({
         width: targetBounds.width,
         height: targetBounds.height,
       };
-      pendingOpenPositionsRef.current = [
-        ...pendingOpenPositionsRef.current,
-        targetPosition,
-      ];
+      const open = () => {
+        if (source) sources.current.set(id, source);
+        else sources.current.delete(id);
+        openWindow(id, title, parentId, targetPosition, targetSize, openerWindowId, windowOptions);
+      };
+      if (reduceMotion()) {
+        open();
+        return;
+      }
       const animationKey = `${id}-${Date.now()}`;
       const releaseCursor = startCursorOverride("watch");
+      const door = measure?.();
+      const icon = typeof sourceRect === "function" ? null : sourceRect;
+      const complete = () => {
+        if (!pendingOpens.current.some((item) => item.key === animationKey)) return;
+        releaseCursor();
+        pendingOpens.current = pendingOpens.current.filter((item) => item.key !== animationKey);
+        setAnimations((frames) => frames.filter((frame) => frame.key !== animationKey));
+        open();
+      };
 
       setAnimations((currentAnimations) => [
         ...currentAnimations,
         {
           key: animationKey,
-          from: getStartBounds(sourceRect, targetBounds),
+          from: door ? rectToBounds(door) : getStartBounds(icon, targetBounds),
           to: targetBounds,
+          finishDoorTransition: door ? complete : undefined,
         },
       ]);
 
-      window.setTimeout(() => {
-        releaseCursor();
-        pendingOpenPositionsRef.current =
-          pendingOpenPositionsRef.current.filter(
-            (pendingPosition) => pendingPosition !== targetPosition,
-          );
-        setAnimations((currentAnimations) =>
-          currentAnimations.filter((animation) => animation.key !== animationKey)
-        );
-        openWindow(
-          id,
-          title,
-          parentId,
-          targetPosition,
-          targetSize,
-          openerWindowId,
-          windowOptions
-        );
-      }, WINDOW_OPEN_ANIMATION_DURATION_MS);
+      const timer = door ? undefined : window.setTimeout(complete, WINDOW_OPEN_ANIMATION_DURATION_MS);
+      pendingOpens.current.push({
+        id,
+        key: animationKey,
+        position: targetPosition,
+        cancel: () => {
+          window.clearTimeout(timer);
+          releaseCursor();
+        },
+      });
     },
     [openWindow, startCursorOverride]
   );
 
   const closeWindowAnimated = useCallback(
     (id: string) => {
-      const windowToClose = useWindowManager.getState().windows[id];
+      const { windows } = useWindowManager.getState();
+      const windowToClose = windows[id];
       if (!windowToClose) return;
+      const source = sources.current.get(id);
+      sources.current.delete(id);
+      if (reduceMotion()) {
+        closeWindow(id);
+        return;
+      }
 
       const renderedWindow = document.querySelector<HTMLElement>(
         `[data-window-id="${CSS.escape(id)}"]`
       );
       const renderedRect = renderedWindow?.getBoundingClientRect();
-      const destinationElement = document.querySelector<HTMLElement>(
-        `[data-finder-item-id="${windowToClose.fileId ?? id}"]`
-      );
-      const targetBounds = getStartBounds(
-        destinationElement?.getBoundingClientRect(),
+      const door = source && windows[source.openerWindowId] && source.openerWindowId === windowToClose.openerWindowId
+        ? source.measure() : null;
+      const targetBounds = door ? rectToBounds(door) : getStartBounds(
+        document.querySelector<HTMLElement>(
+          `[data-finder-item-id="${windowToClose.fileId ?? id}"]`
+        )?.getBoundingClientRect(),
         renderedRect ? rectToBounds(renderedRect) : windowToClose.size
       );
       const animationKey = `${id}-close-${Date.now()}`;
+      const complete = () => setAnimations((frames) => frames.filter((frame) => frame.key !== animationKey));
 
       setAnimations((currentAnimations) => [
         ...currentAnimations,
@@ -178,22 +233,19 @@ export function WindowOpenAnimationProvider({
             ? rectToBounds(renderedRect)
             : { ...windowToClose.position, ...windowToClose.size },
           to: targetBounds,
+          finishDoorTransition: door ? complete : undefined,
         },
       ]);
       closeWindow(id);
 
-      window.setTimeout(() => {
-        setAnimations((currentAnimations) =>
-          currentAnimations.filter((animation) => animation.key !== animationKey)
-        );
-      }, WINDOW_OPEN_ANIMATION_DURATION_MS);
+      if (!door) window.setTimeout(complete, WINDOW_OPEN_ANIMATION_DURATION_MS);
     },
     [closeWindow]
   );
 
   const value = useMemo(
-    () => ({ openWindowAnimated, closeWindowAnimated }),
-    [closeWindowAnimated, openWindowAnimated]
+    () => ({ openWindowAnimated, closeWindowAnimated, cancelPendingOpens }),
+    [closeWindowAnimated, openWindowAnimated, cancelPendingOpens]
   );
 
   return (
@@ -202,7 +254,8 @@ export function WindowOpenAnimationProvider({
       {animations.map((animation) => (
         <motion.div
           key={animation.key}
-          className={s.openWindowProxy}
+          className={animation.finishDoorTransition ? `${s.openWindowProxy} ${s.doorFrame}` : s.openWindowProxy}
+          onAnimationComplete={animation.finishDoorTransition}
           initial={{
             x: animation.from.x,
             y: animation.from.y,

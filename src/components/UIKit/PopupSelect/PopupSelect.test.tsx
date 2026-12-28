@@ -11,6 +11,84 @@ const options: PopupSelectOption<string>[] = [
 ];
 
 describe('PopupSelect', () => {
+  it('associates the label and current value with the trigger and the label with the menu', async () => {
+    render(<PopupSelect label="Theme" value="b" options={options} onChange={vi.fn()} />);
+    const user = userEvent.setup();
+    const button = screen.getByRole('button', { name: 'Theme Option B' });
+    await user.click(screen.getByText('Theme'));
+    const menu = screen.getByRole('listbox', { name: 'Theme' });
+    expect(button).toHaveAttribute('aria-controls', menu.id);
+    expect(screen.getByRole('option', { name: 'Option B' })).toHaveFocus();
+  });
+
+  it('skips disabled items and returns focus to the trigger after a keyboard selection', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const choices = options.map(option => ({ ...option, disabled: option.value === 'b' }));
+    render(<PopupSelect label="Theme" value="a" options={choices} onChange={onChange} />);
+    const button = screen.getByRole('button');
+    button.focus();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('option', { name: 'Option B' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Option C' })).toHaveFocus();
+    await user.keyboard('{ArrowUp}{End}{Home}');
+    expect(screen.getByRole('option', { name: 'Option A' })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard('{End}{Enter}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('c');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it('leaves the selection unchanged and keeps Escape inside the open menu', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const parentKey = vi.fn();
+    render(
+      <div onKeyDown={parentKey}>
+        <PopupSelect label="Theme" value="b" options={options} onChange={onChange} />
+      </div>,
+    );
+    const button = screen.getByRole('button');
+    await user.click(button);
+    await user.keyboard('{ArrowDown}{Escape}');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(parentKey).not.toHaveBeenCalled();
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard('{Escape}');
+    expect(parentKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on reverse Tab and continues to the preceding control', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button>Previous</button>
+        <PopupSelect label="Theme" value="b" options={options} onChange={vi.fn()} />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: /theme/i }));
+    await user.tab({ shift: true });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveFocus();
+  });
+
+  it('disables the trigger and closes its menu when disabled during selection', async () => {
+    const user = userEvent.setup();
+    const props = { label: 'Theme', value: 'a', options, onChange: vi.fn() };
+    const { rerender } = render(<PopupSelect {...props} />);
+    const button = screen.getByRole('button');
+    await user.click(button);
+    rerender(<PopupSelect {...props} disabled />);
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    rerender(<PopupSelect {...props} />);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    rerender(<PopupSelect {...props} options={[]} />);
+    expect(button).toBeDisabled();
+  });
+
   it('renders label and selected value', () => {
     render(<PopupSelect label="Theme" value="a" options={options} onChange={() => {}} />);
     expect(screen.getByText('Theme')).toBeInTheDocument();
@@ -135,24 +213,32 @@ describe('PopupSelect', () => {
     expect(screen.queryByText('Option B')).not.toBeInTheDocument();
   });
 
-  it('selects option on drag-and-release (pointerdown on trigger, pointerup on option)', async () => {
+  it('keeps the menu open when the first option covers the opening click', () => {
+    const handleChange = vi.fn();
+    render(<PopupSelect label="Theme" value="b" options={options} onChange={handleChange} />);
+    fireEvent.pointerDown(screen.getByRole('button'), { pointerType: 'mouse', clientY: 41 });
+    fireEvent.pointerUp(screen.getByRole('option', { name: 'Option A' }), { pointerType: 'mouse', clientY: 42 });
+    expect(screen.getByRole('listbox')).toBeVisible();
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it('opens on a completed tap and selects only on the next tap', async () => {
+    const handleChange = vi.fn();
+    render(<PopupSelect label="Theme" value="b" options={options} onChange={handleChange} />);
+    const user = userEvent.setup();
+    await user.pointer({ keys: '[TouchA>]', target: screen.getByRole('button') });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await user.pointer({ keys: '[/TouchA]' });
+    expect(handleChange).not.toHaveBeenCalled();
+    await user.pointer({ keys: '[TouchA]', target: screen.getByRole('option', { name: 'Option C' }) });
+    expect(handleChange).toHaveBeenCalledExactlyOnceWith('c');
+  });
+
+  it('selects an option on drag and release', () => {
     const handleChange = vi.fn();
     render(<PopupSelect label="Theme" value="a" options={options} onChange={handleChange} />);
-
-    const button = screen.getByRole('button', { name: /option a/i });
-    
-    // Simulate pointerdown with mouse on trigger
-    fireEvent.pointerDown(button, { pointerType: 'mouse', pointerId: 1 });
-    
-    // The menu should open
-    expect(screen.getByText('Option B')).toBeInTheDocument();
-    
-    const optionB = screen.getByText('Option B');
-    
-    // Simulate pointerup with mouse on option B
-    fireEvent.pointerUp(optionB, { pointerType: 'mouse', pointerId: 1 });
-    
-    // Should have called onChange
+    fireEvent.pointerDown(screen.getByRole('button'), { pointerType: 'mouse', clientY: 40 });
+    fireEvent.pointerUp(screen.getByText('Option B'), { pointerType: 'mouse', clientY: 68 });
     expect(handleChange).toHaveBeenCalledWith('b');
   });
 

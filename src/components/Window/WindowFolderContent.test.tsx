@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, test, describe, vi } from 'vitest';
 
 import type { FileSystemItem } from '../../store/useFileSystem';
+import { getCleanWindowPosition } from '../../store/fileSystem/layout';
 
 vi.mock('../../store/useFileSystem', () => ({
   useFileSystem: (selector: (s: { items: Record<string, FileSystemItem> }) => unknown) =>
@@ -54,6 +55,20 @@ function makeItem(
 }
 
 describe('WindowFolderContent', () => {
+  test('keeps an application at the saved origin when another app occupies its default slot', () => {
+    const secondSlot = getCleanWindowPosition(1);
+    const items = [
+      makeItem({ id: 'finderHeights', name: 'Finder Heights', type: 'app', position: secondSlot }),
+      makeItem({ id: 'iconPainter', name: 'Icon Painter', type: 'app', position: { x: 0, y: 0 } }),
+    ];
+    render(<WindowFolderContent childItems={items} parentWindowId="applications" constraintRef={constraintRef} />);
+
+    expect(screen.getByText('Icon Painter')).toHaveAttribute('data-x', '0');
+    expect(screen.getByText('Icon Painter')).toHaveAttribute('data-y', '0');
+    expect(screen.getByText('Finder Heights')).toHaveAttribute('data-x', String(secondSlot.x));
+    expect(screen.getByText('Finder Heights')).toHaveAttribute('data-y', String(secondSlot.y));
+  });
+
   test('renders folder type items', () => {
     const items: FileSystemItem[] = [
       makeItem({ id: 'docs', name: 'Documents', type: 'folder' }),

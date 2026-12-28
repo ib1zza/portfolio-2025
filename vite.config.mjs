@@ -5,6 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
+import { snapshotUrls, workbox } from "./scripts/offline.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,6 +21,10 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     base,
+    define: { __MACWEB_SNAPSHOT_URLS__: JSON.stringify(snapshotUrls) },
+    server: {
+      watch: { ignored: ["**/test-results/**", "**/playwright-report/**", "**/.codex-mac-qa/**", "**/*.crdownload"] },
+    },
     plugins: [
       react({
         babel: {
@@ -28,7 +33,6 @@ export default defineConfig(({ command, mode }) => {
       }),
       svgr(),
       VitePWA({
-        registerType: "autoUpdate",
         injectRegister: "script-defer",
         includeAssets: ["favicon.ico", "pwa-icon-192.png", "pwa-icon-512.png", "robots.txt"],
         manifest: {
@@ -56,38 +60,24 @@ export default defineConfig(({ command, mode }) => {
           background_color: "#ffffff",
           display: "standalone",
         },
-        workbox: {
-          globPatterns: [
-            "assets/**/*.{js,css,woff2,svg,png,webp,ico}",
-            "projects/**/*.{webp,png}",
-          ],
-          runtimeCaching: [
-            {
-              // Large GLBs stay out of the precache (3MB+); cache on first fetch.
-              urlPattern: /\/models\/.*\.glb$/i,
-              handler: "CacheFirst",
-              options: {
-                cacheName: "exit-scene-models",
-                expiration: {
-                  maxEntries: 4,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-              },
-            },
-          ],
-        },
+        workbox,
       }),
       {
         name: "generate-seo-files",
-        closeBundle() {
+        writeBundle({ dir: outDir }) {
+          if (!outDir) return;
           const siteUrl = process.env.VITE_SITE_URL || "https://ib1zza.me";
-          const outDir = path.resolve(__dirname, "dist");
 
           const ROUTE_METADATA = {
             "": {
               title: "ib1zza",
               description: "Interactive 3D portfolio by Mikhail (ib1zza) — a retro Macintosh desktop experience built with React & Three.js",
               ogTitle: "Mikhail (ib1zza) — Classic Macintosh Portfolio",
+            },
+            welcome: {
+              title: "Welcome to This Macintosh — ib1zza",
+              description: "Take the project tour or explore Mikhail's Macintosh desktop on your own.",
+              ogTitle: "Welcome to This Macintosh — Mikhail (ib1zza)",
             },
             projects: {
               title: "Projects — ib1zza",
@@ -133,6 +123,21 @@ export default defineConfig(({ command, mode }) => {
               title: "3D Model Viewer — ib1zza",
               description: "View and interact with 3D retro models using classic wireframe and flat rendering filters.",
               ogTitle: "3D Model Viewer — Retro 3D Graphics",
+            },
+            "finder-heights": {
+              title: "Finder Heights — ib1zza",
+              description: "Walk the streets of a 1-bit Macintosh city, board a tram or ferry and open nine landmarks.",
+              ogTitle: "Finder Heights — Macintosh city map",
+            },
+            clockwork: {
+              title: "Clockwork — ib1zza",
+              description: "A pocket marble machine with moving gears, magnetic fields and rails drawn by hand.",
+              ogTitle: "Clockwork — a mechanical toy",
+            },
+            "print-lab": {
+              title: "Print Lab — ib1zza",
+              description: "Move a drawbridge, turn a wire knot or bend type. Print one frame in black and white.",
+              ogTitle: "Print Lab — 1-bit motion prints",
             },
             "badge-generator": {
               title: "Badge Generator — ib1zza",
@@ -365,6 +370,11 @@ Sitemap: ${siteUrl}/sitemap.xml
       chunkSizeWarningLimit: 850,
       rollupOptions: {
         output: {
+          chunkFileNames(chunk) {
+            return chunk.facadeModuleId?.endsWith("/FinderHeights/world/runtime.ts")
+              ? "assets/FinderHeightsWorld-[hash].js"
+              : "assets/[name]-[hash].js";
+          },
           manualChunks(id) {
             const normalizedId = id.replaceAll("\\", "/");
 

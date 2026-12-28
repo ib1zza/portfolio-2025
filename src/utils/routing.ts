@@ -4,8 +4,10 @@
 // SEO metadata pre-rendering and gets included in `sitemap.xml`!
 
 import { useFileSystem } from "../store/useFileSystem";
+import { appPath, withoutBase } from "./appPath";
 
 const PATH_TO_ITEM_ID: Record<string, string> = {
+  welcome: "welcome",
   projects: "projects",
   about: "about",
   education: "education",
@@ -15,6 +17,11 @@ const PATH_TO_ITEM_ID: Record<string, string> = {
   "dither-studio": "ditherStudio",
   "dither-camera": "ditherCamera",
   "model-viewer": "modelViewer",
+  "print-lab": "printLab",
+  clockwork: "clockwork",
+  "finder-heights": "finderHeights",
+  badge: "badgeShare",
+  test: "hapticsTester",
   "badge-generator": "badgeGenerator",
   "audio-player": "audioPlayer",
   "video-player": "videoPlayer",
@@ -37,6 +44,7 @@ const PATH_TO_ITEM_ID: Record<string, string> = {
 };
 
 const ITEM_ID_TO_PATH: Record<string, string> = {
+  welcome: "welcome",
   projects: "projects",
   about: "about",
   education: "education",
@@ -46,6 +54,11 @@ const ITEM_ID_TO_PATH: Record<string, string> = {
   ditherStudio: "dither-studio",
   ditherCamera: "dither-camera",
   modelViewer: "model-viewer",
+  printLab: "print-lab",
+  clockwork: "clockwork",
+  finderHeights: "finder-heights",
+  badgeShare: "badge",
+  hapticsTester: "test",
   badgeGenerator: "badge-generator",
   audioPlayer: "audio-player",
   videoPlayer: "video-player",
@@ -68,7 +81,7 @@ const ITEM_ID_TO_PATH: Record<string, string> = {
 };
 
 export const getFileSystemItemIdFromPath = (path: string): string | null => {
-  const cleanPath = path.replace(/^\/|\/$/g, "").toLowerCase();
+  const cleanPath = withoutBase(path).replace(/^\/|\/$/g, "").toLowerCase();
   if (!cleanPath) return null;
 
   if (PATH_TO_ITEM_ID[cleanPath]) {
@@ -88,10 +101,18 @@ export const getFileSystemItemIdFromPath = (path: string): string | null => {
   const matchedNormalizedId = Object.keys(items).find(
     (id) => id.toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedPath,
   );
-  if (matchedNormalizedId) return matchedNormalizedId;
+  if (matchedNormalizedId && items[matchedNormalizedId].type !== "link") {
+    return matchedNormalizedId;
+  }
 
   return null;
 };
+
+export function openFinderView(path: string) {
+  const target = appPath(withoutBase(path));
+  if (location.pathname + location.search !== target) history.pushState(null, "", target);
+  window.dispatchEvent(new PopStateEvent("popstate", { state: { fromFinder: true } }));
+}
 
 export const getItemPathFromId = (id: string): string => {
   if (ITEM_ID_TO_PATH[id]) {
@@ -100,21 +121,9 @@ export const getItemPathFromId = (id: string): string => {
   return id.toLowerCase();
 };
 
-const normalizeStandalonePath = (pathname: string) =>
-  pathname.replace(/\/+$/, "") || "/";
-
-export const isStandaloneBadgePath = (pathname: string) =>
-  normalizeStandalonePath(pathname) === "/badge";
-
-export const isStandaloneTestPath = (pathname: string) =>
-  normalizeStandalonePath(pathname) === "/test";
-
 /** Dev/test deep-link that boots straight into the exit-room 3D scene. */
 export const isExitSceneTestPath = (pathname: string) =>
-  normalizeStandalonePath(pathname) === "/3d";
-
-export const isStandaloneRoutePath = (pathname: string) =>
-  isStandaloneBadgePath(pathname) || isStandaloneTestPath(pathname);
+  withoutBase(pathname).replace(/\/+$/, "") === "/3d";
 
 export interface RouteMeta {
   title: string;
@@ -127,6 +136,11 @@ export const ROUTE_METADATA: Record<string, RouteMeta> = {
     title: "ib1zza",
     description: "Interactive 3D portfolio by Mikhail (ib1zza) — a retro Macintosh desktop experience built with React & Three.js",
     ogTitle: "Mikhail (ib1zza) — Classic Macintosh Portfolio",
+  },
+  welcome: {
+    title: "Welcome to This Macintosh — ib1zza",
+    description: "Take the project tour or explore Mikhail's Macintosh desktop on your own.",
+    ogTitle: "Welcome to This Macintosh — Mikhail (ib1zza)",
   },
   projects: {
     title: "Projects — ib1zza",
@@ -157,6 +171,11 @@ export const ROUTE_METADATA: Record<string, RouteMeta> = {
     title: "Icon Painter — ib1zza",
     description: "Draw pixel art icons in a classic Macintosh Finder-style editor. Save, export, and customize desktop items.",
     ogTitle: "Icon Painter — Classic Macintosh Editor",
+  },
+  "finder-heights": {
+    title: "Finder Heights — ib1zza",
+    description: "Walk the streets of a 1-bit Macintosh city, board a tram or ferry and open nine landmarks.",
+    ogTitle: "Finder Heights — Macintosh city map",
   },
   "dither-studio": {
     title: "Dither Studio — ib1zza",

@@ -12,7 +12,7 @@ const meta = {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['regular', 'default'],
+      options: ['regular', 'default', 'secondary'],
     },
     isPressed: {
       control: 'boolean',
@@ -41,8 +41,23 @@ export const Regular: Story = {
 
 export const Default: Story = {
   args: {
-    children: 'Default Button',
+    children: 'Button',
     variant: 'default',
+  },
+};
+
+export const Secondary: Story = {
+  args: {
+    children: 'Button',
+    variant: 'secondary',
+  },
+};
+
+export const Disabled: Story = {
+  args: {
+    children: 'Button',
+    variant: 'default',
+    disabled: true,
   },
 };
 

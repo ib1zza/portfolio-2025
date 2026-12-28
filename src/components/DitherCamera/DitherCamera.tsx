@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { canUseMediaKey } from "../../utils/mediaKeys";
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { useThreeDither } from "../../hooks/useThreeDither";
 import { copyToScrapbook } from "../../features/scrapbook/useScrapbook";
@@ -137,83 +138,77 @@ export const DitherCamera = memo(function DitherCamera({
   // Palette handling
   const palette = invert ? ["#ffffff", "#000000"] : ["#000000", "#ffffff"];
 
-  const streamRef = useRef<MediaStream | null>(null);
+  const [visible, setVisible] = useState(() => !document.hidden);
+  const [actualDeviceId, setActualDeviceId] = useState("");
+  const activating = useRef(false);
+  const session = useRef(0);
+  const active = isActive && visible;
+  const canCapture = active && hasPermission === true && countdown === null;
 
-  // Request camera and list devices
   useEffect(() => {
-    const initCamera = async () => {
-      try {
-        // If we already have a stream matching the selectedDeviceId, avoid restarting it
-        if (streamRef.current) {
-          const activeTrack = streamRef.current.getVideoTracks()[0];
-          if (activeTrack && activeTrack.getSettings().deviceId === selectedDeviceId) {
-            return;
-          }
-          // Otherwise stop the old stream
-          streamRef.current.getTracks().forEach((track) => track.stop());
-          streamRef.current = null;
-        }
-
-        const constraints: MediaStreamConstraints = {
-          video: selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : true,
-        };
-
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
-        streamRef.current = stream;
-        setHasPermission(true);
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch((e) => {
-            if (e.name !== "AbortError") {
-              console.error("Error playing video:", e);
-            }
-          });
-
-          // Read stream aspect ratio once metadata loads
-          const checkDimensions = () => {
-            if (videoRef.current && videoRef.current.videoWidth) {
-              setAspectRatio(videoRef.current.videoWidth / videoRef.current.videoHeight);
-            } else {
-              setTimeout(checkDimensions, 100);
-            }
-          };
-          checkDimensions();
-        }
-
-        // List devices to allow camera selection
-        const allDevices = await navigator.mediaDevices.enumerateDevices();
-        const videoDevices = allDevices.filter((d) => d.kind === "videoinput");
-        setDevices(videoDevices);
-
-        // Sync selectedDeviceId with the actual device ID currently active
-        const activeTrack = stream.getVideoTracks()[0];
-        const actualDeviceId = activeTrack?.getSettings().deviceId;
-        if (actualDeviceId && actualDeviceId !== selectedDeviceId) {
-          setSelectedDeviceId(actualDeviceId);
-        }
-      } catch (err: unknown) {
-        console.error("Camera access error:", err);
-        setHasPermission(false);
-        setErrorMsg(err instanceof Error ? err.message : "Could not access camera feed");
-      }
-    };
-
-    initCamera();
-  }, [selectedDeviceId]);
-
-  // Handle final cleanup on component unmount
-  useEffect(() => {
-    return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
-    };
+    const syncVisibility = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", syncVisibility);
+    syncVisibility();
+    return () => document.removeEventListener("visibilitychange", syncVisibility);
   }, []);
 
-  // Run native dither shader with preserveDrawingBuffer enabled
-  const isPaused = !isActive && !capturingStripRef.current;
+  useEffect(() => {
+    const video = videoRef.current;
+    setHasPermission(null);
+    setActualDeviceId("");
+    setCountdown(null);
+    setIsFlashing(false);
+    capturingStripRef.current = false;
+    if (!active || !video || document.hidden) return;
+
+    const id = session.current;
+    const valid = () => id === session.current && !document.hidden;
+    let stream: MediaStream | null = null;
+    const stop = () => {
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      video.srcObject = null;
+    };
+    const dimensions = () => {
+      if (valid() && video.videoHeight) setAspectRatio(video.videoWidth / video.videoHeight);
+    };
+    video.addEventListener("resize", dimensions);
+    async function startCamera(source: HTMLVideoElement) {
+      try {
+        const feed = await navigator.mediaDevices.getUserMedia({
+          video: selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : true,
+        });
+        if (!valid()) {
+          feed.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        stream = feed;
+        source.srcObject = feed;
+        await source.play();
+        if (!valid()) return;
+        dimensions();
+        setHasPermission(true);
+        setActualDeviceId(feed.getVideoTracks()[0]?.getSettings().deviceId ?? "");
+        const all = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+        if (valid()) setDevices(all.filter((device) => device.kind === "videoinput"));
+      } catch (error) {
+        if (!valid()) return;
+        stop();
+        setHasPermission(false);
+        setErrorMsg(error instanceof Error ? error.message : "Could not access camera feed");
+      }
+    }
+    queueMicrotask(() => {
+      if (valid()) void startCamera(video);
+    });
+    return () => {
+      session.current = id + 1;
+      video.removeEventListener("resize", dimensions);
+      stop();
+    };
+  }, [active, selectedDeviceId]);
+
+  const isPaused = !active || hasPermission !== true;
   useThreeDither(
     canvasRef,
     videoRef,
@@ -237,7 +232,7 @@ export const DitherCamera = memo(function DitherCamera({
 
   const takeSnapshot = useCallback((): void => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !canCapture || document.hidden || capturingStripRef.current) return;
 
     playShutterSound();
     setIsFlashing(true);
@@ -250,10 +245,12 @@ export const DitherCamera = memo(function DitherCamera({
     link.href = dataUrl;
     link.download = name;
     link.click();
-  }, []);
+  }, [canCapture]);
 
   const takeStrip = useCallback(async () => {
-    if (capturingStripRef.current || hasPermission !== true) return;
+    if (capturingStripRef.current || !canCapture || document.hidden) return;
+    const id = session.current;
+    const cancelled = () => session.current !== id || document.hidden;
     capturingStripRef.current = true;
     const frames: string[] = [];
 
@@ -262,6 +259,7 @@ export const DitherCamera = memo(function DitherCamera({
         for (let tick = STRIP_COUNTDOWN; tick >= 1; tick -= 1) {
           setCountdown({ frame, tick });
           await wait(1000);
+          if (cancelled()) return;
         }
         setCountdown({ frame, tick: 0 });
         playShutterSound();
@@ -276,20 +274,24 @@ export const DitherCamera = memo(function DitherCamera({
           }
         });
 
+        if (cancelled()) return;
         const canvas = canvasRef.current;
         if (canvas) frames.push(canvas.toDataURL("image/png"));
 
         await wait(200);
+        if (cancelled()) return;
         setIsFlashing(false);
 
         if (frame < STRIP_FRAMES - 1) {
           // Pause between shots so user sees the flash and has time to strike a new pose
           await wait(600);
+          if (cancelled()) return;
         }
       }
 
       if (frames.length > 0) {
         const dataUrl = await stitchStrip(frames);
+        if (cancelled()) return;
         const name = `photobooth-${Date.now()}.png`;
         setLastCapture({
           dataUrl,
@@ -303,11 +305,13 @@ export const DitherCamera = memo(function DitherCamera({
     } catch (err) {
       console.error("Error taking strip:", err);
     } finally {
-      capturingStripRef.current = false;
-      setCountdown(null);
-      setIsFlashing(false);
+      if (id === session.current) {
+        capturingStripRef.current = false;
+        setCountdown(null);
+        setIsFlashing(false);
+      }
     }
-  }, [hasPermission]);
+  }, [canCapture]);
 
   const saveToContact = useCallback(() => {
     if (!lastCapture) return;
@@ -332,13 +336,13 @@ export const DitherCamera = memo(function DitherCamera({
       {
         title: "Camera",
         submenu: [
-          { title: "Take Snapshot", action: takeSnapshot },
+          { title: "Take Snapshot", action: takeSnapshot, disabled: !canCapture },
           {
             title: "Take Strip",
             action: (): void => {
               void takeStrip();
             },
-            disabled: hasPermission !== true || countdown !== null,
+            disabled: !canCapture,
           },
           {
             title: "Invert",
@@ -348,7 +352,7 @@ export const DitherCamera = memo(function DitherCamera({
         ],
       },
     ],
-    [countdown, handleInvertToggle, hasPermission, invert, takeSnapshot, takeStrip],
+    [canCapture, handleInvertToggle, invert, takeSnapshot, takeStrip],
   );
 
   const fileMenu = useMemo(
@@ -371,7 +375,9 @@ export const DitherCamera = memo(function DitherCamera({
 
   // Listen for volume buttons keydown on mobile (best-effort browser interception)
   useEffect(() => {
+    if (!canCapture) return;
     const handleVolumeKey = (e: KeyboardEvent) => {
+      if (e.repeat || !canUseMediaKey(e)) return;
       if (
         e.key === "VolumeUp" ||
         e.key === "VolumeDown" ||
@@ -389,7 +395,7 @@ export const DitherCamera = memo(function DitherCamera({
     return () => {
       window.removeEventListener("keydown", handleVolumeKey);
     };
-  }, [takeSnapshot]);
+  }, [canCapture, takeSnapshot]);
 
   // Format device options for the dropdown selector
   const deviceOptions = devices.map((d, index) => ({
@@ -398,7 +404,18 @@ export const DitherCamera = memo(function DitherCamera({
   }));
 
   return (
-    <div className={s.ditherCamera}>
+    <div
+      className={s.ditherCamera}
+      data-inactive={isActive ? undefined : ""}
+      onPointerDownCapture={() => { activating.current = !isActive; }}
+      onClickCapture={(event) => {
+        if (event.detail > 0 && activating.current) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        activating.current = false;
+      }}
+    >
       {/* Column 1: Video Preview Panel */}
       <div className={s.previewPanel}>
         <div className={s.previewContainer} style={{ aspectRatio: String(aspectRatio) }}>
@@ -408,7 +425,9 @@ export const DitherCamera = memo(function DitherCamera({
           />
           {hasPermission !== true && (
             <div className={s.placeholder}>
-              {hasPermission === false ? (
+              {!active ? (
+                <span>Camera paused</span>
+              ) : hasPermission === false ? (
                 <>
                   <span>Camera Access Denied</span>
                   <span style={{ fontSize: "10px", opacity: 0.7 }}>{errorMsg}</span>
@@ -434,14 +453,14 @@ export const DitherCamera = memo(function DitherCamera({
           <MacButton
             variant="default"
             onClick={takeSnapshot}
-            disabled={hasPermission !== true || countdown !== null}
+            disabled={!canCapture}
             style={{ width: "100%" }}
           >
             Take Photo
           </MacButton>
           <MacButton
             onClick={() => void takeStrip()}
-            disabled={hasPermission !== true || countdown !== null}
+            disabled={!canCapture}
             style={{ width: "100%", marginTop: "8px" }}
           >
             Take Strip
@@ -456,7 +475,7 @@ export const DitherCamera = memo(function DitherCamera({
             <div className={s.row}>
               <PopupSelect
                 label="Camera:"
-                value={selectedDeviceId}
+                value={actualDeviceId || selectedDeviceId}
                 options={deviceOptions}
                 onChange={handleDeviceChange}
               />
@@ -509,13 +528,13 @@ export const DitherCamera = memo(function DitherCamera({
           <MacButton
             variant="default"
             onClick={takeSnapshot}
-            disabled={hasPermission !== true || countdown !== null}
+            disabled={!canCapture}
           >
             Take Photo
           </MacButton>
           <MacButton
             onClick={() => void takeStrip()}
-            disabled={hasPermission !== true || countdown !== null}
+            disabled={!canCapture}
           >
             Take Strip
           </MacButton>
