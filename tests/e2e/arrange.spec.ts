@@ -7,6 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/scrapbook");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Light Table…").waitFor();
   await button("File").click();
   const chooser = page.waitForEvent("filechooser");
   await button("Import Photos…").click();

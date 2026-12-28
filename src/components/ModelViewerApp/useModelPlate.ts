@@ -104,8 +104,15 @@ export function useModelPlate(windowId: string, active: boolean) {
   }, [clear]);
 
   useEffect(() => {
-    if (first) void open(first);
-    return () => { work.current?.abort(); };
+    let disposed = false;
+    // Strict Mode can clean up the first mount before the terrain request starts.
+    if (first) queueMicrotask(() => {
+      if (!disposed) void open(first);
+    });
+    return () => {
+      disposed = true;
+      work.current?.abort();
+    };
   }, [first, open]);
 
   useEffect(() => {
