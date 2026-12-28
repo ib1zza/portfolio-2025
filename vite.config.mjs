@@ -74,6 +74,11 @@ export default defineConfig(({ command, mode }) => {
               description: "Interactive 3D portfolio by Mikhail (ib1zza) — a retro Macintosh desktop experience built with React & Three.js",
               ogTitle: "Mikhail (ib1zza) — Classic Macintosh Portfolio",
             },
+            welcome: {
+              title: "Welcome to This Macintosh — ib1zza",
+              description: "Take the project tour or explore Mikhail's Macintosh desktop on your own.",
+              ogTitle: "Welcome to This Macintosh — Mikhail (ib1zza)",
+            },
             projects: {
               title: "Projects — ib1zza",
               description: "Browse the web applications, utility tools, and interactive 3D graphics projects built by Mikhail (ib1zza).",

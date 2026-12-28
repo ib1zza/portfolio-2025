@@ -7,6 +7,7 @@ import { useFileSystem } from "../store/useFileSystem";
 import { appPath, withoutBase } from "./appPath";
 
 const PATH_TO_ITEM_ID: Record<string, string> = {
+  welcome: "welcome",
   projects: "projects",
   about: "about",
   education: "education",
@@ -43,6 +44,7 @@ const PATH_TO_ITEM_ID: Record<string, string> = {
 };
 
 const ITEM_ID_TO_PATH: Record<string, string> = {
+  welcome: "welcome",
   projects: "projects",
   about: "about",
   education: "education",
@@ -134,6 +136,11 @@ export const ROUTE_METADATA: Record<string, RouteMeta> = {
     title: "ib1zza",
     description: "Interactive 3D portfolio by Mikhail (ib1zza) — a retro Macintosh desktop experience built with React & Three.js",
     ogTitle: "Mikhail (ib1zza) — Classic Macintosh Portfolio",
+  },
+  welcome: {
+    title: "Welcome to This Macintosh — ib1zza",
+    description: "Take the project tour or explore Mikhail's Macintosh desktop on your own.",
+    ogTitle: "Welcome to This Macintosh — Mikhail (ib1zza)",
   },
   projects: {
     title: "Projects — ib1zza",
