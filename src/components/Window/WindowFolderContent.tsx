@@ -82,7 +82,7 @@ export const WindowFolderContent = memo(function WindowFolderContent({
         const itemPosition =
           parentWindowId === "trash" ||
           !child.position ||
-          (child.position.x === 0 && child.position.y === 0)
+          (parentWindowId !== "applications" && child.position.x === 0 && child.position.y === 0)
             ? getDefaultPosition(index)
             : child.position;
         const icon = getFinderIconType(child, items);

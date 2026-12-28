@@ -1,0 +1,27 @@
+const paths = {
+  Map: "M0 3h2V2h2V1h3v1h2v1h2V2h2V1h3v12h-2v1h-2v1H9v-1H7v-1H5v1H3v1H0zM1 4v10h1v-1h2v-1h1V2H4v1H2v1zM6 3v9h1v1h2v1h1V4H9V3zM11 4v10h1v-1h2v-1h1V2h-2v1h-2zM2 8h1v1H2zM3 7h1v1H3zM7 6h1v1H7zM8 7h1v1H8zM12 7h1v1h-1zM13 6h1v1h-1z",
+  Walk: "M9 0h3v3H9zM7 4h3v1h1v2h3v2h-4V8H9v2h1v1h1v1h1v2h1v2h-3v-3H9v-1H7v-1H6v2H5v1H3v1H1v-2h2v-1h1v-2h1V8h1V6H5v1H4v2H2V6h1V5h2V4z",
+  Tram: "M5 0h6v1H9v1h1v1h3v1h1v9h-2v1h1v1h1v1h-2v-1H4v1H2v-1h1v-1h1v-1H2V4h1V3h3V2h1V1H5zM7 2v1h2V2zM3 5v4h4V5zM9 5v4h4V5zM4 10v2h2v-2zM10 10v2h2v-2zM5 13v1h6v-1z",
+  Ferry: "M3 1h3v1H3zM7 2h3v3h3v4h3v1h-1v1h-1v1h-1v1H3v-1H2v-1H1v-1H0V9h3V5h4zM4 6v3h8V6zM5 7h1v1H5zM7 7h1v1H7zM9 7h2v1H9zM2 10h11v1H2zM0 14h2v1h2v-1h2v1h2v-1h2v1h2v-1h2v1h2v1h-2v-1h-2v1h-2v-1H8v1H6v-1H4v1H2v-1H0z",
+  Cinema: "M0 2h16v12H0zM1 3v1h2V3zM1 6v1h2V6zM1 9v1h2V9zM1 12v1h2v-1zM4 3v10h8V3zM13 3v1h2V3zM13 6v1h2V6zM13 9v1h2V9zM13 12v1h2v-1zM6 5h1v1h2v1h1v2H9v1H7v1H6z",
+  Night: "M6 1h4v1H8v2H7v3h1v2h2v1h4V9h1v3h-1v1h-1v1h-2v1H5v-1H3v-1H2v-2H1V6h1V4h1V3h1V2h2zM3 6v5h1v1h1v1h2v1h3v-1h2v-1h1v-1H9v-1H7V8H6V4h1V3H5v1H4v2zM12 1h1v2h2v1h-2v2h-1V4h-2V3h2z",
+  Day: "M7 0h2v3H7zM7 13h2v3H7zM0 7h3v2H0zM13 7h3v2h-3zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1zM6 6v4h4V6z",
+  Play: "M3 1h2v1h1v1h2v1h1v1h2v1h1v1h2v2h-2v1h-1v1H9v1H8v1H6v1H5v1H3z",
+  Pause: "M3 2h4v12H3zM9 2h4v12H9z",
+  Filmstrip: "M0 4h2V3h2v1h1V2h6v2h5v10H0zM1 5v8h14V5zM7 3v1h2V3zM6 6h4v1h1v1h1v2h-1v1h-1v1H6v-1H5v-1H4V8h1V7h1zM7 7v1H6v2h1v1h2v-1h1V8H9V7zM12 6h2v1h-2zM2 6h1v6H2z",
+  Copy: "M4 1h12v11H4zM5 2v9h10V2zM9 3h2v2h2v2h-2v2H9V7H7V5h2zM0 4h3v1H1v9h10v-1h1v2H0z",
+  Postcard: "M0 2h16v12H0zM1 3v10h14V3zM8 4h1v8H8zM11 4h3v3h-3zM2 9h5v1H2zM2 11h4v1H2zM10 9h4v1h-4zM10 11h3v1h-3z",
+  Stereo: "M0 4h5V2h6v2h5v10H0zM1 5v8h14V5zM6 3v1h4V3zM3 7h3v1h1v2H6v1H3v-1H2V8h1zM4 8v2h1V8zM10 7h3v1h1v2h-1v1h-3v-1H9V8h1zM11 8v2h1V8z",
+  Paper: "M0 3h2V2h2V1h12v12h-2v1h-2v1H0zM1 4v10h10V4zM4 2v1h8V2zM12 4v9h2v-1h1V3h-1v1zM2 5h8v6H2zM4 6v2h1V6zM7 6v2h1V6zM4 9v1h4V9zM6 12h4v1H6zM13 6h1v4h-1z",
+  Ticket: "M0 3h16v4h-1v2h1v4H0V9h1V7H0zM1 4v2h1v4H1v2h14v-2h-1V6h1V4zM4 5h5v6H5v-1h2V9H4zM5 6v2h2V6zM11 4h1v2h-1zM11 7h1v2h-1zM11 10h1v2h-1z",
+  Arrow: "M2 7h1V6h1V5h1V4h1V3h1V2h1v3h6v6H8v3H7v-1H6v-1H5v-1H4v-1H3V9H2zM3 8h1v1h1v1h1v1h1V10h6V6H7V5H6v1H5v1H4v1z",
+};
+
+export function CityIcon({ name }: { name: keyof typeof paths }) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"
+      shapeRendering="crispEdges" aria-hidden="true">
+      <path d={paths[name]} fillRule="evenodd" />
+    </svg>
+  );
+}

@@ -1,7 +1,9 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type RefObject } from "react";
+import type { ScrapbookClip } from "../../features/scrapbook/useScrapbook";
 import { Controls } from "./world/Controls";
 import { MapControls } from "./world/MapControls";
-import type { Ride } from "./camera";
+import type { Ride, View } from "./camera";
+import type { RecordMotion } from "./filmstrip/motionRecorder";
 import type { WorldInput } from "./world/contracts";
 import type { World } from "./world/runtime";
 
@@ -9,8 +11,11 @@ export interface WorldHandle {
   focus(): void;
   resetMap(): void;
   readonly tramStop: number | undefined;
+  doorRect(stop: number): DOMRect | null;
   remember(): void;
   postcard(): HTMLCanvasElement | null;
+  stereo(signal: AbortSignal): Promise<readonly ImageData[]>;
+  record: RecordMotion;
 }
 
 type Mode = "Walk" | "Tram";
@@ -20,8 +25,12 @@ export interface WorldProps {
   active: boolean;
   tramTime: RefObject<number>;
   mode: Ride;
-  show?: string;
+  show?: View["show"];
   gallery?: boolean;
+  pictures?: readonly ScrapbookClip[];
+  print?: number;
+  onPrints?: (source: readonly ScrapbookClip[], prints: ScrapbookClip[]) => void;
+  onExitPrint?: () => void;
   stop: number;
   paused: boolean;
   night: boolean;
@@ -46,8 +55,13 @@ export default function WorldCanvas(props: WorldProps) {
     focus: () => view.current?.focus({ preventScroll: true }),
     resetMap: () => world.current?.resetMap(),
     get tramStop() { return world.current?.tramStop; },
+    doorRect: (stop) => world.current?.doorRect(stop) ?? null,
     remember: () => world.current?.remember(),
     postcard: () => world.current?.postcard() ?? null,
+    stereo: (signal) => world.current?.stereo(signal) ??
+      Promise.reject(new DOMException("Camera stopped", "AbortError")),
+    record: (...args) => world.current?.record(...args) ??
+      Promise.reject(new DOMException("Camera stopped", "AbortError")),
   }), []);
 
   useLayoutEffect(() => {
@@ -94,22 +108,28 @@ export default function WorldCanvas(props: WorldProps) {
   }, [input]);
 
   const street = props.mode === "Walk" || props.mode === "Tram";
-  const title = props.show ? "Project Cinema" : props.mode === "Tram" ? "Tram interior"
+  const premiere = typeof props.show === "object";
+  const title = premiere ? "Flipbook Cinema" : props.show ? "Project Cinema" : props.mode === "Tram" ? "Tram interior"
     : street ? "Finder Heights street" : "Finder Heights map";
   return (
     <div style={{ position: "absolute", inset: 0, visibility: ready ? "visible" : "hidden" }}>
       <canvas ref={view} data-scene="city" tabIndex={0} role="img"
-        aria-label={title} aria-keyshortcuts={street ? undefined : props.show ? "ArrowLeft ArrowRight Enter Space" : "ArrowLeft ArrowRight Plus -"}
+        aria-label={title} aria-keyshortcuts={street ? undefined : premiere ? "Enter Space Escape" : props.show ? "ArrowLeft ArrowRight Enter Space" : "ArrowLeft ArrowRight Plus -"}
         style={{ touchAction: "none", cursor: props.show ? "pointer" : "grab" }}
         onClick={props.show ? () => props.onOpen(props.stop) : undefined}
       />
       {ready && !street && !props.show && props.active &&
         <MapControls canvas={view} world={world} onSelect={props.onSelect} />}
       {ready && street && <Controls canvas={view} input={input} active={props.active}
-        riding={props.mode === "Tram"} action={action}
-        onInput={() => world.current?.requestMotion()}
+        riding={props.mode === "Tram"} action={action} viewing={props.print !== undefined}
+        onInput={() => {
+          if (props.print !== undefined && (input.forward || input.right || input.turn || input.lookX || input.lookY)) {
+            props.onExitPrint?.();
+          }
+          world.current?.requestMotion();
+        }}
         onAction={() => world.current?.act()}
-        onPick={(u, v) => world.current?.pick(u, v)}
+        onPick={(u, v) => { if (props.print === undefined) world.current?.pick(u, v); }}
       />}
     </div>
   );

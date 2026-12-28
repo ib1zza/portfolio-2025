@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { MacAlertDialog } from "./MacAlertDialog";
@@ -57,6 +57,16 @@ describe("MacAlertDialog", () => {
 
     await userEvent.keyboard("[Escape]");
     expect(handleCancel).toHaveBeenCalled();
+  });
+
+  it("allows Escape to cancel an IME candidate without closing the dialog", () => {
+    const onCancel = vi.fn();
+    render(<MacAlertDialog {...defaultProps} onCancel={onCancel}><input /></MacAlertDialog>);
+    const input = screen.getByRole("textbox");
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(onCancel).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 
   it("renders a leading footer action", async () => {

@@ -5,6 +5,22 @@ import { createOverview } from "./overview";
 const pose = { x: 16, z: -16, yaw: Math.PI / 4, pitch: 0.1 };
 
 describe("Finder Heights overview", () => {
+  it("only settles at the end of map moves and keeps following the ferry", () => {
+    const camera = new PerspectiveCamera(88, 1.5, .045, 178);
+    const map = createOverview(camera);
+    expect(map.project("Map", 4, 0, 1, 1)).toBe(true);
+    map.pan(.1, -.1);
+    expect(map.project("Map", 4, 0, .1, 1)).toBe(false);
+    expect(map.project("Map", 4, 0, 1, 1)).toBe(true);
+    map.reset();
+    expect(map.project("Stop", 6, 0, .3, 1)).toBe(false);
+    expect(map.project("Stop", 6, 0, 1, 1)).toBe(true);
+    expect(map.project("Ferry", 6, 0, 1, 1)).toBe(false);
+    const before = camera.projectionMatrix.clone();
+    expect(map.project("Ferry", 6, 1, 1, 1)).toBe(false);
+    expect(camera.projectionMatrix.equals(before)).toBe(false);
+  });
+
   it.each([944 / 496, 390 / 677, 568 / 202])("projects the walk pin onto its lot at aspect %f", (aspect) => {
     const camera = new PerspectiveCamera(88, aspect, 0.045, 178);
     const map = createOverview(camera);

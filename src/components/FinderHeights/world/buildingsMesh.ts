@@ -1,10 +1,23 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { atlasSize, paintAtlas, type Tile } from "./buildingsArt";
+import { atlasSize, type Tile } from "./buildingsArt";
 
 export const ink = 0x000000;
 export const paper = 0xffffff;
 export const stone = 0xe7e7e7;
+
+export function printedPanel(tile: Tile, w: number, h: number) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const uv = g.attributes.uv;
+  for (let j = 0; j < uv.count; j++) {
+    uv.setXY(
+      j,
+      (tile[0] + uv.getX(j) * tile[2]) / atlasSize,
+      1 - (tile[1] + (1 - uv.getY(j)) * tile[3]) / atlasSize,
+    );
+  }
+  return g;
+}
 
 export class Architecture {
   x = 0;
@@ -80,15 +93,7 @@ export class Architecture {
   }
 
   panel(tile: Tile, x: number, y: number, z: number, w: number, h: number) {
-    const g = new THREE.PlaneGeometry(w, h);
-    const uv = g.attributes.uv;
-    for (let j = 0; j < uv.count; j++) {
-      uv.setXY(
-        j,
-        (tile[0] + uv.getX(j) * tile[2]) / atlasSize,
-        1 - (tile[1] + (1 - uv.getY(j)) * tile[3]) / atlasSize,
-      );
-    }
+    const g = printedPanel(tile, w, h);
     this.place(g, x, y, z, 0, 0, 0);
     this.printed.push(g);
   }
@@ -139,7 +144,8 @@ export class Architecture {
     return pivot;
   }
 
-  finish(scene: THREE.Object3D, night: boolean, distant = false) {
+  finish(scene: THREE.Object3D, signs?: THREE.MeshBasicMaterial) {
+    const distant = !signs;
     const walls = distant
       ? new THREE.MeshBasicMaterial({
           vertexColors: true,
@@ -148,9 +154,6 @@ export class Architecture {
           polygonOffsetUnits: 1,
         })
       : new THREE.MeshLambertMaterial({ vertexColors: true });
-    const signs = distant
-      ? null
-      : new THREE.MeshBasicMaterial({ map: paintAtlas(night) });
     const pen = distant
       ? new THREE.LineBasicMaterial({ vertexColors: true, linewidth: 1 })
       : null;

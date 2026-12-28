@@ -119,7 +119,7 @@
 
   svg {
     width: ui(12px);
-    height: ui(10px);
+    height: ui(12px);
     display: block;
   }
 
@@ -131,18 +131,10 @@
 
 .navButtonLeft {
   border-right: var(--line-size) solid $black;
-
-  svg {
-    transform: rotate(270deg);
-  }
 }
 
 .navButtonRight {
   border-left: var(--line-size) solid $black;
-
-  svg {
-    transform: rotate(90deg);
-  }
 }
 
 .track {
@@ -207,7 +199,7 @@
 
 .footer .project,
 .error .project {
-  @include textTitle(ui(12px), ui(14px));
+  @include textTitle(20px, 22px);
   min-width: 0;
   white-space: nowrap;
   padding-inline: ui(6px);
@@ -220,7 +212,7 @@
   &:disabled { cursor: default; }
 }
 
-@media (pointer: coarse) {
+@include mobile-touch {
   .scrollBar {
     --window-scrollbar-size: 44px;
     height: calc(44px + 2 * var(--line-size));
@@ -239,31 +231,40 @@
   }
 }
 
-@container scrapbook (max-width: 425px) {
-  .footer {
-    padding-inline: 8px;
-    .project {
-      flex: 1;
-      font-size: 17px;
-      padding-inline: 6px;
-      min-height: 36px;
-    }
-  }
-  .fileType { display: none; }
-}
-
-@container scrapbook (max-width: 285px) {
-  .footer {
-    flex-wrap: wrap;
-    .project { flex: 1 1 100px; }
-  }
-  .counter { width: 100%; }
-}
-
 .book:not([hidden]) {
   display: contents;
 }
 
 .book[hidden] {
   display: none;
+}
+
+.walk {
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@container scrapbook (max-width: 655px) {
+  .footer {
+    gap: 6px;
+    padding-inline: 8px;
+    .project { flex: 1; padding-inline: 6px; font-size: 17px; }
+  }
+  .fileType { display: none; }
+}
+@container scrapbook (max-width: 408px) {
+  .footer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    .project { padding-inline: 3px; font-size: 16px; }
+    .counter { grid-column: 1 / -1; text-align: center; }
+  }
+}
+@container scrapbook (max-width: 330px) {
+  .footer {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    .counter { grid-column: auto; }
+  }
 }

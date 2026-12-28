@@ -15,15 +15,23 @@ export function tiles(id: number) {
     display: [712, y, 316, 182],
     poster: [1036, y, 316, 182],
     door: [1360, y, 126, 182],
-    panes: [1494, y, 342, 182],
+    panes: [1494, y, 142, 182],
+    print: [1648, y, 182, 182],
     number: [1844, y, 182, 182],
   } as const;
+}
+
+// Six larger plates fit beside the hatch. The remaining prints sit beside the windows.
+export function printTile(index: number): Tile {
+  return index < 6
+    ? [526 + index * 253, 1774, 244, 244]
+    : tiles(index - 6).print;
 }
 
 export function paintAtlas(night: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = atlasSize;
-  const c = canvas.getContext("2d")!;
+  const c = canvas.getContext("2d", { willReadFrequently: true })!;
   const ink = "#000";
   const paper = "#fff";
   const glass = night ? paper : ink;
@@ -145,7 +153,7 @@ export function paintAtlas(night: boolean) {
       rect(ink, 103, 116, 3, 5);
     });
     tile(t.panes, ink, () => {
-      for (let j = 0; j < 5; j++) {
+      for (let j = 0; j < 2; j++) {
         const x = 5 + j * 67;
         rect(glass, x, 4, 62, 174);
         rect(reflection, x, 50, 62, 5);

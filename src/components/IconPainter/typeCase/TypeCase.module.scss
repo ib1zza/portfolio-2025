@@ -1,0 +1,269 @@
+.desk {
+  @include textMain(var(--font-main-size), var(--control-title-tight-line-height));
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  background: $white;
+  color: $black;
+  outline: 0;
+  container: typecase / size;
+
+  header, footer, .step, .sample {
+    display: flex;
+    align-items: center;
+    gap: var(--section-gap);
+  }
+
+  header, footer {
+    flex-wrap: wrap;
+    padding: ui(4px) var(--panel-padding);
+  }
+
+  header {
+    border-bottom: $border;
+
+    h2 {
+      @include textTitle(var(--control-title-font-size), var(--control-title-line-height));
+      font-weight: normal;
+      white-space: nowrap;
+    }
+
+    strong {
+      flex: 1;
+      min-width: 0;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      text-align: center;
+      font-weight: normal;
+    }
+  }
+
+  footer {
+    border-top: $border;
+
+    > span {
+      flex: 1;
+      min-width: ui(72px);
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+  }
+
+  [role="alert"] {
+    padding: ui(2px) var(--panel-padding) var(--section-gap);
+  }
+
+  @include mobile-touch {
+    --mac-button-height: 44px;
+    --mac-default-button-height: 44px;
+    --mac-input-height: 44px;
+  }
+}
+
+.work {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.cabinet {
+  padding: ui(4px) var(--panel-padding);
+  display: flex;
+  flex-direction: column;
+  gap: ui(5px);
+  width: 100%;
+  margin: auto;
+  max-width: ui(550px);
+}
+
+.sign {
+  display: block;
+  image-rendering: pixelated;
+  background: $black;
+  width: 100%;
+  height: clamp(54px, 16cqh, ui(79px));
+  object-fit: contain;
+}
+
+.sample {
+  @include textTitle(var(--control-title-font-size), var(--control-title-line-height));
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.edit {
+  display: grid;
+  grid-template-columns: minmax(0, .45fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--panel-padding);
+}
+
+.frame {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: ui(4px);
+}
+
+.grid {
+  width: min(100%, max(170px, 32.5cqh));
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+  border: $border;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: crosshair;
+
+  &:focus-visible {
+    outline: var(--line-size) dotted;
+    outline-offset: ui(2px);
+  }
+
+  &[aria-disabled="true"] { cursor: default; }
+}
+
+.step {
+  width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.bank {
+  --mac-button-min-width: 0px;
+  display: flex;
+  flex-direction: column;
+  gap: ui(5px);
+  min-width: 0;
+
+  p { text-align: center; }
+  p canvas {
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  canvas {
+    display: block;
+    height: ui(12px);
+    width: auto;
+    background: $white;
+    forced-color-adjust: none;
+    image-rendering: pixelated;
+  }
+
+  button:is([aria-pressed="true"], :active) canvas {
+    filter: invert(1);
+  }
+}
+
+.sets, .tools {
+  display: grid;
+  gap: ui(4px);
+}
+
+.sets {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  button { padding-inline: 0; }
+
+  @media (forced-colors: active) {
+    button[aria-pressed="true"] { border: var(--line-size) solid Highlight; }
+    canvas { outline: ui(2px) solid $white; }
+  }
+}
+
+.tools {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.letters {
+  display: grid;
+  gap: var(--line-size);
+  padding: var(--line-size);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  background: $black;
+  forced-color-adjust: none;
+
+  > button {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    height: clamp(ui(19px), 6cqh, ui(30px));
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    background: $white;
+
+    &:hover, &:focus-visible {
+      outline: var(--line-size) dotted $black;
+      outline-offset: ui(-2px);
+    }
+
+    &[aria-pressed="true"], &:active {
+      background: $black;
+      outline-color: $white;
+    }
+
+    @include mobile-touch { min-height: 44px; }
+  }
+}
+
+@container typecase (max-width: 760px) {
+  .desk {
+    header, footer {
+      gap: ui(4px);
+      padding-inline: ui(4px);
+      --mac-button-min-width: 0px;
+      --mac-default-button-min-width: #{ui(76px)};
+
+      button { padding-inline: ui(6px); }
+    }
+
+    footer > span {
+      flex-basis: 100%;
+      text-align: left;
+    }
+  }
+
+  .edit { grid-template-columns: minmax(0, .5fr) minmax(0, 1fr); }
+  .cabinet { padding-inline: ui(4px); }
+  .desk .step { gap: ui(3px); }
+}
+
+@container typecase (max-width: 560px) {
+  .desk {
+    header, footer { justify-content: space-between; }
+    header strong { display: none; }
+    header button, footer button { padding-inline: ui(4px); }
+  }
+
+  .edit { grid-template-columns: 1fr; }
+  .frame { grid-template-columns: minmax(0, 1fr) ui(58px); }
+  .grid { width: min(100%, 172px); }
+  .desk .step { flex-direction: column-reverse; }
+  .step button { width: 100%; }
+  .sign { height: auto; max-height: ui(58px); }
+  .tools, .sets { gap: ui(3px); }
+  .tools button { padding-inline: 0; }
+}
+
+@container typecase (max-width: 380px) {
+  .desk header h2 { display: none; }
+  .desk header button { flex: auto; }
+  .desk footer button { flex-grow: 1; }
+}
+
+@container typecase (max-width: 300px) {
+  .desk header { gap: ui(3px); }
+  .sets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container typecase (max-height: 640px) and (min-width: 761px) {
+  .sign { height: clamp(54px, 14cqh, 85px); }
+  .cabinet, .bank { gap: ui(3px); }
+}

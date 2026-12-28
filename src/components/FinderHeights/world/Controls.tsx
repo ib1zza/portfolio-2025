@@ -7,6 +7,7 @@ type Props = {
   active: boolean;
   input: WorldInput;
   riding: boolean;
+  viewing?: boolean;
   action: string;
   onAction: () => void;
   onInput: () => void;
@@ -18,7 +19,7 @@ const movement = new Set([
   "ArrowUp", "ArrowDown", "ShiftLeft", "ShiftRight",
 ]);
 
-export function Controls({ canvas, active, input, riding, action, onAction, onPick, onInput }: Props) {
+export function Controls({ canvas, active, input, riding, viewing, action, onAction, onPick, onInput }: Props) {
   const stick = useRef<HTMLDivElement>(null);
   const pending = riding && action === "Stop requested";
   const canAct = !!action && !pending;
@@ -164,7 +165,7 @@ export function Controls({ canvas, active, input, riding, action, onAction, onPi
   }, [canvas, input, active, riding]);
 
   return (
-    <div className={s.controls}>
+    <div className={s.controls} style={viewing ? { display: "none" } : undefined}>
       {!riding && <div className={s.stick} ref={stick} aria-hidden="true" />}
       {pending && <span className={s.status} role="status">{action}</span>}
       {canAct && (

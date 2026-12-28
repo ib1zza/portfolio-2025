@@ -4,7 +4,7 @@ import { memo, useCallback, useState, useRef, useEffect, useLayoutEffect } from 
 import type {
   MouseEventHandler,
   DragEvent as ReactDragEvent,
-  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
 } from "react";
 import { useShallow } from "zustand/react/shallow";
 import s from "./Window.module.scss";
@@ -27,6 +27,7 @@ import { WindowFolderContent } from "./WindowFolderContent";
 import { WindowResizeLayer } from "./WindowResizeLayer";
 import { WindowScrollbars } from "./WindowScrollbars";
 import { WindowTitleBar } from "./WindowTitleBar";
+import { suspendWindowTabOrder } from "./windowTabOrder";
 import {
   getAppWindowSize,
   fitWindowToViewport,
@@ -69,14 +70,32 @@ export const Window = memo(function Window({ data }: WindowProps) {
   const lastControl = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const root = windowRef.current;
-    if (!root || !isFocused) return;
+    if (!root) return;
     const origin = document.activeElement;
-    if (!origin?.closest("[data-window-id]") || root.contains(origin)) return;
-    const control = lastControl.current;
-    const target = control && root.contains(control) && !control.matches(":disabled") && control.getClientRects().length
-      ? control
-      : root;
-    target.focus({ preventScroll: true });
+    if (!isFocused) {
+      if (origin instanceof HTMLElement && root.contains(origin) && !useWindowManager.getState().focusedWindowId) {
+        origin.blur();
+      }
+      return suspendWindowTabOrder(root);
+    }
+    if (root.contains(origin)) return;
+    const restore = () => {
+      const control = lastControl.current;
+      const target = control && root.contains(control) && !control.matches(":disabled") &&
+        !control.closest("[inert]") && control.getClientRects().length
+        ? control
+        : root;
+      target.focus({ preventScroll: true });
+    };
+    if (origin?.closest("[data-window-id]")) {
+      restore();
+    } else if (origin === document.body && lastControl.current) {
+      // Let a dialog or tour restore its own focus after the menu unmounts.
+      const frame = requestAnimationFrame(() => {
+        if (document.activeElement === document.body) restore();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
   }, [isFocused]);
   const verticalTrackRef = useRef<HTMLDivElement>(null);
   const horizontalTrackRef = useRef<HTMLDivElement>(null);
@@ -117,9 +136,11 @@ export const Window = memo(function Window({ data }: WindowProps) {
     width: windowDimensions.width,
   });
 
-  const handleWindowMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
-    focusWindow(id);
-    if (!(event.target as HTMLElement).closest("[data-finder-item-id]")) {
+  const handleWindowPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!event.isPrimary || !(target instanceof Element) || !event.currentTarget.contains(target)) return;
+    if (!isFocused) focusWindow(id);
+    if (!target.closest("[data-finder-item-id]")) {
       removeActive();
     }
   };
@@ -238,7 +259,7 @@ export const Window = memo(function Window({ data }: WindowProps) {
           width: windowDimensions.width || "auto",
           height: windowDimensions.height || "auto",
         }}
-        onMouseDown={handleWindowMouseDown}
+        onPointerDownCapture={handleWindowPointerDown}
         draggable={false}
         onDragStartCapture={preventNativeDrag}
       >

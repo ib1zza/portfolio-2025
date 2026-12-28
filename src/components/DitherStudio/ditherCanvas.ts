@@ -100,7 +100,7 @@ const ditherContext = (
 
 export const drawDitheredImageToSize = (
   canvas: HTMLCanvasElement | null,
-  image: HTMLImageElement | null,
+  image: HTMLImageElement | ImageBitmap | null,
   mode: DitherMode,
   threshold: number,
   contrast: number,

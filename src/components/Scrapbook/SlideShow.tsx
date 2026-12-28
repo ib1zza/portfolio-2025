@@ -10,8 +10,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { useScrapbook } from "../../features/scrapbook/useScrapbook";
+import { useScrapbook, type ScrapbookClip } from "../../features/scrapbook/useScrapbook";
+import { selectTray } from "../../features/scrapbook/selection";
+import { animationGif, prepareGif } from "../../features/scrapbook/gif";
 import { MacButton } from "../UIKit/MacButton";
+import { MacSlider } from "../UIKit/MacSlider";
+import { AlbumIcon } from "./AlbumIcon";
 import s from "./SlideShow.module.scss";
 
 const Room = lazy(() =>
@@ -48,6 +52,64 @@ function supportsRoom() {
   }
 }
 
+function GifPreview({ pictures, onBack }: { pictures: ScrapbookClip[]; onBack: () => void }) {
+  const [seconds, setSeconds] = useState(1);
+  const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [film, setFilm] = useState<Awaited<ReturnType<typeof prepareGif>>>();
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    prepareGif(pictures, controller.signal).then(setFilm).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, [pictures]);
+
+  useEffect(() => {
+    if (!film) return;
+    const source = URL.createObjectURL(animationGif(film.frames, seconds));
+    setUrl(source);
+    return () => URL.revokeObjectURL(source);
+  }, [film, seconds]);
+
+  function save() {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Scrapbook.gif";
+    link.click();
+  }
+
+  return (
+    <>
+      <figure className={`${s.flat} ${s.preview}`}>
+        {failed ? (
+          <p role="alert">Cannot read a picture. Go back and check the tray.</p>
+        ) : film && url ? (
+          <img src={playing ? url : film.poster} alt="Scrapbook GIF preview" width={512} height={512}
+            onError={() => setFailed(true)} />
+        ) : (
+          <p role="status">Preparing GIF…</p>
+        )}
+        <figcaption>{pictures.length} frames · {pictures.length * seconds} s per loop</figcaption>
+      </figure>
+      <div className={`${s.controls} ${s.export}`}>
+        <div className={s.timing}>
+          <span>{seconds} s / frame</span>
+          <MacSlider className={s.slider} min={0.5} max={3} step={0.5} value={seconds}
+            aria-label="Seconds per frame" onChange={setSeconds} />
+        </div>
+        <MacButton disabled={!url || failed} onClick={() => setPlaying(!playing)}>
+          {playing ? "Stop" : "Play"}
+        </MacButton>
+        <MacButton disabled={!url || failed} onClick={save}>Save GIF</MacButton>
+        <MacButton onClick={onBack}>Back</MacButton>
+      </div>
+    </>
+  );
+}
+
 export function SlideShow({
   ids,
   onClose,
@@ -65,6 +127,20 @@ export function SlideShow({
   const [room, setRoom] = useState(capable);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [gif, setGif] = useState<ScrapbookClip[]>();
+  const backToShow = useCallback(() => {
+    setGif(undefined);
+  }, []);
+  const returning = useRef(false);
+  useEffect(() => {
+    const el = dialog.current;
+    if (gif) {
+      el?.querySelector<HTMLElement>('[role="slider"]')?.focus();
+    } else if (returning.current) {
+      el?.querySelector<HTMLButtonElement>("[data-gif], [data-close-show]")?.focus();
+    }
+    returning.current = !!gif;
+  }, [gif]);
   const fallback = useCallback(() => {
     if (document.activeElement?.hasAttribute("data-toggle-projector")) {
       dialog.current?.querySelector<HTMLButtonElement>("[data-close-show]")?.focus({ preventScroll: true });
@@ -98,14 +174,14 @@ export function SlideShow({
 
   useEffect(() => {
     const el = dialog.current;
-    if (!room || !el) return;
+    if (!room || !el || gif) return;
     el.addEventListener("webglcontextlost", fallback, true);
     const timeout = !ready ? window.setTimeout(fallback, 12000) : undefined;
     return () => {
       el.removeEventListener("webglcontextlost", fallback, true);
       window.clearTimeout(timeout);
     };
-  }, [room, ready, fallback]);
+  }, [room, ready, fallback, gif]);
 
   useEffect(() => {
     if (!current) {
@@ -113,15 +189,19 @@ export function SlideShow({
       return;
     }
     const key = (event: KeyboardEvent) => {
+      if (gif && event.key !== "Escape") return;
       if (!["ArrowLeft", "ArrowRight", "Escape"].includes(event.key)) return;
       event.stopImmediatePropagation();
       event.preventDefault();
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        if (gif) backToShow();
+        else onClose();
+      }
       else move(event.key === "ArrowLeft" ? -1 : 1);
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [current, move, onClose]);
+  }, [current, move, onClose, gif, backToShow]);
 
   if (!current) return null;
   return createPortal(
@@ -129,12 +209,17 @@ export function SlideShow({
       ref={dialog}
       className={s.show}
       aria-label="Scrapbook slide show"
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (gif) backToShow();
+        else onClose();
+      }}
       onKeyDown={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
-      {room && (
+      {gif && <GifPreview pictures={gif} onBack={backToShow} />}
+      {!gif && room && (
         <RoomBoundary onError={fallback}>
           <Suspense fallback={null}>
             <Room
@@ -150,7 +235,7 @@ export function SlideShow({
           </Suspense>
         </RoomBoundary>
       )}
-      {(!room || !ready) && (
+      {!gif && (!room || !ready) && (
         <figure
           className={s.flat}
           onTouchStart={(e) => {
@@ -189,23 +274,25 @@ export function SlideShow({
           </figcaption>
         </figure>
       )}
-      <div className={s.controls}>
+      {!gif && <div className={s.controls}>
         <MacButton
+          iconOnly
           disabled={ids.length < 2}
           onClick={() => move(-1)}
           aria-label="Previous slide"
         >
-          ←
+          <AlbumIcon name="left" />
         </MacButton>
         <span aria-live="polite">
           {position + 1} / {ids.length}
         </span>
         <MacButton
+          iconOnly
           disabled={ids.length < 2}
           onClick={() => move(1)}
           aria-label="Next slide"
         >
-          →
+          <AlbumIcon name="right" />
         </MacButton>
         {capable && !failed && (
           <MacButton
@@ -218,8 +305,14 @@ export function SlideShow({
             {room ? "Full image" : "Projector"}
           </MacButton>
         )}
+        {ids.length >= 2 && (
+          <MacButton data-gif onClick={() => {
+            setReady(false);
+            setGif(selectTray(clips, ids));
+          }}>GIF…</MacButton>
+        )}
         <MacButton data-close-show onClick={onClose}>Close</MacButton>
-      </div>
+      </div>}
     </dialog>,
     document.body,
   );

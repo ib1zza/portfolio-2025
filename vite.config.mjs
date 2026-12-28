@@ -5,6 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
+import { snapshotUrls, workbox } from "./scripts/offline.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,6 +21,7 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     base,
+    define: { __MACWEB_SNAPSHOT_URLS__: JSON.stringify(snapshotUrls) },
     server: {
       watch: { ignored: ["**/test-results/**", "**/playwright-report/**", "**/.codex-mac-qa/**", "**/*.crdownload"] },
     },
@@ -31,7 +33,6 @@ export default defineConfig(({ command, mode }) => {
       }),
       svgr(),
       VitePWA({
-        registerType: "autoUpdate",
         injectRegister: "script-defer",
         includeAssets: ["favicon.ico", "pwa-icon-192.png", "pwa-icon-512.png", "robots.txt"],
         manifest: {
@@ -59,38 +60,13 @@ export default defineConfig(({ command, mode }) => {
           background_color: "#ffffff",
           display: "standalone",
         },
-        workbox: {
-          globPatterns: [
-            "assets/**/*.{js,css,woff2,svg,png,webp,ico}",
-            "projects/**/*.{webp,png}",
-          ],
-          globIgnores: ["assets/FinderHeightsWorld-*.js"],
-          runtimeCaching: [
-            {
-              urlPattern: /\/assets\/FinderHeightsWorld-[\w-]+\.js$/,
-              handler: "CacheFirst",
-              options: { cacheName: "finder-heights-world", expiration: { maxEntries: 2 } },
-            },
-            {
-              // Large GLBs stay out of the precache (3MB+); cache on first fetch.
-              urlPattern: /\/models\/.*\.glb$/i,
-              handler: "CacheFirst",
-              options: {
-                cacheName: "exit-scene-models",
-                expiration: {
-                  maxEntries: 4,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
-                },
-              },
-            },
-          ],
-        },
+        workbox,
       }),
       {
         name: "generate-seo-files",
-        closeBundle() {
+        writeBundle({ dir: outDir }) {
+          if (!outDir) return;
           const siteUrl = process.env.VITE_SITE_URL || "https://ib1zza.me";
-          const outDir = path.resolve(__dirname, "dist");
 
           const ROUTE_METADATA = {
             "": {

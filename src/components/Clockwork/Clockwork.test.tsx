@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Clockwork from "./Clockwork";
+import { paint } from "./render";
 
 vi.mock("./render", () => ({ paint: vi.fn() }));
 
-describe("Clockwork replay", () => {
+describe("Clockwork", () => {
   const title = document.title;
   const url = location.href;
 
@@ -86,5 +87,38 @@ describe("Clockwork replay", () => {
     fireEvent.change(slider, { target: { value: end } });
     expect(screen.getByRole("button", { name: /Ball 24/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Fixed" })).toBeEnabled();
+  });
+
+  it("sets and cancels rail endpoints with the keyboard without changing gravity", () => {
+    const close = vi.fn();
+    render(<Clockwork initialSearch="?case=orrery" onClose={close} />);
+    const canvas = screen.getByRole("application", { name: "Clockwork workbench" });
+    fireEvent.click(screen.getByRole("button", { name: "Rail" }));
+    expect(canvas).toHaveFocus();
+
+    const press = (key: string, repeats = 1) => {
+      for (let i = 0; i < repeats; i++) fireEvent.keyDown(canvas, { key });
+    };
+    const current = () => vi.mocked(paint).mock.lastCall![1];
+
+    press("ArrowUp", 6);
+    press("Enter");
+    press("ArrowRight", 4);
+    expect(current().preview).toEqual({ x: 300, y: 104, u: 364, v: 104 });
+    expect(current().rotate).toBe(true);
+    press("Escape");
+    expect(close).not.toHaveBeenCalled();
+    expect(current().preview).toBeNull();
+    expect(current().rails).toHaveLength(current().base);
+
+    press("Enter");
+    press("ArrowLeft", 4);
+    press(" ");
+    expect(current().preview).toBeNull();
+    expect(current().rails).toHaveLength(current().base + 1);
+    expect(current().rails.at(-1)).toEqual({ x: 364, y: 104, u: 300, v: 104 });
+
+    press("Enter", 2);
+    expect(current().rails).toHaveLength(current().base);
   });
 });

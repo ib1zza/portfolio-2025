@@ -6,7 +6,7 @@ import clsx from "clsx";
 
 import { portfolio } from "../../data/portfolio";
 import { useFileSystem } from "../../store/useFileSystem";
-import { MacAlertDialog, MacButton, MacTextInput } from "../UIKit";
+import { MacAlertDialog, MacButton, MacTextArea, MacTextInput } from "../UIKit";
 import { useWindowOpenAnimation } from "../WindowOpenAnimation";
 import {
   createBlankIconPixels,
@@ -19,7 +19,6 @@ import {
   createBadgeSvg,
   createBadgeUrl,
   renderBadgeCanvas,
-  toLatinOnly,
   type BadgeContact,
 } from "./badgeCard";
 import s from "./BadgeGenerator.module.scss";
@@ -222,30 +221,30 @@ export const BadgeGenerator = memo(function BadgeGenerator({
             <span>Name:</span>
             <MacTextInput
               value={name}
-              onChange={(event) => setName(toLatinOnly(event.target.value))}
+              onChange={(event) => setName(event.target.value)}
             />
           </label>
           <label className={s.field}>
             <span>Role:</span>
             <MacTextInput
               value={role}
-              onChange={(event) => setRole(toLatinOnly(event.target.value))}
+              onChange={(event) => setRole(event.target.value)}
             />
           </label>
           <label className={s.field}>
             <span>Company:</span>
             <MacTextInput
               value={company}
-              onChange={(event) => setCompany(toLatinOnly(event.target.value))}
+              onChange={(event) => setCompany(event.target.value)}
             />
           </label>
           <label className={clsx(s.field, s.fieldAbout)}>
             <span>About:</span>
-            <textarea
+            <MacTextArea
               className={s.textarea}
               rows={3}
               value={about}
-              onChange={(event) => setAbout(toLatinOnly(event.target.value))}
+              onChange={(event) => setAbout(event.target.value)}
             />
           </label>
 
@@ -257,14 +256,15 @@ export const BadgeGenerator = memo(function BadgeGenerator({
                   aria-label={`Contact ${index + 1} label`}
                   value={contactItem.label}
                   onChange={(event) =>
-                    updateContact(index, "label", toLatinOnly(event.target.value))
+                    updateContact(index, "label", event.target.value)
                   }
                 />
                 <MacTextInput
                   aria-label={`Contact ${index + 1} link`}
                   value={contactItem.href}
+                  rejectMixed
                   onChange={(event) =>
-                    updateContact(index, "href", toLatinOnly(event.target.value))
+                    updateContact(index, "href", event.target.value)
                   }
                 />
                 <MacButton

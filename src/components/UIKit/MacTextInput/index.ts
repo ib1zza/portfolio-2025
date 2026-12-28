@@ -1,1 +1,1 @@
-export { MacTextInput } from "./MacTextInput";
+export { LatinInput, MacTextArea, MacTextInput } from "./MacTextInput";

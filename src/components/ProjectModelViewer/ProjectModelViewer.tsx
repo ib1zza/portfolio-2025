@@ -1,10 +1,18 @@
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useLoader } from "@react-three/fiber";
+import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import clsx from "clsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { Box3, MeshBasicMaterial, Vector3 } from "three";
-import type { Group, Mesh, Object3D } from "three";
+import {
+  Box3,
+  EdgesGeometry,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Vector3,
+} from "three";
+import type { BufferGeometry, Group, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { ProjectModel } from "../../data/portfolio";
@@ -15,12 +23,14 @@ import s from "./ProjectModelViewer.module.scss";
 interface ProjectModelViewerProps {
   className?: string;
   isActive: boolean;
-  model: ProjectModel & { wireframeScale?: number };
+  model: ProjectModel;
+  wireframe?: boolean;
   size?: "default" | "large";
   onResetCamera?: (reset: () => void) => void;
 }
 
 interface ModelSceneProps {
+  wireframe?: boolean;
   isActive: boolean;
   model: ProjectModel;
   rotationRef: RotationRef;
@@ -45,14 +55,20 @@ type ModelExtra = NonNullable<ProjectModel["extras"]>[number];
 
 const white = "#ffffff";
 const black = "#000000";
-const modelSolidMaterial = new MeshBasicMaterial({ color: white });
-const modelWireMaterial = new MeshBasicMaterial({
-  color: black,
-  wireframe: true,
+const faceOffset = {
+  polygonOffset: true,
+  polygonOffsetFactor: 1,
+  polygonOffsetUnits: 1,
+};
+const paperMaterial = new MeshBasicMaterial({ color: white, ...faceOffset });
+const shadedPaperMaterial = new MeshLambertMaterial({
+  color: white,
+  flatShading: true,
+  ...faceOffset,
 });
-
-const isMesh = (object: Object3D): object is Mesh =>
-  "isMesh" in object && Boolean((object as Mesh).isMesh);
+const hiddenMaterial = new MeshBasicMaterial({ visible: false });
+const triangleMaterial = new MeshBasicMaterial({ color: black, wireframe: true });
+const creaseMaterial = new LineBasicMaterial({ color: "#484848" });
 
 const getModelSources = (model: ProjectModel) =>
   [
@@ -63,23 +79,14 @@ const getModelSources = (model: ProjectModel) =>
     .filter((src): src is string => Boolean(src))
     .map(getAssetPath);
 
-const prepareModelClone = (
-  scene: Object3D,
-  material: MeshBasicMaterial,
-  targetScale: number,
-  wireframeScale = 1,
-) => {
+const prepareModelClone = (scene: Object3D, targetScale: number) => {
   const object = scene.clone(true);
-
-  object.traverse((child) => {
-    if (isMesh(child)) child.material = material;
-  });
 
   const box = new Box3().setFromObject(object);
   const size = box.getSize(new Vector3());
   const center = box.getCenter(new Vector3());
   const maxSize = Math.max(size.x, size.y, size.z) || 1;
-  const scale = (targetScale / maxSize) * wireframeScale;
+  const scale = targetScale / maxSize;
 
   object.scale.setScalar(scale);
   object.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
@@ -102,16 +109,9 @@ function Block({
   scale: [number, number, number];
 }) {
   return (
-    <group position={position} scale={scale}>
-      <mesh>
-        <boxGeometry />
-        <meshBasicMaterial color={white} />
-      </mesh>
-      <mesh scale={[1.01, 1.01, 1.01]}>
-        <boxGeometry />
-        <meshBasicMaterial color={black} wireframe />
-      </mesh>
-    </group>
+    <mesh position={position} scale={scale} material={paperMaterial}>
+      <boxGeometry />
+    </mesh>
   );
 }
 
@@ -125,16 +125,9 @@ function Shape({
   scale: [number, number, number];
 }) {
   return (
-    <group position={position} scale={scale}>
-      <mesh>
-        {getGeometry(type)}
-        <meshBasicMaterial color={white} />
-      </mesh>
-      <mesh scale={[1.01, 1.01, 1.01]}>
-        {getGeometry(type)}
-        <meshBasicMaterial color={black} wireframe />
-      </mesh>
-    </group>
+    <mesh position={position} scale={scale} material={paperMaterial}>
+      {getGeometry(type)}
+    </mesh>
   );
 }
 
@@ -231,40 +224,17 @@ function ModelObject({ kind }: { kind: ProjectModel["kind"] }) {
   }
 }
 
-function DownloadedObject({
-  src,
-  scale = 2.2,
-  wireframeScale = 1.015,
-}: {
-  src: string;
-  scale?: number;
-  wireframeScale?: number;
-}) {
-  const assetSrc = getAssetPath(src);
-  const gltf = useLoader(GLTFLoader, assetSrc);
-  const solidModel = useMemo(
-    () => prepareModelClone(gltf.scene, modelSolidMaterial, scale),
+function DownloadedObject({ src, scale = 2.2 }: { src: string; scale?: number }) {
+  const gltf = useLoader(GLTFLoader, getAssetPath(src));
+  const object = useMemo(
+    () => prepareModelClone(gltf.scene, scale),
     [gltf.scene, scale],
   );
-  const wireModel = useMemo(
-    () =>
-      prepareModelClone(gltf.scene, modelWireMaterial, scale, wireframeScale),
-    [gltf.scene, scale, wireframeScale],
-  );
 
-  return (
-    <group>
-      <primitive object={solidModel} dispose={null} />
-      <primitive object={wireModel} dispose={null} />
-    </group>
-  );
+  return <primitive object={object} dispose={null} />;
 }
 
-function DownloadedModel({
-  model,
-}: {
-  model: ProjectModel & { wireframeScale?: number };
-}) {
+function DownloadedModel({ model }: { model: ProjectModel }) {
   if (!model.src) return null;
 
   return (
@@ -272,11 +242,7 @@ function DownloadedModel({
       position={model.position ?? [0, 0, 0]}
       rotation={model.rotation ?? [0, 0, 0]}
     >
-      <DownloadedObject
-        src={model.src}
-        scale={model.scale}
-        wireframeScale={model.wireframeScale ?? 1.015}
-      />
+      <DownloadedObject src={model.src} scale={model.scale} />
     </group>
   );
 }
@@ -308,13 +274,66 @@ function RotatingLogo({ logo }: { logo: ModelLogo }) {
   );
 }
 
-function ModelScene({
+export function ModelScene({
   isActive,
   model,
   rotationRef,
   isDraggingRef,
+  wireframe,
 }: ModelSceneProps) {
   const groupRef = useRef<Group>(null);
+
+  const sceneRef = useRef<Group>(null);
+  const surfaces = useRef<Mesh[]>([]);
+  const documentStyle = wireframe === undefined;
+
+  useLayoutEffect(() => {
+    const meshes: Mesh[] = [];
+    sceneRef.current?.traverse((object) => {
+      if (object instanceof Mesh) meshes.push(object);
+    });
+    surfaces.current = meshes;
+
+    const edgeGeometries = new Map<BufferGeometry, EdgesGeometry>();
+    const drawings = meshes.map((mesh) => {
+      const geometry = mesh.geometry;
+      const triangleCount =
+        (geometry.index?.count ?? geometry.attributes.position.count) / 3;
+      let drawing: Mesh | LineSegments;
+      // Subpixel triangles on curved hardware and extruded lettering merge into solid ink.
+      if (!documentStyle && triangleCount > 180) {
+        let edges = edgeGeometries.get(geometry);
+        if (!edges) {
+          edges = new EdgesGeometry(geometry, 12);
+          edgeGeometries.set(geometry, edges);
+        }
+        drawing = edges.attributes.position.count
+          ? new LineSegments(edges, creaseMaterial)
+          : new Mesh(geometry, triangleMaterial);
+      } else {
+        drawing = new Mesh(geometry, triangleMaterial);
+      }
+      drawing.renderOrder = 1;
+      mesh.add(drawing);
+      return { mesh, drawing, originalMaterial: mesh.material };
+    });
+
+    return () => {
+      drawings.forEach(({ mesh, drawing, originalMaterial }) => {
+        mesh.remove(drawing);
+        mesh.material = originalMaterial;
+      });
+      edgeGeometries.forEach((edges) => edges.dispose());
+      surfaces.current = [];
+    };
+  }, [model, documentStyle]);
+
+  useLayoutEffect(() => {
+    const paper = documentStyle ? paperMaterial : shadedPaperMaterial;
+    surfaces.current.forEach((mesh) => {
+      mesh.material = wireframe ? hiddenMaterial : paper;
+    });
+  }, [model, wireframe, documentStyle]);
 
   useFrame((_, delta) => {
     if (!isActive || !groupRef.current) return;
@@ -333,7 +352,13 @@ function ModelScene({
   });
 
   return (
-    <>
+    <group ref={sceneRef}>
+      {!documentStyle && (
+        <>
+          <ambientLight intensity={2.2} />
+          <directionalLight position={[3, 5, 6]} intensity={1.4} />
+        </>
+      )}
       <group
         ref={groupRef}
         rotation={[rotationRef.current.x, rotationRef.current.y, 0]}
@@ -348,7 +373,7 @@ function ModelScene({
         ))}
       </group>
       {model.logo && <RotatingLogo logo={model.logo} />}
-    </>
+    </group>
   );
 }
 
@@ -357,6 +382,7 @@ export function ProjectModelViewer({
   isActive,
   model,
   size = "default",
+  wireframe,
   onResetCamera,
 }: ProjectModelViewerProps) {
   const rotationRef = useRef<RotationState>({ x: -0.15, y: 0.45 });
@@ -450,6 +476,7 @@ export function ProjectModelViewer({
           <ModelScene
             isActive={shouldAnimate}
             model={model}
+            wireframe={wireframe}
             rotationRef={rotationRef}
             isDraggingRef={isDraggingRef}
           />

@@ -198,3 +198,192 @@
     display: none;
   }
 }
+
+.flipbook {
+  @include textMain(var(--font-main-size), var(--control-title-tight-line-height));
+  container: flipbook / inline-size;
+  --mac-button-min-width: #{ui(48px)};
+  --panel-gap: #{ui(6px)};
+  justify-content: center;
+  padding-block: var(--panel-padding);
+
+  .canvasPanel {
+    aspect-ratio: auto;
+  }
+
+  .section > button {
+    flex-grow: 1;
+    padding-inline: ui(6px);
+  }
+
+  @include mobile-touch {
+    --app-padding: #{ui(4px)};
+    --app-gap: #{ui(6px)};
+    --panel-padding: #{ui(5px)};
+    --section-gap: #{ui(4px)};
+    --mac-button-height: max(44px, #{ui(20px)});
+    --mac-popup-height: max(44px, #{ui(18px)});
+    --mac-popup-item-height: max(44px, #{ui(18px)});
+  }
+}
+
+@container flipbook (27em <= width < 31em) {
+  .canvasPanel {
+    width: calc(#{ui(224px)} + 2 * var(--line-size));
+  }
+
+  .toolsPanel {
+    flex-basis: ui(190px);
+    padding: ui(5px);
+  }
+
+  .bookTools .section > button {
+    min-width: 0;
+    padding-inline: ui(3px);
+  }
+}
+
+.frameCanvas {
+  height: auto;
+  aspect-ratio: 1;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: var(--line-size) dotted $black;
+    outline-offset: ui(2px);
+
+    .pixelCursor {
+      display: block;
+    }
+  }
+}
+
+.pixelCursor {
+  position: absolute;
+  display: none;
+  width: calc(100% / 32);
+  height: calc(100% / 32);
+  outline: var(--line-size) solid $white;
+  border: ui(2px) solid $black;
+  pointer-events: none;
+}
+
+.bookTitle,
+.transport,
+.example {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--section-gap);
+}
+
+.bookTitle {
+  @include textTitle(var(--control-title-font-size), var(--control-title-line-height));
+}
+
+.transport {
+  padding: var(--section-gap);
+  border-top: $border;
+
+  @include mobile-touch {
+    align-items: flex-end;
+  }
+
+  > button {
+    flex: 1;
+  }
+}
+
+.bookTools {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  gap: var(--section-gap);
+}
+
+.example {
+  border-bottom: $border;
+  padding: ui(3px) var(--section-gap);
+  justify-content: flex-start;
+
+  canvas {
+    width: ui(26px);
+    height: ui(26px);
+    image-rendering: pixelated;
+  }
+
+  > span:last-child {
+    flex: 1;
+    text-align: right;
+  }
+}
+
+.film {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(44px, calc((100% - #{ui(10px)}) / 6)), 1fr));
+  gap: ui(2px);
+  background: $black;
+  padding: ui(7px) ui(3px);
+  position: relative;
+  forced-color-adjust: none;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: ui(4px);
+    height: ui(3px);
+    background: repeating-linear-gradient(to right, $white 0 ui(5px), $black ui(5px) ui(10px));
+  }
+
+  &::before { top: ui(2px); }
+  &::after { bottom: ui(2px); }
+
+  button {
+    background: $black;
+    border: var(--line-size) solid $black;
+    padding: ui(2px);
+    min-width: 0;
+    min-height: 44px;
+    aspect-ratio: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    width: 100%;
+
+    &[aria-pressed="true"] {
+      border-color: $white;
+    }
+
+    &:focus-visible,
+    &:hover,
+    &:active {
+      outline: var(--line-size) dotted $white;
+      outline-offset: ui(-3px);
+    }
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+  }
+}
+
+@media (forced-colors: active) {
+  .flipbook button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .flipbook button:focus-visible {
+    outline: 2px dotted Highlight;
+    outline-offset: 1px;
+  }
+
+  .frameCanvas {
+    forced-color-adjust: none;
+  }
+}

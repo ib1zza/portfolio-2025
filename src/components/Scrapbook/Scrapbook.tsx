@@ -1,20 +1,26 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import clsx from "clsx";
 
 import { useFocusedAppMenu } from "../../hooks/useFocusedAppMenu";
 import { useFinderMediaDrop } from "../../hooks/useFinderMediaDrop";
 import { useScrapbook } from "../../features/scrapbook/useScrapbook";
+import { usePictureDisk } from "../../features/scrapbook/usePictureDisk";
+import { selectTray, useTraySelection } from "../../features/scrapbook/selection";
 import { Z_INDEX } from "../../constants/zIndex";
 import {
   createGeneratedFileId,
   useFileSystem,
 } from "../../store/useFileSystem";
+import { useFlipbookWalk } from "../FinderHeights/flipbookShow";
 import { LightTable } from "./LightTable";
-import { readTray } from "./tray";
+import { AlbumIcon } from "./AlbumIcon";
 import { SlideShow } from "./SlideShow";
 import { MacButton } from "../UIKit/MacButton";
 import s from "./Scrapbook.module.scss";
+
+const NightLine = lazy(() => import("./nightLine/NightLine"));
+const WalkCycle = lazy(() => import("./walkCycle/WalkCycle"));
 
 interface ScrapbookProps {
   windowId?: string;
@@ -32,25 +38,6 @@ const writeClipToClipboard = async (dataUrl: string) => {
   }
 };
 
-const ArrowIcon = () => (
-  <svg
-    width="12"
-    height="10"
-    viewBox="0 0 12 10"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M7 0H5V1H4V2H3V3H2V4H1V5H0V6H3V10H9V6H12V5H11V4H10V3H9V2H8V1H7V0ZM7 1V2H8V3H9V4H10V5H8V9H4V5H2V4H3V3H4V2H5V1H7Z"
-      fill="black"
-    />
-    <path d="M7 1H5V2H4V3H3V4H2V5H4V9H8V5H10V4H9V3H8V2H7V1Z" fill="white" />
-  </svg>
-);
-
 export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
   const clips = useScrapbook((state) => state.clips);
   const index = useScrapbook((state) => state.index);
@@ -62,22 +49,32 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
   const addGeneratedFile = useFileSystem((state) => state.addGeneratedFile);
   const current = clips[index];
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"table" | "tray" | "all" | null>(null);
-  const pictures = useMemo(
-    () => clips.filter((clip) => clip.id !== "clip-scsi-memo-1988"),
-    [clips],
-  );
-  const [tray, setTray] = useState<string[] | null>();
-  const order = useMemo(() => {
-    if (tray === undefined) return readTray(pictures);
-    if (tray === null) return pictures.map((clip) => clip.id);
-    return tray.filter((id) => pictures.some((clip) => clip.id === id));
-  }, [pictures, tray]);
+  const [mode, setMode] = useState<"table" | "disk" | "tray" | "all" | "walk" | null>(() =>
+    new URLSearchParams(location.search).has("walk") ? "walk" : null);
+  const incoming = useFlipbookWalk(state => state.pending);
+  const [actor, setActor] = useState<boolean[][] | null>(null);
+  const [hasStage, setStage] = useState(mode === "walk");
+  const walk = mode === "walk";
+  const previewRequested = usePictureDisk((state) => state.previewRequested);
+  const [night, setNight] = useState<"tray" | "disk" | "sample" | null>(() =>
+    new URLSearchParams(location.search).has("night") ? "sample" : null);
+  const disk = usePictureDisk(state => state.pictures);
+  const exitNight = useCallback(() => setNight(null), []);
+  const [diskNumber, setDiskNumber] = useState(0);
+  const pictures = useMemo(() => selectTray(clips, null), [clips]);
+  const selected = useTraySelection(clips);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const tableOpen = mode === "table" || mode === "tray";
+  const showingNight = useRef(Boolean(night));
+  const tableOpen = mode === "table" || mode === "disk" || mode === "tray";
   const closeShow = useCallback(() => setMode(null), []);
   const book = useRef<HTMLDivElement>(null);
   const openTable = useCallback(() => setMode("table"), []);
+  const openWalk = useCallback(() => {
+    trigger.current = book.current?.querySelector<HTMLButtonElement>("[data-open-walk]") ?? null;
+    setNight(null);
+    setStage(true);
+    setMode("walk");
+  }, []);
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null);
 
   const trackRef = useRef<HTMLDivElement>(null);
@@ -124,13 +121,37 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
         action: copyToDesktop,
         disabled: !current,
       },
+      null,
+      { title: "Walk Cycle…", action: openWalk },
+      { title: "Night Line…", action: () => setNight("tray") },
     ],
-    [copyCurrent, copyToDesktop, current, removeCurrent],
+    [copyCurrent, copyToDesktop, current, removeCurrent, openWalk],
   );
 
   const tableMenu = useMemo(() => [{ title: "Back to Scrapbook", action: closeShow }], [closeShow]);
-  const focused = useFocusedAppMenu(windowId, undefined, tableOpen ? tableMenu : fileMenu);
+  const nightMenu = useMemo(() => [{ title: "Close Night Line", action: exitNight }], [exitNight]);
+  const focused = useFocusedAppMenu(windowId, undefined, night ? nightMenu : tableOpen || walk ? tableMenu : fileMenu);
   const active = !windowId || focused;
+  useLayoutEffect(() => {
+    if (showingNight.current && !night && active && !mode) {
+      book.current?.querySelector<HTMLButtonElement>("[data-open-table]")?.focus({ preventScroll: true });
+    }
+    showingNight.current = Boolean(night);
+  }, [night, active, mode]);
+  useLayoutEffect(() => {
+    if (!active || !incoming || useFlipbookWalk.getState().pending !== incoming) return;
+    useFlipbookWalk.setState({ pending: null });
+    setActor(incoming.frames);
+    openWalk();
+  }, [active, incoming, openWalk]);
+  useLayoutEffect(() => {
+    if (!active || !previewRequested) return;
+    usePictureDisk.setState({ previewRequested: false });
+    trigger.current = book.current?.querySelector<HTMLButtonElement>("[data-open-table]") ?? null;
+    setNight(null);
+    setDiskNumber((number) => number + 1);
+    setMode("disk");
+  }, [active, previewRequested]);
   useEffect(() => {
     if (active) return;
     if (mode === "tray") openTable();
@@ -336,7 +357,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
         }
       }}
     >
-      <div ref={book} className={s.book} hidden={tableOpen}>
+      <div ref={book} className={s.book} hidden={tableOpen || walk || Boolean(night)}>
         <div className={s.frameWrapper}>
           <div className={s.frameOuter}>
             <div
@@ -376,7 +397,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
             disabled={!current || index === 0}
             aria-label="Previous clip"
           >
-            <ArrowIcon />
+            <AlbumIcon name="left" />
           </button>
 
           <div
@@ -431,7 +452,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
             disabled={!current || index >= clips.length - 1}
             aria-label="Next clip"
           >
-            <ArrowIcon />
+            <AlbumIcon name="right" />
           </button>
         </div>
 
@@ -449,6 +470,9 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
           >
             Slide Show…
           </MacButton>
+          <MacButton className={s.project} data-open-walk onClick={openWalk}>
+            Walk Cycle…
+          </MacButton>
           <MacButton
             className={s.project}
             data-open-table
@@ -462,16 +486,32 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
           <span className={s.fileType}>PICT</span>
         </div>
       </div>
+      {hasStage && (
+        <div className={s.walk} hidden={!walk}>
+          <Suspense fallback={<p role="status">Opening Walk Cycle…</p>}>
+            <WalkCycle active={active && walk} open={walk} incoming={actor} onClose={closeShow} clips={pictures}/>
+          </Suspense>
+        </div>
+      )}
+      {night && (
+        <Suspense fallback={<p role="status">Opening Night Line…</p>}>
+          <NightLine initial={night} tray={selected} disk={disk} active={active} onClose={exitNight} />
+        </Suspense>
+      )}
       {tableOpen && (
         <LightTable
+          key={diskNumber}
+          diskOpen={mode === "disk"}
+          onDisk={(open) => setMode(open ? "disk" : "table")}
           clips={pictures}
-          order={order}
+          selected={selected}
           playing={mode === "tray"}
-          active={active}
-          onOrder={setTray}
+          active={active && !night}
+          hidden={Boolean(night)}
+          onNight={setNight}
           onClose={closeShow}
           onPlay={() => {
-            setIndex(clips.findIndex((clip) => clip.id === order[0]));
+            setIndex(clips.indexOf(selected[0]));
             setMode("tray");
           }}
         />
@@ -479,7 +519,7 @@ export const Scrapbook = memo(function Scrapbook({ windowId }: ScrapbookProps) {
       {active && (mode === "tray" || mode === "all") && (
         <SlideShow
           onClose={mode === "tray" ? openTable : closeShow}
-          ids={mode === "tray" ? order : pictures.map((clip) => clip.id)}
+          ids={(mode === "tray" ? selected : pictures).map((clip) => clip.id)}
         />
       )}
       {ghost && current ? (

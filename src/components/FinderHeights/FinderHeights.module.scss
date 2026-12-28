@@ -1,5 +1,6 @@
 .window {
   container: heights / size;
+  &[data-panel] { overflow: clip; }
   width: 100%;
   height: 100%;
   overflow: auto;
@@ -8,12 +9,15 @@
 }
 .page {
   --line: var(--window-line-size, 2px);
-  --control: 40px;
+  --control: var(--mac-button-height);
+  --control-title-font-size: #{ui(12px)};
+  --city-icon-size: #{ui(16px)};
   height: 100%;
   display: grid;
-  grid-template-rows: auto minmax(100px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(100px, 1fr) auto;
   background: white;
-  font: 20px/1.1 "ChiKareGo2", sans-serif;
+  font: var(--control-title-font-size)/1.1 "ChiKareGo2", sans-serif;
   &[inert] {
     pointer-events: none;
   }
@@ -28,63 +32,58 @@
   nav,
   .dock {
     justify-content: space-between;
-    padding: 6px 10px;
-    gap: 8px;
+    padding: ui(3px) ui(5px);
+    gap: ui(4px);
   }
   nav {
     border-bottom: var(--line) solid;
   }
-  button, select {
+  button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: ui(3px);
     font: inherit;
     min-height: var(--control);
     min-width: var(--control);
-    padding: 2px 9px;
+    padding: 0 ui(5px);
     white-space: nowrap;
     color: black;
     background: white;
-    cursor: pointer;
     touch-action: manipulation;
+    &:enabled:not([aria-disabled="true"]) { cursor: pointer; }
   }
   svg {
     flex: none;
   }
-  .actions button.copyCard {
-    width: var(--control);
-    padding: 0;
-    svg {
-      display: block;
-    }
+  nav svg, .mapTool svg, .stops svg, .route svg {
+    display: block;
+    width: var(--city-icon-size);
+    height: var(--city-icon-size);
   }
-  .rides, .stops {
-    border: var(--line) solid;
-    > * + * {
-      border-left: var(--line) solid black;
-    }
+  .rides button {
+    border: var(--line) solid black;
+    & + button { border-left: 0; }
   }
   .actions {
-    gap: 6px;
-    svg { display: none; }
-    button:nth-child(-n + 2) { width: 4.7em; }
+    gap: ui(4px);
     button {
-      text-transform: none;
+      width: var(--control);
       height: var(--control);
-      &:disabled { cursor: default; }
-      &:active:not(:disabled) svg { filter: none; }
+      padding: 0;
+      text-transform: none;
     }
+    .actionName { display: none; }
   }
   .rides button:active,
-  .stops button:active,
+  .stops button:enabled:active,
   .rides button[aria-pressed="true"] {
     background: black;
     color: white;
   }
-  button:focus-visible, select:focus-visible {
-    outline: 2px dashed currentColor;
-    outline-offset: -4px;
+  :where(button:focus-visible) {
+    outline: var(--line) dotted currentColor;
+    outline-offset: -3px;
   }
 }
 .map {
@@ -164,11 +163,14 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  .route {
+  .route, .eject, .browse {
     font-size: 17px;
     height: var(--control);
     text-transform: none;
-    svg { filter: none; }
+  }
+  .diskStatus {
+    padding-left: 6px;
+    border-left: 1px solid;
   }
   .routeName {
     display: flex;
@@ -179,8 +181,19 @@
 .destination {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: ui(4px);
   min-width: 0;
+}
+.premiere {
+  white-space: nowrap;
+}
+.page .dock:has(.premiere), .page .dock:has(> .recording) {
+  flex-direction: row;
+  justify-content: space-between;
+  .destination { flex: none; width: auto; }
+}
+@container heights (max-width: 410px) {
+  .premiere span { display: none; }
 }
 .dock {
   border-top: var(--line) solid;
@@ -189,7 +202,7 @@
     min-width: 76px;
   }
   p {
-    font: 17px/1.2 Monaco, monospace;
+    font: min(#{ui(10px)}, 17px)/1.2 Monaco, monospace;
   }
   .touch {
     display: none;
@@ -203,65 +216,62 @@
     }
   }
 }
-.stops {
-  select {
-    width: 234px;
-    appearance: none;
-    padding-right: 28px;
-    text-overflow: ellipsis;
-    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 6'%3E%3Cpath d='M0 0h11v1h-1v1H9v1H8v1H7v1H6v1H5V5H4V4H3V3H2V2H1V1H0Z'/%3E%3C/svg%3E") right 7px center / 13px 7px no-repeat;
-    border: none;
-    border-radius: 0;
+.page .stops {
+  gap: ui(3px);
+  min-width: 0;
+  button {
+    flex: none;
+    width: var(--control);
+    height: var(--control);
+    padding: 0;
+    border: var(--line) solid black;
+    &:last-child svg { transform: scaleX(-1); }
+    &:disabled svg {
+      mask-image: repeating-conic-gradient(black 0 25%, transparent 0 50%);
+      mask-size: ui(2px) ui(2px);
+    }
   }
-
+  select { width: ui(174px); }
 }
-@media (pointer: coarse) {
-  .page {
-    --control: 44px;
+@include mobile-touch {
+  .page { --control: 44px; }
+}
+@container heights (min-width: 1100px) {
+  .page .actions button:has(.actionName) {
+    width: auto;
+    min-width: 4.5em;
+    padding-inline: ui(6px);
+    .actionName { display: inline; }
+    svg { display: none; }
   }
 }
 @container heights (max-width: 887px) {
   .page {
-    font-size: 18px;
     nav, .dock {
-      padding: 4px;
-      gap: 4px;
+      padding: 5px;
+      gap: 5px;
     }
     .dock {
       justify-content: center;
-      .guidance:not(:has(.route)) { display: none; }
-      p {
-        display: none;
-      }
+      .guidance:not(:has(.route, .eject, .browse)) { display: none; }
+      p { display: none; }
     }
-    .actions {
-      .actionName {
-        display: none;
-      }
-      svg {
-        display: block;
-      }
-      button:nth-child(-n + 2) {
-        width: var(--control);
-      }
-    }
-    button {
-      padding-inline: 6px;
-    }
-    select {
-      padding-left: 6px;
-    }
+    button { padding-inline: 6px; }
   }
 }
-@container heights (max-width: 590px) {
+@container heights (max-width: 820px) {
+  .page { --control-title-font-size: 18px; }
+}
+@container heights (max-width: 710px) {
   .page {
-    font-size: 17px;
+    --control-title-font-size: clamp(15px, 5.2cqi, 17px);
+    --mac-popup-inset: 0.4em;
     .rides {
       flex: 1;
       button {
         min-width: 0;
         flex: 1;
-        padding-inline: 2px;
+        padding-inline: 1px;
       }
       svg {
         display: none;
@@ -277,7 +287,7 @@
       }
     }
     .dock .visit {
-      min-width: 62px;
+      min-width: 3.5em;
     }
   }
 }
@@ -290,7 +300,7 @@
       line-height: 20px;
       text-align: center;
     }
-    .destination { width: min(100%, 350px); }
+    .destination { width: min(100%, #{ui(272px)}); }
     .stops {
       flex: 1;
       select {
@@ -301,76 +311,25 @@
     }
   }
 }
-@container heights (max-width: 448px) and (min-height: 300px) {
+@container heights (max-width: 520px) {
   .page {
-    nav {
-      flex-direction: column;
-    }
-    .rides, .actions {
-      width: 100%;
-    }
-    .rides svg {
-      display: block;
-      width: 17px;
-    }
-    .rides button {
-      gap: 3px;
-    }
-    .actions {
-      justify-content: space-between;
-      svg {
-        display: none;
-      }
-      .actionName {
-        display: inline;
-      }
-      button:nth-child(-n + 2) {
-        width: 3.5em;
-      }
-    }
+    nav { flex-direction: column; }
+    .rides, .actions { width: 100%; }
+    .actions { justify-content: space-between; }
   }
 }
-@container heights (max-width: 330px) {
-  .page .actions button:last-child {
-    width: var(--control);
-    svg {
-      display: block;
-    }
-    .actionName {
-      display: none;
-    }
+@container heights (min-width: 400px) and (max-width: 520px) {
+  .page .rides {
+    button { gap: 3px; }
+    svg { display: block; width: 16px; height: 16px; }
   }
 }
 @container heights (max-height: 320px) {
   .page {
-    --control: 34px;
-    font-size: 16px;
-    nav, .dock {
-      padding-block: 2px;
-    }
-  }
-}
-@container heights (max-height: 185px) {
-  .page {
-    --control: 28px;
-    grid-template-rows: auto minmax(88px, 1fr) auto;
-  }
-}
-
-@container heights (max-width: 365px) {
-  .page .rides svg {
-    display: none;
-  }
-}
-@container heights (max-width: 448px) and (max-height: 299px) {
-  .page nav {
-    flex-wrap: wrap;
-  }
-  .page .rides {
-    min-width: 225px;
-  }
-  .page .actions {
-    margin-inline: auto;
+    --control-title-font-size: 16px;
+    grid-template-rows: auto auto minmax(44px, 1fr) auto;
+    nav, .dock { padding-block: 3px; }
+    .actions { gap: 4px; }
   }
 }
 
@@ -381,7 +340,7 @@
   }
 }
 @container heights (max-width: 590px) and (max-height: 389px) {
-  .page .guidance .route {
+  .page .guidance .route, .page .guidance .eject {
     .routeName { gap: 0; }
     width: var(--control);
     font-size: 0;
@@ -389,9 +348,175 @@
     padding: 0;
   }
 }
+@container heights (max-width: 680px) {
+  .page .guidance:has(.eject, .browse) {
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    p { display: none; }
+  }
+}
+@container heights (max-width: 1050px) {
+  .page .guidance:has(.route) .diskStatus { display: none; }
+}
+@container heights (min-width: 888px) {
+  .page .dock:has(.eject) .destination { flex-shrink: 0; }
+}
 @container heights (max-width: 365px) {
-  .stops select {
-    font-size: 14px;
-    padding-left: 2px;
+  .page .stops {
+    --control-title-font-size: 15px;
+    --mac-popup-inset: 0.2em;
+    gap: 4px;
+  }
+}
+@container heights (width < 340px) and (height >= 390px) {
+  .page .dock:has(.route, .browse):not(:has(.recording)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    .guidance { justify-content: start; }
+    .destination { display: contents; }
+    .stops { grid-area: 2 / 1 / 3 / -1; }
+    .visit { grid-area: 1 / 2; }
+  }
+}
+
+.recordStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page button.recording {
+  display: inline-flex;
+  flex: none;
+  align-items: stretch;
+  gap: 0;
+  height: var(--control);
+  padding: 0;
+  border: 2px solid black;
+  .counter, .cut {
+    display: grid;
+    place-items: center;
+  }
+  .counter {
+    padding: 2px 8px;
+    color: white;
+    background: black;
+    font: bold 13px/1 Monaco, monospace;
+    font-variant-numeric: tabular-nums;
+    &::before, &::after {
+      content: "";
+      width: 100%;
+      height: 3px;
+      background: repeating-linear-gradient(to right, white 0 5px, transparent 5px 10px);
+    }
+  }
+  .cut {
+    padding-inline: 8px;
+    font-size: 17px;
+  }
+  &:active .cut { color: white; background: black; }
+  &:focus-visible { outline: 2px dashed black; outline-offset: 2px; }
+}
+
+.motionPreview {
+  margin: 0;
+  img {
+    display: block;
+    width: 100%;
+    max-height: 48dvh;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  figcaption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    overflow-wrap: anywhere;
+    span { flex: none; }
+  }
+}
+
+@container heights (max-width: 887px) {
+  .page .dock:has(.guidance .recording):not(:has(.route, .eject, .browse)) {
+    flex-direction: row;
+    .destination { width: min(60%, 350px); }
+  }
+  .page .dock .guidance:has(.recording) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+  }
+}
+@container heights (max-width: 680px) and (max-height: 389px) {
+  .page .guidance:has(.recording) > button:not(.recording) { display: none; }
+  .page button.recording .cut { padding-inline: 4px; }
+}
+@container heights (max-width: 420px) {
+  .page button.recording {
+    .counter { padding-inline: 5px; }
+    .cut {
+      padding-inline: 5px;
+      font-size: 0;
+      &::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: currentColor;
+      }
+    }
+  }
+}
+@container heights (max-width: 335px) {
+  .page button.recording .recLabel { display: none; }
+}
+
+.page button.mapTool {
+  position: absolute;
+  top: ui(4px);
+  right: ui(5px);
+  border: var(--line) solid black;
+  box-shadow: var(--line) var(--line) black;
+  font-size: min(#{ui(12px)}, 20px);
+  &:has(+ .mapTool) { left: ui(4px); right: auto; }
+  &:active { color: white; background: black; box-shadow: none; }
+}
+
+.lineRoom {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: white;
+  container: scrapbook / size;
+}
+
+.modelLoading {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font: 20px/1.1 ChiKareGo2, sans-serif;
+  background: white;
+}
+
+@container heights (width < 400px) {
+  .page button.mapTool {
+    font-size: 15px;
+    padding-inline: 5px;
+    gap: 4px;
+  }
+}
+
+@container heights (height < 320px) {
+  .page button.mapTool {
+    padding: 0;
+    span { display: none; }
   }
 }

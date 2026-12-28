@@ -51,32 +51,16 @@ function atPlatform(p: Vector3, pose: TramPose) {
   return Math.abs(p.z - pose.z) >= 1.34 && Math.abs(p.x - pose.x) < 8;
 }
 
-function target(ray: Ray, pose: TramPose) {
-  const hit = new Vector3();
-  if (pose.stopped && pose.doors > 0.6 && atPlatform(ray.origin, pose)) {
-    const tram = new Box3(
-      new Vector3(pose.x - 3.5, 0, pose.z - 1),
-      new Vector3(pose.x + 3.5, 2.7, pose.z + 1),
-    );
-    if (ray.intersectBox(tram, hit) && hit.distanceTo(ray.origin) < 6.5) {
-      return "tram";
-    }
-  }
-  return entrances.findIndex((box, stop) => {
-    if (ray.origin.z <= box.max.z) return false;
-    if (ray.intersectBox(box, hit) && hit.distanceTo(ray.origin) < 10) return true;
-    const dx = blocks[stop].x - ray.origin.x;
-    const dz = blocks[stop].z + 4 - ray.origin.z;
-    const distance = Math.hypot(dx, dz);
-    const dot = dx * ray.direction.x + dz * ray.direction.z;
-    return distance < 10 && ray.direction.y > 0 && ray.direction.y < 0.7 &&
-      dot > 0.97 * distance * Math.hypot(ray.direction.x, ray.direction.z);
-  });
+function approach(angle: number, goal: number, response: number) {
+  // Settle below a pixel so the paused camera can stop scheduling frames.
+  return Math.abs(goal - angle) < .00001 ? goal : MathUtils.lerp(angle, goal, response);
 }
 
 export function createMotor(stop: number, riding: boolean, reduced: boolean): Motor {
   const foot = sidewalk(stop);
   const ray = new Ray();
+  const hit = new Vector3();
+  const car = new Box3();
   const origin = new Vector3();
   const platform = new Vector3();
   const threshold = new Vector3();
@@ -103,6 +87,26 @@ export function createMotor(stop: number, riding: boolean, reduced: boolean): Mo
   let leaving = false;
   let projected = false;
   let stride = 0;
+
+  function target(pose: TramPose) {
+    if (pose.stopped && pose.doors > 0.6 && atPlatform(ray.origin, pose)) {
+      car.min.set(pose.x - 3.5, 0, pose.z - 1);
+      car.max.set(pose.x + 3.5, 2.7, pose.z + 1);
+      if (ray.intersectBox(car, hit) && hit.distanceTo(ray.origin) < 6.5) return "tram";
+    }
+    for (let stop = 0; stop < entrances.length; stop++) {
+      const box = entrances[stop];
+      if (ray.origin.z <= box.max.z) continue;
+      if (ray.intersectBox(box, hit) && hit.distanceTo(ray.origin) < 10) return stop;
+      if (ray.direction.y <= 0 || ray.direction.y >= 0.7) continue;
+      const dx = blocks[stop].x - ray.origin.x;
+      const dz = blocks[stop].z + 4 - ray.origin.z;
+      const distance = Math.hypot(dx, dz);
+      const dot = dx * ray.direction.x + dz * ray.direction.z;
+      if (distance < 10 && dot > 0.97 * distance * Math.hypot(ray.direction.x, ray.direction.z)) return stop;
+    }
+    return -1;
+  }
 
   function transfer(tram: Tram, aboard: boolean) {
     const pose = tram.pose;
@@ -212,7 +216,7 @@ export function createMotor(stop: number, riding: boolean, reduced: boolean): Mo
       camera.updateMatrixWorld();
       ray.origin.copy(camera.position);
       ray.direction.set(2 * u - 1, 1 - 2 * v, 0.5).unproject(camera).sub(ray.origin).normalize();
-      interact(tram, target(ray, tram.pose));
+      interact(tram, target(tram.pose));
     },
 
     update(dt, input, tram, camera, gallery = false) {
@@ -238,8 +242,8 @@ export function createMotor(stop: number, riding: boolean, reduced: boolean): Mo
       goalPitch = MathUtils.clamp(goalPitch - input.lookY, -1.35, 1.35);
       input.lookX = input.lookY = 0;
       const response = reduced ? 1 : 1 - Math.exp(-24 * step);
-      yaw = MathUtils.lerp(yaw, goalYaw, response);
-      pitch = MathUtils.lerp(pitch, goalPitch, response);
+      yaw = approach(yaw, goalYaw, response);
+      pitch = approach(pitch, goalPitch, response);
       if (!leaving) {
         // The sliding doors cover the front window while the car is at the platform.
         seatProgress = reduced || flight || !motor.riding
@@ -313,7 +317,7 @@ export function createMotor(stop: number, riding: boolean, reduced: boolean): Mo
       }
       ray.origin.copy(view);
       camera.getWorldDirection(ray.direction);
-      focus = motor.riding || transition < 1 ? -1 : target(ray, pose);
+      focus = motor.riding || transition < 1 ? -1 : target(pose);
       if (transition < 1) motor.action = "";
       else if (motor.riding) {
         motor.action = exitRequested ? "Stop requested" : pose.stopped ? "Exit here" : "Request stop";

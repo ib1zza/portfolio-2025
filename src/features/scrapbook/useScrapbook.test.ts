@@ -66,6 +66,19 @@ describe("useScrapbook", () => {
     expect(JSON.parse(localStorageMock.getItem(key)!).data).toEqual([remote]);
   });
 
+  it("checks a disk duplicate against fresh storage without deduplicating other sources", () => {
+    const key = "portfolio-2025-scrapbook";
+    const picture = { name: "fern.png", dataUrl: "data:image/png;base64,abc" };
+    const otherTab = { ...picture, id: "other-tab", createdAt: 123 };
+    localStorageMock.setItem(key, JSON.stringify({ version: 2, data: [otherTab] }));
+    const { addClip } = useScrapbook.getState();
+    expect(addClip(picture, { requireSave: true, skipDuplicate: true })).toEqual(otherTab);
+    expect(useScrapbook.getState().clips).toEqual([otherTab]);
+    expect(JSON.parse(localStorageMock.getItem(key)!).data).toEqual([otherTab]);
+    addClip(picture, { requireSave: true });
+    expect(useScrapbook.getState().clips).toHaveLength(2);
+  });
+
   it("refreshes the selected clip by id across tabs and after history restoration", () => {
     const key = "portfolio-2025-scrapbook";
     const selected = useScrapbook.getState().addClip({ name: "one", dataUrl: "data:a" });

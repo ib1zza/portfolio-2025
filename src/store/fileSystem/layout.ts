@@ -86,7 +86,9 @@ export const ROOT_FOLDER_ITEM_IDS: readonly string[] = [
 ];
 
 export const APPLICATION_ITEM_IDS: readonly string[] = [
+  "finderHeights",
   "iconPainter",
+  ...studioApps.map((app) => app.id),
   "ditherStudio",
   "modelViewer",
   "badgeGenerator",
@@ -100,8 +102,6 @@ export const APPLICATION_ITEM_IDS: readonly string[] = [
   "resEdit",
   "puzzle",
   "scrapbook",
-  ...studioApps.map((app) => app.id),
-  "finderHeights",
 ];
 
 /** @deprecated Apps live in Applications. Kept as an alias of APPLICATION_ITEM_IDS. */

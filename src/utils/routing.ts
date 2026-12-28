@@ -4,6 +4,7 @@
 // SEO metadata pre-rendering and gets included in `sitemap.xml`!
 
 import { useFileSystem } from "../store/useFileSystem";
+import { appPath, withoutBase } from "./appPath";
 
 const PATH_TO_ITEM_ID: Record<string, string> = {
   projects: "projects",
@@ -78,7 +79,7 @@ const ITEM_ID_TO_PATH: Record<string, string> = {
 };
 
 export const getFileSystemItemIdFromPath = (path: string): string | null => {
-  const cleanPath = path.replace(/^\/|\/$/g, "").toLowerCase();
+  const cleanPath = withoutBase(path).replace(/^\/|\/$/g, "").toLowerCase();
   if (!cleanPath) return null;
 
   if (PATH_TO_ITEM_ID[cleanPath]) {
@@ -106,7 +107,8 @@ export const getFileSystemItemIdFromPath = (path: string): string | null => {
 };
 
 export function openFinderView(path: string) {
-  if (location.pathname + location.search !== path) history.pushState(null, "", path);
+  const target = appPath(withoutBase(path));
+  if (location.pathname + location.search !== target) history.pushState(null, "", target);
   window.dispatchEvent(new PopStateEvent("popstate", { state: { fromFinder: true } }));
 }
 
@@ -119,7 +121,7 @@ export const getItemPathFromId = (id: string): string => {
 
 /** Dev/test deep-link that boots straight into the exit-room 3D scene. */
 export const isExitSceneTestPath = (pathname: string) =>
-  pathname.replace(/\/+$/, "") === "/3d";
+  withoutBase(pathname).replace(/\/+$/, "") === "/3d";
 
 export interface RouteMeta {
   title: string;

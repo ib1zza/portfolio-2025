@@ -126,6 +126,28 @@ describe('Topbar', () => {
     expect(screen.getByText('Special')).toBeInTheDocument();
   });
 
+  test('keeps disk commands in place and the menu focused while the active app loads', () => {
+    const insert = vi.fn();
+    render(<Topbar onInsertDisk={insert} />);
+    const file = screen.getByText('File');
+    fireEvent.pointerDown(file, { button: 0, isPrimary: true });
+    expect(fireEvent.mouseDown(file, { button: 0 })).toBe(false);
+    const disk = screen.getByText('Insert Disk…');
+    const photos = screen.getByText('Import Photos…');
+    act(() => {
+      useMenuStore.setState({
+        fileMenuOverrides: [{ title: 'Cut', action: vi.fn() }, { title: 'Copy', action: vi.fn() }],
+      });
+    });
+    expect(screen.getByText('Insert Disk…')).toBe(disk);
+    expect(screen.getByText('Import Photos…')).toBe(photos);
+    expect(fireEvent.mouseDown(photos, { button: 0 })).toBe(false);
+    expect(fireEvent.mouseDown(photos, { button: 2 })).toBe(true);
+    fireEvent.pointerUp(photos, { button: 0, isPrimary: true });
+    expect(insert).toHaveBeenCalledWith('photos');
+    expect(file).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('lists Terminal, Chooser, Puzzle and Shut Down in the Apple menu', () => {
     render(<Topbar />);
     fireEvent.pointerDown(screen.getByText('¤'), { button: 0, isPrimary: true });

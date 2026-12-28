@@ -4,4 +4,15 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: ui(6px);
   align-items: center;
+
+  @include mobile-touch {
+    input {
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: ui(5px);
+  }
 }

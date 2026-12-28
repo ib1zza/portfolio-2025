@@ -52,6 +52,7 @@ export function createOverview(camera: PerspectiveCamera) {
       return pickAt({ x: px, y: py }, time, carAt(tramTime));
     },
     project(mode: Ride, stop: number, time: number, amount: number, progress: number) {
+      let settled = false;
       if (progress === 1) {
         const ferry = mode === "Ferry", selected = mode === "Stop";
         const target = ferry ? boatAt(time) : selected ? places[stop] : null;
@@ -63,6 +64,7 @@ export function createOverview(camera: PerspectiveCamera) {
         y = Math.abs(toY - y) < .02 ? toY : MathUtils.lerp(y, toY, amount);
         // Interpolate the visible span so the point under the cursor stays fixed during zoom.
         zoom = Math.abs(toZoom - zoom) < .0001 ? toZoom : 1 / MathUtils.lerp(1 / zoom, 1 / toZoom, amount);
+        settled = !ferry && x === toX && y === toY && zoom === toZoom;
         projectMap(camera, 1);
         camera.updateMatrixWorld();
       }
@@ -77,6 +79,7 @@ export function createOverview(camera: PerspectiveCamera) {
       );
       camera.projectionMatrix.premultiply(projection);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      return settled;
     },
   };
 }

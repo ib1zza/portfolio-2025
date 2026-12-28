@@ -11,35 +11,65 @@
   min-width: var(--mac-button-min-width);
   height: var(--mac-button-height);
   border: 0;
-  padding: 0 ui(12px) ui(2px);
+  padding: 0 ui(12px) ui(1px);
   color: $black;
   background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  @media (forced-colors: none) {
+    filter: grayscale(1) contrast(3);
+  }
 
   &:focus-visible {
     outline: var(--window-line-size, 2px) dotted $black;
     outline-offset: var(--window-line-size, 2px);
   }
 
-  &:active:not(:disabled, [aria-disabled="true"]),
-  &.pressed {
+  &:is(:active, .pressed):not(:disabled, [aria-disabled="true"]) {
     color: $white;
 
     .buttonFill {
       background: $black;
     }
 
-    svg {
-      filter: invert(1);
+    @media (forced-colors: none) {
+      svg {
+        color: $black;
+        filter: invert(1);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    border: 1px solid ButtonText;
+
+    &.default {
+      border: 3px double ButtonText;
+    }
+
+    > span[aria-hidden="true"] {
+      display: none;
     }
   }
 
   &:disabled,
   &[aria-disabled="true"] {
+    cursor: default;
     opacity: 1;
-    color: $black;
+    color: GrayText;
 
-    .buttonLabel {
-      @include pattern-mask-text;
+    @media (forced-colors: none) {
+      filter: grayscale(1);
+      color: $disabled-ink;
+
+      .defaultTop,
+      .defaultLeft,
+      .defaultRight,
+      .defaultBottom,
+      .defaultCorner {
+        background: #c0c0c0;
+      }
     }
   }
 }
@@ -47,13 +77,23 @@
 .buttonLabel {
   position: relative;
   z-index: 1;
-  margin-bottom: ui(-2px);
+}
+
+.secondary {
+  @include textMain(var(--control-title-font-size), ui(12px));
+  height: ui(16px);
+  padding: 0 ui(6px) 0 ui(7px);
+
+  @include mobile-touch {
+    height: max(44px, var(--mac-button-height));
+  }
 }
 
 .iconOnly {
+  flex-shrink: 0;
   min-width: 0;
   width: var(--mac-button-height);
-  padding-inline: 0;
+  padding: 0;
 
   .buttonLabel {
     display: flex;
@@ -160,28 +200,9 @@
   transform-origin: bottom right;
 }
 
-.defaultFill,
-.defaultTop,
-.defaultLeft,
-.defaultRight,
-.defaultBottom,
-.defaultCorner {
-  display: none;
-}
-
 .default {
   min-width: var(--mac-default-button-min-width);
   height: var(--mac-default-button-height);
-  padding-bottom: ui(2px);
-
-  .defaultFill,
-  .defaultTop,
-  .defaultLeft,
-  .defaultRight,
-  .defaultBottom,
-  .defaultCorner {
-    display: block;
-  }
 
   .defaultFill {
     inset: ui(3px);

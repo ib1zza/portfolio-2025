@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 
 import { portfolio } from "../../data/portfolio";
+import { appPath } from "../../utils/appPath";
 import { MacButton, MacAlertDialog } from "../UIKit";
 import { useStudioWindow, type StudioWindowProps } from "../../hooks/useStudioWindow";
 import { createBlankIconPixels } from "../IconPainter/iconPainterDesktop";
@@ -33,7 +34,7 @@ export function BadgeSharePage({ windowId, initialSearch = location.search, isAc
   const [qrDataUrl, setQrDataUrl] = useState("");
   const input = useMemo(() => readBadgeInputFromSearch(search, FALLBACK_BADGE), [search]);
   const badgeSvg = useMemo(() => createBadgeSvg(input), [input]);
-  const pageUrl = location.origin + "/badge" + search;
+  const pageUrl = location.origin + appPath("badge") + search;
 
   useEffect(() => {
     let isActive = true;

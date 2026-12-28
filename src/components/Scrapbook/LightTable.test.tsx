@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,7 @@ import {
   useScrapbook,
 } from "../../features/scrapbook/useScrapbook";
 import { Scrapbook } from "./Scrapbook";
-import { readTray, STORAGE } from "./tray";
+import { STORAGE, useTraySelection } from "../../features/scrapbook/selection";
 
 const pictures = ["one", "two"].map((id) => ({
   id,
@@ -39,22 +39,26 @@ describe("Light Table", () => {
       STORAGE,
       JSON.stringify(["two", "missing", "one", "two"]),
     );
-    expect(readTray(pictures)).toEqual(["two", "one"]);
+    const { result } = renderHook(() => useTraySelection(pictures));
+    expect(result.current).toEqual([pictures[1], pictures[0]]);
     localStorage.setItem(STORAGE, "[]");
-    expect(readTray(pictures)).toEqual([]);
+    act(() => window.dispatchEvent(new StorageEvent("storage", { key: STORAGE })));
+    expect(result.current).toEqual([]);
     localStorage.setItem(STORAGE, "broken");
-    expect(readTray(pictures)).toEqual(["one", "two"]);
+    act(() => window.dispatchEvent(new StorageEvent("storage", { key: STORAGE })));
+    expect(result.current).toEqual(pictures);
   });
 
   it("edits tray order without moving or deleting originals", async () => {
     const user = userEvent.setup();
     useScrapbook.setState({ clips: pictures, index: 0 });
+    const { result } = renderHook(() => useTraySelection(pictures));
     render(<Scrapbook />);
     const click = (name: string) =>
       user.click(screen.getByRole("button", { name }));
     await click("Light Table…");
     await click("Move earlier: two.png");
-    expect(readTray(pictures)).toEqual(["two", "one"]);
+    expect(result.current).toEqual([pictures[1], pictures[0]]);
     expect(screen.getByRole("button", { name: "Move later: two.png" })).toHaveFocus();
     await click("Remove from tray: one.png");
     expect(screen.getByRole("button", { name: "Add to tray: one.png" })).toHaveFocus();
@@ -62,14 +66,31 @@ describe("Light Table", () => {
     expect(screen.getByRole("button", { name: "Play tray" })).toBeDisabled();
     await click("Add to tray: two.png");
     expect(screen.getByRole("button", { name: "Remove from tray: two.png" })).toHaveFocus();
-    expect(readTray(pictures)).toEqual(["two"]);
+    expect(result.current).toEqual([pictures[1]]);
     expect(useScrapbook.getState().clips).toEqual(pictures);
     await click("Use all");
-    expect(readTray(pictures)).toEqual(["one", "two"]);
+    expect(result.current).toEqual(pictures);
     expect(localStorage.getItem(STORAGE)).toBeNull();
     const third = { ...pictures[0], id: "three", name: "three.png" };
     act(() => useScrapbook.setState({ clips: [...pictures, third] }));
     expect(screen.getByText("Slide tray · 3 of 3")).toBeInTheDocument();
+  });
+
+  it("shares the session order while storage is full and recovers on Use all", async () => {
+    const user = userEvent.setup();
+    useScrapbook.setState({ clips: pictures, index: 0 });
+    const { result } = renderHook(() => useTraySelection(pictures));
+    render(<Scrapbook />);
+    await user.click(screen.getByRole("button", { name: "Light Table…" }));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+      throw new Error("Quota exceeded");
+    });
+    await user.click(screen.getByRole("button", { name: "Remove from tray: one.png" }));
+    expect(result.current).toEqual([pictures[1]]);
+    expect(screen.getByRole("alert")).toHaveTextContent("reload the page");
+    await user.click(screen.getByRole("button", { name: "Use all" }));
+    expect(result.current).toEqual(pictures);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("plays the ordered tray without the system memo and returns on Escape", async () => {

@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 
 import { openFinderView } from "../../utils/routing";
 import { portfolio } from "../../data/portfolio";
@@ -29,6 +29,11 @@ import s from "./Topbar.module.scss";
 import type { TabData } from "./types";
 import { Submenu } from "./TopbarSubmenu";
 
+// WebKit can blur the menu title on mousedown before the command receives pointerup.
+function keepMenuFocus(event: ReactMouseEvent<HTMLDivElement>) {
+  if (event.button === 0) event.preventDefault();
+}
+
 const clockFormatter = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "2-digit",
@@ -47,7 +52,7 @@ const formatDate = () => {
 const SpeakerIcon = ({ enabled }: { enabled: boolean }) =>
   enabled ? <SpeakerSvg /> : <SpeakerMutedSvg />;
 
-export function Topbar() {
+export function Topbar({ onInsertDisk }: { onInsertDisk?: (source?: "photos") => void }) {
   const [activeMenuIndex, setActiveMenuIndex] = useState<
     number | "help" | null
   >(null);
@@ -232,6 +237,13 @@ export function Topbar() {
 
   const isDesktopMode = !focusedWindowId;
   const isCvFocused = focusedFileId === "mikhailCv";
+  const diskCommands = useMemo(
+    () => onInsertDisk ? [
+      { title: "Insert Disk…", action: () => onInsertDisk() },
+      { title: "Import Photos…", action: () => onInsertDisk("photos") },
+    ] : [],
+    [onInsertDisk],
+  );
 
   const tabs: TabData[] = useMemo(
     () => [
@@ -357,10 +369,14 @@ export function Topbar() {
       },
       {
         title: "File",
-        mobileHidden: !fileMenuOverrides && !isCvFocused,
+        mobileHidden: !onInsertDisk && !fileMenuOverrides && !isCvFocused,
         submenu: fileMenuOverrides
-          ? [...fileMenuOverrides]
+          ? [
+              ...(onInsertDisk ? [...diskCommands, null] : []),
+              ...fileMenuOverrides,
+            ]
           : [
+              ...(onInsertDisk ? [...diskCommands, null] : []),
               ...(isCvFocused
                 ? [
                     {
@@ -498,6 +514,8 @@ export function Topbar() {
       resetWindows,
       runSpecialAction,
       fileMenuOverrides,
+      onInsertDisk,
+      diskCommands,
       editMenuOverrides,
       customTabs,
       windowIds,
@@ -690,6 +708,7 @@ export function Topbar() {
             key={index}
             className={clsx(s.tab, { [s.mobileHidden]: tab.mobileHidden })}
             ref={setTabRef(index)}
+            onMouseDown={keepMenuFocus}
             onKeyDown={(event) => onMenuKeyDown(event, index)}
             onBlur={(event) => {
               if (activeMenuIndex === index && !event.currentTarget.contains(event.relatedTarget)) {
@@ -740,6 +759,7 @@ export function Topbar() {
         <div
           className={clsx(s.tab, s.mobileHidden)}
           ref={helpTabRef}
+          onMouseDown={keepMenuFocus}
           onKeyDown={(event) => onMenuKeyDown(event, "help")}
           onBlur={(event) => {
             if (activeMenuIndex === "help" && !event.currentTarget.contains(event.relatedTarget)) {

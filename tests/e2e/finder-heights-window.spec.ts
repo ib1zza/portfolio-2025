@@ -126,11 +126,12 @@ test("the walk pin follows the map and returns to the same viewpoint", async ({ 
 });
 
 test("a failed city download leaves the desktop available", async ({ page }) => {
-  await page.route("**/FinderHeightsWindow.tsx*", (route) => route.abort());
+  const cityModule = /\/FinderHeightsWindow(?:\.tsx|-[\w-]+\.js)(?:\?.*)?$/;
+  await page.route(cityModule, (route) => route.abort());
   await page.goto("/finder-heights");
   const city = page.getByRole("dialog", { name: "Finder Heights" });
   await expect(city.getByRole("alert")).toContainText("could not load");
-  await page.unroute("**/FinderHeightsWindow.tsx*");
+  await page.unroute(cityModule);
   await city.getByRole("button", { name: "Reload desktop" }).click();
   await expect(city.locator("canvas:visible")).toBeVisible();
 });

@@ -3,6 +3,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_SITE_URL?: string;
+  readonly VITE_WORK_INDEX_URL?: string;
   /** When "true", enables OrbitControls + CRT align panel in the exit scene. */
   readonly VITE_EXIT_SCENE_DEBUG?: string;
 }

@@ -1,14 +1,46 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { studioApps } from "../store/fileSystem/studioApps";
 import { useFileSystem } from "../store/useFileSystem";
+import { appPath, withoutBase } from "./appPath";
 import {
   getFileSystemItemIdFromPath,
   getItemPathFromId,
+  isExitSceneTestPath,
+  openFinderView,
 } from "./routing";
 
 describe("Routing Utilities", () => {
+  describe.each(["/", "/portfolio-2025/", "/pages/mac/"])("deployment at %s", (base) => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+      history.replaceState(null, "", "/");
+    });
+
+    it("resolves app IDs, root, and the scene path inside the mount point", () => {
+      vi.stubEnv("BASE_URL", base);
+      expect(appPath()).toBe(base);
+      expect(getFileSystemItemIdFromPath(base)).toBeNull();
+      expect(getFileSystemItemIdFromPath(base + "About/")).toBe("about");
+      expect(getFileSystemItemIdFromPath(base + "print-lab")).toBe("printLab");
+      expect(getFileSystemItemIdFromPath("print-lab")).toBe("printLab");
+      expect(isExitSceneTestPath(base + "3d/")).toBe(true);
+      expect(withoutBase(base.slice(0, -1) + "-other/about")).toBe(base.slice(0, -1) + "-other/about");
+    });
+
+    it("keeps the query and adds the base once for both Finder and shared URLs", () => {
+      vi.stubEnv("BASE_URL", base);
+      const push = vi.spyOn(history, "pushState");
+      openFinderView("/badge?name=A%2BB");
+      openFinderView(base + "badge?name=A%2BB");
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(location.pathname + location.search).toBe(base + "badge?name=A%2BB");
+      expect(getFileSystemItemIdFromPath(location.pathname)).toBe("badgeShare");
+    });
+  });
+
   describe("getFileSystemItemIdFromPath", () => {
     it("should resolve exact mappings", () => {
       expect(getFileSystemItemIdFromPath("/applications")).toBe("applications");

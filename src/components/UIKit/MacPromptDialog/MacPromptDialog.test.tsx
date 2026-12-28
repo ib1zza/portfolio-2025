@@ -71,6 +71,20 @@ describe('MacPromptDialog', () => {
     expect(okButton).toBeDisabled();
   });
 
+  it('keeps an imported name intact and requires a supported replacement to confirm', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(<MacPromptDialog {...defaultProps} initialValue="Имя.ttf" onConfirm={onConfirm} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue("Имя.ttf");
+    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
+    await user.keyboard('{Enter}');
+    expect(onConfirm).not.toHaveBeenCalled();
+    await user.paste('New.ttf');
+    await user.keyboard('{Enter}');
+    expect(onConfirm).toHaveBeenCalledWith('New.ttf');
+  });
+
   it('renders with dialog role and aria-modal', () => {
     render(<MacPromptDialog {...defaultProps} />);
     const dialog = screen.getByRole('dialog');

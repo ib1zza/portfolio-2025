@@ -1,5 +1,5 @@
 import { drawWheel, drawFrame } from "./engrave";
-import { type Machine } from "./machine";
+import { type Machine, type Point } from "./machine";
 import type { Rail } from "./physics";
 
 type Pen = CanvasRenderingContext2D;
@@ -46,6 +46,19 @@ function ball(c: Pen, x: number, y: number) {
   c.fillStyle = "white";
   c.fillRect(x + 2, y + 2, 1, 1);
 }
+function reticle(c: Pen, { x, y }: Point) {
+  c.beginPath();
+  c.moveTo(x - 13, y);
+  c.lineTo(x + 13, y);
+  c.moveTo(x, y - 13);
+  c.lineTo(x, y + 13);
+  c.lineWidth = 6;
+  c.strokeStyle = "white";
+  c.stroke();
+  c.lineWidth = 2;
+  c.strokeStyle = "black";
+  c.stroke();
+}
 function dial(c: Pen, m: Machine) {
   c.save();
   c.translate(300, 200);
@@ -70,7 +83,7 @@ function dial(c: Pen, m: Machine) {
   c.restore();
 }
 
-export function paint(c: Pen, m: Machine) {
+export function paint(c: Pen, m: Machine, keyboardPoint?: Point | null) {
   c.save();
   drawFrame(c, m.time);
   if (m.index === 0) dial(c, m);
@@ -133,6 +146,7 @@ export function paint(c: Pen, m: Machine) {
     });
   }
   for (const b of m.balls) ball(c, b.x, b.y);
+  if (keyboardPoint) reticle(c, keyboardPoint);
   c.restore();
   const pixels = c.getImageData(0, 0, 600, 400);
   for (let i = 0; i < pixels.data.length; i += 4) {

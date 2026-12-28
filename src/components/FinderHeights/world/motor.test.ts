@@ -22,6 +22,22 @@ function setup(reduced = true) {
 }
 
 describe("Finder Heights walk", () => {
+  it("settles both look axes after dragging with the tram clock paused", () => {
+    const { motor, tram, camera, input } = setup(false);
+    motor.restore({ x: 7.6, z: 9.6, yaw: .9, pitch: .49 });
+    input.lookX = .5;
+    input.lookY = .25;
+    const tick = () => motor.update(1 / 60, input, tram, camera);
+    tick();
+    expect(camera.rotation.y).toBeGreaterThan(.4);
+    for (let i = 0; i < 30; i++) tick();
+    const settled = camera.matrixWorld.clone();
+    tick();
+    expect(camera.matrixWorld.equals(settled)).toBe(true);
+    expect(camera.rotation.y).toBeCloseTo(.4, 6);
+    expect(camera.rotation.x).toBeCloseTo(.24, 6);
+  });
+
   it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])("boards and exits through the door at stop %i", (stop) => {
     const { motor, tram, camera, frames } = setup(false);
     motor.visit(stop, false, tram);

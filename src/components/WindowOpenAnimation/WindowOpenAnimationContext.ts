@@ -7,7 +7,8 @@ export interface OpenWindowAnimatedParams {
   id: string;
   title: string;
   parentId?: string | null;
-  sourceRect?: DOMRect | null;
+  /** A live source supplies the full outline and is remeasured on return to its opener. */
+  sourceRect?: DOMRect | null | (() => DOMRect | null);
   position?: Position;
   preferredSize?: WindowInstance["size"];
   openerWindowId?: string;

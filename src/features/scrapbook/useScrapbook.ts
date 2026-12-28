@@ -20,6 +20,7 @@ export interface ScrapbookClip {
 
 interface ClipOptions {
   requireSave?: boolean;
+  skipDuplicate?: boolean;
 }
 
 interface ScrapbookStore {
@@ -165,6 +166,19 @@ export const useScrapbook = create<ScrapbookStore>((set, get) => ({
   index: Math.max(0, initialClips.findIndex((clip) => clip.id === printId)),
 
   addClip: (clip, options) => {
+    const latest = readClips(get().clips);
+    if (options?.skipDuplicate) {
+      const index = latest.findIndex(
+        (item) => item.name === clip.name && item.dataUrl === clip.dataUrl,
+      );
+      if (index >= 0) {
+        set({ clips: latest, index });
+        return latest[index];
+      }
+    }
+    if (options?.requireSave && latest.length >= MAX_SCRAPBOOK_CLIPS) {
+      throw new Error("Scrapbook is full");
+    }
     const nextClip: ScrapbookClip = {
       id: createClipId(),
       name: clip.name,
@@ -172,15 +186,9 @@ export const useScrapbook = create<ScrapbookStore>((set, get) => ({
       createdAt: Date.now(),
     };
 
-    set((state) => {
-      const latest = readClips(state.clips);
-      if (options?.requireSave && latest.length >= MAX_SCRAPBOOK_CLIPS) {
-        throw new Error("Scrapbook is full");
-      }
-      const clips = [...latest, nextClip].slice(-MAX_SCRAPBOOK_CLIPS);
-      persist(clips, nextClip, options?.requireSave);
-      return { clips, index: clips.length - 1 };
-    });
+    const clips = [...latest, nextClip].slice(-MAX_SCRAPBOOK_CLIPS);
+    persist(clips, nextClip, options?.requireSave);
+    set({ clips, index: clips.length - 1 });
 
     return nextClip;
   },

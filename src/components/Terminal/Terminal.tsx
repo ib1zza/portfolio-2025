@@ -18,6 +18,8 @@ import { SYSTEM_WELCOME } from "./constants";
 import { useMatrixAnimation } from "./useMatrixAnimation";
 import { getPathString, resolveFolderId } from "./fileSystemHelpers";
 import { soundManager } from "../../utils/soundManager";
+import { isLatinLine } from "../../utils/latinInput";
+import { LatinInput } from "../UIKit/MacTextInput";
 
 export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
   const fileSystemItems = useFileSystem((state) => state.items);
@@ -29,7 +31,7 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
   const [currentFolderId, setCurrentFolderId] = useState<string>("root");
   const [inputValue, setInputValue] = useState<string>("");
   const [selectionStart, setSelectionStart] = useState(0);
-  const [isFocused, setIsFocused] = useState(true);
+  const [isFocused, setIsFocused] = useState(false);
 
   const changeInputValue = useCallback((newValue: string) => {
     setInputValue(newValue);
@@ -47,19 +49,6 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
 
   // Matrix canvas animation loop
   useMatrixAnimation(canvasRef, containerRef, isAnimating);
-
-  useEffect(() => {
-    if (isAnimating) {
-      inputRef.current?.focus();
-    }
-  }, [isAnimating]);
-
-  // Touching windowId to avoid unused warnings/errors
-  useEffect(() => {
-    if (windowId) {
-      // debug or identifier check placeholder
-    }
-  }, [windowId]);
 
   // Scroll to bottom on lines change
   useEffect(() => {
@@ -337,10 +326,16 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
     [executeCommand],
   );
 
-  useFocusedAppMenu(windowId, commandsMenu);
+  const isActive = useFocusedAppMenu(windowId, commandsMenu);
+
+  useEffect(() => {
+    if (isActive) inputRef.current?.focus();
+  }, [isActive, isAnimating]);
 
   // Key handlers
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+
     if (e.key === "Tab") {
       e.preventDefault();
 
@@ -368,12 +363,12 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
             .map((id) => fileSystemItems[id]?.name)
             .filter((name): name is string => Boolean(name));
 
-          const matches = childNames.filter((name) =>
-            name.toLowerCase().startsWith(partialName)
+          const match = childNames.find((name) =>
+            isLatinLine(name) && name.toLowerCase().startsWith(partialName)
           );
 
-          if (matches.length > 0) {
-            changeInputValue(commandPart + matches[0]);
+          if (match) {
+            changeInputValue(commandPart + match);
           }
         }
       }
@@ -402,11 +397,6 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
     }
   }, [executeCommand, history, historyIndex, inputValue, currentFolderId, fileSystemItems, changeInputValue]);
 
-  // Initial focus
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
   if (isAnimating) {
     return (
       <div
@@ -416,7 +406,8 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
         data-scroll-container="true"
       >
         <canvas ref={canvasRef} className={s.animationCanvas} />
-        <input
+        <LatinInput
+          rejectMixed
           ref={inputRef}
           type="text"
           className={s.promptInputHidden}
@@ -472,13 +463,14 @@ export const Terminal = memo(function Terminal({ windowId }: TerminalProps) {
               </span>
               <span>{inputValue.slice(selectionStart + 1)}</span>
             </div>
-            <input
+            <LatinInput
+              rejectMixed
               ref={inputRef}
               type="text"
               className={s.promptInput}
               value={inputValue}
               onChange={(e) => {
-                const val = e.target.value.replace(/[^\x20-\x7E]/g, "");
+                const val = e.target.value;
                 if (val.length > inputValue.length) {
                   soundManager.playKeyboardClick();
                 }

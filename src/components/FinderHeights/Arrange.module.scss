@@ -1,0 +1,125 @@
+.arrange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 4px 8px;
+  border-bottom: var(--line) solid;
+  font: 17px/1.1 "ChiKareGo2", sans-serif;
+
+  &:focus-visible {
+    outline: 1px dashed black;
+    outline-offset: -2px;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}
+
+.reel {
+  display: flex;
+  position: relative;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+
+  .arrange & button {
+    flex: none;
+    min-height: 44px;
+    padding: 2px 3px;
+    gap: 3px;
+    border: var(--line) solid black;
+    span {
+      display: grid;
+      place-items: center;
+      gap: 2px;
+      font: 12px/1 Monaco, monospace;
+    }
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+    img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      background: white;
+    }
+    &[aria-current], &:active:not(:disabled) {
+      color: white;
+      background: black;
+      img { filter: invert(1); }
+    }
+    &:focus-visible {
+      outline-offset: -5px;
+    }
+  }
+}
+
+.commands {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  gap: 4px;
+
+  .arrange & button {
+    height: var(--control);
+    padding-inline: 8px;
+    text-transform: none;
+  }
+}
+
+.hint {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+@container heights (max-width: 760px) and (min-height: 300px) {
+  .arrange {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 4px;
+  }
+  .commands {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: center;
+  }
+  .hint { text-align: center; }
+}
+
+@container heights (max-width: 545px) or ((max-height: 299px) and (max-width: 760px)) {
+  .arrange {
+    gap: 3px;
+    padding-inline: 4px;
+    font-size: 15px;
+  }
+  .arrange .commands {
+    display: grid;
+    grid-template-columns: 1fr .8fr 1fr 1.1fr;
+    &:has(button:nth-child(5)) {
+      grid-template-columns: 1fr .8fr 1fr 1.1fr 1.6fr;
+    }
+    button {
+      min-height: 44px;
+      padding-inline: 2px;
+      white-space: normal;
+      line-height: 1;
+    }
+  }
+  .hint { font-size: 15px; }
+}
+
+@container heights (width < 350px) {
+  .arrange .commands { font-size: 14px; }
+}
+
+@container heights (max-height: 299px) and (max-width: 760px) {
+  .arrange {
+    grid-template-columns: minmax(104px, 1fr) min(68%, 335px);
+  }
+  .hint { grid-column: 1 / -1; }
+  .commands { grid-row: 1; }
+}

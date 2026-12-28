@@ -1,0 +1,210 @@
+* { box-sizing: border-box }
+:root {
+  --edge: 12px;
+  --gap: 8px;
+  --stroke: 2px;
+  color: #000;
+  background: #fff;
+  font: 20px/1.1 ChiKareGo2, monospace;
+  -webkit-font-smoothing: none;
+}
+html, body { height: 100%; margin: 0; overscroll-behavior: none }
+body {
+  display: grid;
+  place-items: center;
+  background: repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0 / 4px 4px;
+}
+main {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto auto;
+  overflow: hidden;
+  background: white;
+}
+header, footer, nav {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding: 6px var(--edge);
+  white-space: nowrap;
+}
+header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0,auto) 1fr;
+  border-bottom: var(--stroke) solid;
+}
+.line { display: flex; align-items: center; gap: 4px; white-space: nowrap }
+.line svg { width: 28px; height: auto }
+h1 {
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size-adjust: cap-height .625;
+}
+#counter { margin-left: auto }
+.glass {
+  position: relative;
+  min-height: 0;
+  background: black;
+  overflow: hidden;
+  isolation: isolate;
+  color: white;
+  min-width: 0;
+}
+button { color: black; font: inherit; cursor: pointer }
+button:focus-visible { outline: 2px dotted black; outline-offset: 2px }
+.window {
+  width: 100%;
+  height: 100%;
+  background: black;
+  padding: 0;
+  border: 0;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  display: block;
+  -webkit-tap-highlight-color: transparent;
+}
+.window:active { cursor: grabbing }
+.window:focus-visible { outline: 3px dotted white; outline-offset: -6px }
+canvas, #detail { display: block; width: 100%; height: 100%; image-rendering: pixelated }
+#detail { object-fit: contain; pointer-events: none; background: black }
+[hidden] { display: none !important }
+#status, .label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  text-align: center;
+  z-index: 1;
+  pointer-events: none;
+}
+#status { top: 45% }
+.label { bottom: var(--gap); display: flex; width: max-content; max-width: 95% }
+.label span:not(:empty) {
+  border: var(--stroke) solid;
+  outline: var(--stroke) solid black;
+  background: black;
+  padding: 2px 8px 4px;
+  overflow-wrap: anywhere;
+  font-size-adjust: cap-height .625;
+}
+nav {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto auto;
+  border-top: var(--stroke) solid;
+}
+nav > button {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  min-width: 40px;
+  background: white;
+  padding: 0;
+  border: var(--stroke) solid black;
+}
+nav > button:active, #ride[aria-pressed=true] { color: white; background: black }
+#ride {
+  min-width: 84px;
+  padding-bottom: 2px;
+  position: relative;
+  isolation: isolate;
+  border: none;
+  background: transparent;
+}
+#ride::before, #ride::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: black;
+  clip-path: polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,
+    calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,
+    100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,
+    4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));
+}
+#ride::after { inset: var(--stroke); background: white }
+#ride:active::after, #ride[aria-pressed=true]::after { background: black }
+ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  position: relative;
+  height: 100%;
+}
+ol::before { content: ""; position: absolute; border-top: var(--stroke) solid; width: 100% }
+li { flex: 1; height: 100%; min-width: 0 }
+li button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+li button::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  outline: var(--stroke) solid black;
+  background: white;
+}
+li button[aria-current]::before, li button:active::before { background: black; box-shadow: inset 0 0 0 2px white }
+footer {
+  justify-content: space-between;
+  border-top: var(--stroke) solid;
+  font: 20px/1 FindersKeepers, monospace;
+  white-space: normal;
+}
+footer span:last-child { text-align: right }
+@media (min-width: 950px) and (min-height: 630px) {
+  :root { font-size: 24px }
+  main {
+    width: min(94vw,155vh,1490px);
+    height: min(92vh,68vw,994px);
+    min-height: 520px;
+    border: 2px solid;
+    box-shadow: 4px 4px #000;
+  }
+}
+@media (max-width: 670px) {
+  :root { --stroke: 1px; --gap: 6px; --edge: 8px; font-size: 17px }
+  .line svg { width: 22px }
+  footer { justify-content: center; text-align: center }
+  footer span:last-child { display: none }
+  nav > button { min-width: 44px; height: 44px }
+  nav > button svg { width: 15px; height: 18px }
+  #ride { min-width: 64px }
+}
+@media (pointer: coarse) {
+  nav > button { min-width: 44px; height: 44px }
+}
+@media (max-width: 600px) {
+  nav:has(li:nth-child(7)) { grid-template-columns: 1fr 1fr 1.6fr }
+  nav:has(li:nth-child(7)) ol { grid-row: 1; grid-column: 1/-1; height: 30px }
+}
+@media (max-height: 440px) {
+  footer { display: none }
+  nav, header { padding-block: 4px }
+}
+@media (max-height: 236px) {
+  header { display: none }
+  main { grid-template-rows: minmax(0,1fr) auto }
+  nav { gap: 4px }
+  nav:has(li:nth-child(7)) ol { height: 20px }
+}
+@media (max-height: 170px) {
+  .label { display: none }
+  ol { visibility: hidden }
+}
+@media (max-width: 340px) {
+  .line svg { display: none }
+  li button::before { width: 10px; height: 10px }
+}

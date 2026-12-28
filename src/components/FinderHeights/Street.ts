@@ -1,10 +1,11 @@
 import { places } from "./island";
 import { walker } from "./transit";
-import { storefront, shopHeight, shopWidth } from "./StreetShops";
+import { storefront, shopDoor, shopHeight, shopWidth } from "./StreetShops";
 
 type Pen = CanvasRenderingContext2D;
 export type StreetHit = {
   index: number;
+  door: { left: number; top: number; right: number; bottom: number };
   x: number;
   y: number;
   width: number;
@@ -298,13 +299,21 @@ export function drawStreet(
       );
     }
     if (b - a > streetWidth * 0.042) {
+      const leftScale = scale(z + shopDoor.x / shopWidth - 0.5);
+      const rightScale = scale(z + (shopDoor.x + shopDoor.width) / shopWidth - 0.5);
+      const door = {
+        left: wall(leftScale) / w,
+        top: (base(leftScale) - (shopHeight - shopDoor.y) * leftScale * unit) / h,
+        right: wall(rightScale) / w,
+        bottom: (base(leftScale) - (shopHeight - shopDoor.y - shopDoor.height) * leftScale * unit) / h,
+      };
       const count = Math.ceil((b - a) / 35);
       const width = (b - a) / count;
       for (let j = 0; j < count; j++) {
         const x = a + j * width;
         const s = (vx - x) / span;
         const height = 216 * unit * s;
-        hits.unshift({ index: id, x, y: base(s) - height, width, height });
+        hits.unshift({ index: id, door, x, y: base(s) - height, width, height });
       }
     }
   }

@@ -1,6 +1,47 @@
 import type { createFilmReel } from "./world/films";
+import { drawFlipbookFrame } from "./flipbookFrame";
+import type { FlipbookShow } from "./flipbookShow";
+
+export type Screening = string | FlipbookShow;
 
 export function createProjection(wake: () => void) {
+  let project: ReturnType<typeof createProjectProjection> | undefined;
+  let showing: FlipbookShow | undefined;
+  let start = 0;
+  let frame = -1;
+  const strip = document.createElement("canvas");
+  strip.width = 512;
+  strip.height = 288;
+
+  return {
+    get canvas() { return project?.canvas ?? strip; },
+    render(show: Screening, time: number) {
+      if (typeof show === "string") {
+        showing = undefined;
+        project ??= createProjectProjection(wake);
+        return project.render(show, time);
+      }
+      if (show !== showing) {
+        project?.dispose();
+        project = undefined;
+        showing = show;
+        start = time;
+        frame = -1;
+      }
+      const next = Math.floor((time - start) * show.fps + 1e-8) % show.frames.length;
+      if (frame === next) return false;
+      frame = next;
+      drawFlipbookFrame(strip.getContext("2d")!, show, frame);
+      return true;
+    },
+    dispose() {
+      project?.dispose();
+      showing = undefined;
+    },
+  };
+}
+
+function createProjectProjection(wake: () => void) {
   let reel: ReturnType<typeof createFilmReel> | undefined;
   let closed = false;
   let showing = "";

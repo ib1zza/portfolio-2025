@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useWindowManager } from "../store/useWindowManager";
+import { appPath } from "../utils/appPath";
 
 export interface StudioWindowProps {
   windowId?: string;
@@ -19,9 +20,9 @@ export function useStudioWindow(
 
   useEffect(() => {
     function restoreRoute(event: PopStateEvent) {
-      if (location.pathname !== path) return;
+      if (location.pathname !== appPath(path)) return;
       if (event.state?.fromFinder && !location.search && (path === "/print-lab" || path === "/clockwork")) {
-        history.replaceState(history.state, "", path + latest.current.query + location.hash);
+        history.replaceState(history.state, "", location.pathname + latest.current.query + location.hash);
         return;
       }
       latest.current.restore(location.search);
@@ -31,8 +32,8 @@ export function useStudioWindow(
   }, [path]);
 
   useEffect(() => {
-    if (!active || location.pathname !== path) return;
-    if (location.search !== query) history.replaceState(history.state, "", path + query + location.hash);
+    if (!active || location.pathname !== appPath(path)) return;
+    if (location.search !== query) history.replaceState(history.state, "", location.pathname + query + location.hash);
   }, [path, query, active]);
 
   useEffect(() => {

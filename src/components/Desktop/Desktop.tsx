@@ -1,5 +1,8 @@
 import s from "./Desktop.module.scss";
 import { Topbar } from "../Topbar";
+import { useDiskDrive } from "./useDiskDrive";
+import { useStudioInvite } from "./useStudioInvite";
+import { MacAlertDialog } from "../UIKit/MacAlertDialog";
 import { getChildItems, useFileSystem } from "../../store/useFileSystem";
 import { openFinderLink, studioApps } from "../../store/fileSystem/studioApps";
 import {
@@ -23,6 +26,7 @@ import { BalloonHelp } from "../../features/balloon-help/BalloonHelp";
 import { useOnboarding } from "../../features/onboarding/useOnboarding";
 import { SystemDialogHost } from "../SystemDialogs/SystemDialogHost";
 import { lazyWithPreload } from "../../utils/lazyWithPreload";
+import { appPath } from "../../utils/appPath";
 import { OpenedPattern } from "../Folder/FinderIcons/OpenedPattern";
 import {
   getFileSystemItemIdFromPath,
@@ -215,6 +219,8 @@ const getNextSpatialItem = (
 };
 
 function DesktopContent() {
+  const diskDrive = useDiskDrive();
+  const { invited, failed, dismiss } = useStudioInvite();
   const removeActive = useFileSystem((state) => state.removeActive);
   const setActive = useFileSystem((state) => state.setActive);
   const activeItemId = useFileSystem((state) => state.activeItemId);
@@ -312,7 +318,7 @@ function DesktopContent() {
     const path = initialPathRef.current;
     if (isExitSceneTestPath(path)) return;
     if (getFileSystemItemIdFromPath(path)) return;
-    if (useOnboarding.getState().seen) return;
+    if (invited || useOnboarding.getState().seen) return;
 
     return waitForBootLoaderGone(() => {
       if (useOnboarding.getState().seen) return;
@@ -331,7 +337,7 @@ function DesktopContent() {
         setActive(target.id);
       }
     });
-  }, [itemsMap, openWindowAnimated, setActive]);
+  }, [invited, itemsMap, openWindowAnimated, setActive]);
 
   // 2. Window to URL (On Change)
   useLayoutEffect(() => {
@@ -341,23 +347,24 @@ function DesktopContent() {
     if (isExitSceneTestPath(currentPath)) return;
 
     if (focusedWindowId) {
-      const targetPath = `/${getItemPathFromId(focusedWindowId)}`;
+      const targetPath = appPath(getItemPathFromId(focusedWindowId));
       if (currentPath !== targetPath) {
         if (getFileSystemItemIdFromPath(currentPath) === focusedWindowId) {
-          window.history.replaceState(window.history.state, "", targetPath + window.location.search);
+          window.history.replaceState(window.history.state, "", targetPath + window.location.search + window.location.hash);
         } else {
           window.history.pushState(null, "", targetPath);
         }
       }
     } else {
-      if (currentPath !== "/") {
-        window.history.pushState({ unfocused: true }, "", "/");
+      if (currentPath !== appPath()) {
+        window.history.pushState({ unfocused: true }, "", appPath());
       }
     }
   }, [focusedWindowId]);
 
   useEffect(() => {
-    const isImageWorkspace = (id?: string | null) => id === "scrapbook" || id === "ditherStudio";
+    const isImageWorkspace = (id?: string | null) =>
+      id === "scrapbook" || id === "ditherStudio" || id === "modelViewer";
     const isRoutedWindow = (id?: string | null) =>
       ownsWindowKeys(id) || isTourReadme(id) || isImageWorkspace(id);
     const restoreWindow = (event: PopStateEvent) => {
@@ -572,11 +579,19 @@ function DesktopContent() {
       ref={desktopRef}
       data-desktop=""
       onClick={handleBgClick}
+      onDragOver={diskDrive.onDragOver}
+      onDrop={diskDrive.onDrop}
     >
       <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }}>
         <OpenedPattern id="opened-pattern" />
       </svg>
-      <Topbar />
+      <Topbar onInsertDisk={diskDrive.pickDisk} />
+      {diskDrive.controls}
+      {failed && (
+        <MacAlertDialog title="Picture Disk" hideCancel onCancel={dismiss} onConfirm={dismiss}>
+          Could not open this exhibition. Try the link again or choose File → Insert Disk… to open a .macdisk file.
+        </MacAlertDialog>
+      )}
 
       {/* Папки на рабочем столе */}
       {desktopItems.map((item) =>

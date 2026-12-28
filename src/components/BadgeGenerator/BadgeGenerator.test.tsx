@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, test, describe, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -35,7 +36,6 @@ vi.mock('../IconPainter/iconPainterDesktop', () => ({
 }));
 
 import { BadgeGenerator } from './BadgeGenerator';
-import { toLatinOnly } from './badgeCard';
 
 function renderBadge() {
   return render(<BadgeGenerator windowId="test-win" />);
@@ -118,9 +118,30 @@ describe('BadgeGenerator', () => {
     expect(screen.getByText('export png')).toBeInTheDocument();
   });
 
-  test('toLatinOnly strips non-ASCII and Cyrillic characters', () => {
-    expect(toLatinOnly('Привет, Mikhail! 123')).toBe(', Mikhail! 123');
-    expect(toLatinOnly('Developer\nFrontend')).toBe('Developer\nFrontend');
+  test('preserves selected About text on rejected paste and accepts Latin lines', async () => {
+    const user = userEvent.setup();
+    renderBadge();
+    const about = screen.getByLabelText<HTMLTextAreaElement>('About:');
+    await user.click(about);
+    about.select();
+    const original = about.value;
+    await user.paste('Текст');
+    expect(about).toHaveValue(original);
+    await user.paste('Web\nUI Тест123');
+    expect(about).toHaveValue('Web\nUI 123');
+  });
+
+  test('rejects a mixed contact URL without rewriting it', async () => {
+    const user = userEvent.setup();
+    renderBadge();
+    const link = screen.getByLabelText<HTMLInputElement>('Contact 1 link');
+    await user.click(link);
+    link.select();
+    const original = link.value;
+    await user.paste('https://example.com/путь123');
+    expect(link).toHaveValue(original);
+    await user.paste('https://example.com/path?a=1&b=2');
+    expect(link).toHaveValue('https://example.com/path?a=1&b=2');
   });
 
   test('filters out non-Latin characters on input change', () => {

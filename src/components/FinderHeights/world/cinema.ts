@@ -2,7 +2,7 @@ import {
   BoxGeometry, CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, NearestFilter,
   PlaneGeometry, type PerspectiveCamera, type Scene,
 } from "three";
-import { createProjection } from "../projection";
+import { createProjection, type Screening } from "../projection";
 import { blocks } from "./motorBounds";
 import { projectMap } from "./motorMap";
 
@@ -12,7 +12,7 @@ const centerY = 7.22;
 const centerZ = blocks[1].z + 4.62;
 const distance = 6.05;
 
-function printMarquee() {
+function printMarquee(flipbook: boolean) {
   const panel = document.createElement("canvas");
   panel.width = 880;
   panel.height = 612;
@@ -40,7 +40,7 @@ function printMarquee() {
   c.fillRect(20, 575, 840, 4);
   c.textAlign = "center";
   c.font = "bold 42px monospace";
-  c.fillText("P R O J E C T   C I N E M A", 440, 565);
+  c.fillText(flipbook ? "F L I P B O O K" : "P R O J E C T   C I N E M A", 440, 565);
   for (const x of [57, 823]) {
     c.beginPath();
     for (let i = 0; i < 16; i++) {
@@ -52,7 +52,7 @@ function printMarquee() {
   return panel;
 }
 
-export function createCinema(scene: Scene, wake: () => void) {
+export function createCinema(scene: Scene, wake: () => void, flipbook = false) {
   const reel = createProjection(wake);
   const stage = new Group();
   stage.position.set(blocks[1].x, centerY, centerZ);
@@ -66,14 +66,20 @@ export function createCinema(scene: Scene, wake: () => void) {
     stage.add(mesh);
     return mesh;
   }
-  const face = panel(printMarquee(), 9.152, 6.3648, -.468);
+  const face = panel(printMarquee(flipbook), 9.152, 6.3648, -.468);
   const film = panel(reel.canvas, width, height, 0);
   film.position.z = .028;
   const back = new Mesh(new BoxGeometry(9.15, 6.35, .43), new MeshBasicMaterial({ color: 0 }));
   back.position.set(0, -.468, -.226);
   stage.add(back);
   return {
-    frame(show: string, time: number, camera: PerspectiveCamera, progress: number) {
+    frame(show: Screening, time: number, camera: PerspectiveCamera, progress: number) {
+      if (flipbook !== (typeof show === "object")) {
+        flipbook = !flipbook;
+        const marquee = face.material.map!;
+        marquee.image = printMarquee(flipbook);
+        marquee.needsUpdate = true;
+      }
       const texture = film.material.map!;
       if (reel.render(show, time)) {
         texture.image = reel.canvas;

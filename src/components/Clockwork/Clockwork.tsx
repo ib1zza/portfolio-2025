@@ -34,6 +34,15 @@ const hints = [
   "Drag to lay a rail. Tap a custom rail to remove it.",
   `Tap to launch a marble. Up to ${limit} fit in the case.`,
 ];
+const keyboardHints = [
+  "Arrows move. Enter/Space holds the magnet.",
+  "Arrows move. Enter/Space grabs a wheel.",
+  "Arrows move. Enter/Space starts a rail.",
+  "Arrows move. Enter/Space drops a ball.",
+];
+const directions = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
+const offsets = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
+const center = { x: 300, y: 200 };
 
 function create(index: number) {
   const m = machine(index);
@@ -44,16 +53,14 @@ function create(index: number) {
 
 function pointer(e: PointerEvent<HTMLCanvasElement>): Point {
   const r = e.currentTarget.getBoundingClientRect();
-  return {
-    x: Math.min(
-      584,
-      Math.max(16, Math.round(((e.clientX - r.left) * 600) / r.width)),
-    ),
-    y: Math.min(
-      384,
-      Math.max(16, Math.round(((e.clientY - r.top) * 400) / r.height)),
-    ),
-  };
+  return inside({
+    x: Math.round(((e.clientX - r.left) * 600) / r.width),
+    y: Math.round(((e.clientY - r.top) * 400) / r.height),
+  });
+}
+
+function inside({ x, y }: Point): Point {
+  return { x: Math.min(584, Math.max(16, x)), y: Math.min(384, Math.max(16, y)) };
 }
 
 function caseFrom(search: string) {
@@ -71,9 +78,13 @@ export default function Clockwork({
   const [looping, setLooping] = useState(false);
   const [tool, choose] = useState(0);
   const [notice, setNotice] = useState("");
+  const [keyboardPoint, setKeyboardPoint] = useState<Point | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dial = useRef<HTMLSpanElement>(null);
   const grab = useRef({ x: 0, y: 0 });
+  const activePointer = useRef<number | null>(null);
+  const animationCursor = useRef<Point | null>(null);
+  const keyboardWheelStart = useRef<Point | null>(null);
   const [revision, update] = useReducer((v: number) => v + 1, 0);
   const [, refreshTape] = useReducer((v: number) => v + 1, 0);
   const endLoop = useCallback(() => {
@@ -120,7 +131,6 @@ export default function Clockwork({
     setNotice("");
     update();
   }, [m, tape]);
-
   useEffect(() => {
     if (paused || !isActive) return;
     if (!looping) tape.saveEdits(m);
@@ -141,7 +151,7 @@ export default function Clockwork({
           }
           elapsed -= 1 / 30;
         }
-        paint(ctx, m);
+        paint(ctx, m, animationCursor.current);
         dial.current!.style.transform = "rotate(" + m.gravity + "rad)";
         const stride = looping ? 3 : 5;
         if (!previous || Math.floor(previous / stride) !== Math.floor(tape.cursor / stride)) {
@@ -156,31 +166,29 @@ export default function Clockwork({
 
   useLayoutEffect(() => {
     const ctx = canvas.current!.getContext("2d", { willReadFrequently: true })!;
-    paint(ctx, m);
+    animationCursor.current = keyboardPoint;
+    paint(ctx, m, keyboardPoint);
     dial.current!.style.transform = "rotate(" + m.gravity + "rad)";
-  }, [m, revision]);
+  }, [m, revision, keyboardPoint]);
 
   function handle(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const direction = directions.indexOf(e.key);
+    if (e.target === canvas.current && workbenchKey(e, direction)) return;
     if (e.key === "Escape") onClose?.();
     if (e.target instanceof HTMLInputElement) return;
     if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       if (!e.repeat) pause((v) => !v);
     }
-    const direction = [
-      "ArrowRight",
-      "ArrowDown",
-      "ArrowLeft",
-      "ArrowUp",
-    ].indexOf(e.key);
     if (direction >= 0) {
       e.preventDefault();
       gravity((direction * Math.PI) / 2);
     }
-    if (e.key === "r" && !e.repeat && tape.cursor > 0) seek(tape.cursor - 60);
-    if (e.key === "b") add();
-    if (e.code === "KeyL" && !e.repeat) toggleLoop();
+    const key = e.code || `Key${e.key.toUpperCase()}`;
+    if (key === "KeyR" && !e.repeat && tape.cursor > 0) seek(tape.cursor - 60);
+    if (key === "KeyB") add();
+    if (key === "KeyL" && !e.repeat) toggleLoop();
   }
   useStudioWindow("/clockwork", windowId, isActive, "?case=" + presets[m.index], (search) => {
     const next = caseFrom(search);
@@ -194,12 +202,15 @@ export default function Clockwork({
   ], [load, m.index]);
   useFocusedAppMenu(windowId, undefined, fileMenu);
 
-  function down(e: PointerEvent<HTMLCanvasElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
+  const editing = Boolean(m.magnet || m.preview || m.selected !== -1);
+  let keyboardHint = keyboardHints[tool];
+  if (m.magnet) keyboardHint = "Arrows move. Enter/Space releases the magnet.";
+  if (m.selected !== -1) keyboardHint = "Enter/Space sets the wheel. Esc cancels.";
+  if (m.preview) keyboardHint = "Enter/Space sets the rail end. Esc cancels.";
+
+  function start(p: Point) {
     endLoop();
-    const p = pointer(e);
     setNotice("");
-    e.currentTarget.setPointerCapture(e.pointerId);
     if (tool === 0) m.magnet = p;
     if (tool === 1) {
       m.selected = m.wheels.findIndex(
@@ -215,29 +226,27 @@ export default function Clockwork({
     if (tool === 3) return add(p);
     update();
   }
-  function drag(e: PointerEvent<HTMLCanvasElement>) {
-    if (!e.isPrimary || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const p = pointer(e);
+
+  function move(p: Point) {
     if (m.magnet) m.magnet = p;
     if (m.selected !== -1) reposition(m, { x: p.x + grab.current.x, y: p.y + grab.current.y });
     if (m.preview) {
       m.preview.u = p.x;
       m.preview.v = p.y;
     }
-    if ((paused || slow) && (m.magnet || m.selected !== -1 || m.preview)) update();
   }
-  function up(e: PointerEvent<HTMLCanvasElement>) {
-    if (!e.isPrimary || (!m.magnet && !m.preview && m.selected === -1)) return;
+
+  function finish(commit: boolean) {
     const r = m.preview;
-    if (r && e.type === "pointerup") {
+    if (r && commit) {
       if (Math.hypot(r.u - r.x, r.v - r.y) < 14) {
         const i = m.rails.findIndex(
           (other, i) => i >= m.base && distance(r, other) < 12,
         );
         if (i >= 0) m.rails.splice(i, 1);
-        else setNotice("Drag farther to add a rail.");
+        else setNotice("Place the second point farther away.");
       } else if (m.rails.length >= m.base + 12)
-        setNotice("12 rails fitted. Tap a custom rail to remove it.");
+        setNotice("12 rails fitted. Remove a custom rail first.");
       else if (m.wheels.some((w) => distance(w, r) < w.r + 6))
         setNotice("Rail crosses a wheel. Leave a little more room.");
       else m.rails.push(r);
@@ -245,7 +254,68 @@ export default function Clockwork({
     m.magnet = null;
     m.preview = null;
     m.selected = -1;
+    keyboardWheelStart.current = null;
     update();
+  }
+
+  function cancelKeyboard() {
+    if (!keyboardPoint || !editing) return;
+    const wheel = m.wheels[m.selected];
+    if (wheel && keyboardWheelStart.current) Object.assign(wheel, keyboardWheelStart.current);
+    finish(false);
+  }
+
+  function workbenchKey(e: KeyboardEvent, direction: number) {
+    if (e.key === "Escape") {
+      if (!keyboardPoint || (!editing && !e.repeat)) return false;
+      e.preventDefault();
+      cancelKeyboard();
+      setNotice("");
+      return true;
+    }
+    const activate = e.key === "Enter" || e.key === " " || e.code === "Space";
+    if (direction < 0 && !activate) return false;
+    e.preventDefault();
+    if (activePointer.current !== null) return true;
+    const p = keyboardPoint ?? center;
+    if (direction >= 0) {
+      const { x, y } = offsets[direction];
+      const step = e.shiftKey ? 4 : 16;
+      const next = inside({ x: p.x + x * step, y: p.y + y * step });
+      move(next);
+      setKeyboardPoint(next);
+      setNotice("");
+    } else if (!e.repeat) {
+      setKeyboardPoint(p);
+      if (editing) finish(true);
+      else {
+        start(p);
+        const wheel = m.wheels[m.selected];
+        if (wheel) keyboardWheelStart.current = { x: wheel.x, y: wheel.y };
+      }
+    }
+    return true;
+  }
+
+  function down(e: PointerEvent<HTMLCanvasElement>) {
+    if (!e.isPrimary || e.button !== 0) return;
+    cancelKeyboard();
+    setKeyboardPoint(null);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    activePointer.current = e.pointerId;
+    start(pointer(e));
+  }
+
+  function drag(e: PointerEvent<HTMLCanvasElement>) {
+    if (!e.isPrimary || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    move(pointer(e));
+    if ((paused || slow) && editing) update();
+  }
+
+  function up(e: PointerEvent<HTMLCanvasElement>) {
+    if (e.pointerId !== activePointer.current) return;
+    activePointer.current = null;
+    if (editing) finish(e.type === "pointerup");
   }
   return (
     <section className={s.page} aria-label="Clockwork">
@@ -256,9 +326,17 @@ export default function Clockwork({
             width="600"
             height="400"
             tabIndex={0}
-            role="img"
-            aria-label={hints[tool]}
+            role="application"
+            aria-label="Clockwork workbench"
+            aria-description="Arrows move the cursor. Enter or Space uses the selected tool. Escape cancels an edit."
             style={{ cursor: tool === 1 ? m.selected === -1 ? "grab" : "grabbing" : "crosshair" }}
+            onFocus={(e) => {
+              if (e.currentTarget.matches(":focus-visible")) setKeyboardPoint(center);
+            }}
+            onBlur={() => {
+              cancelKeyboard();
+              setKeyboardPoint(null);
+            }}
             onPointerDown={down}
             onPointerMove={drag}
             onPointerUp={up}
@@ -303,7 +381,7 @@ export default function Clockwork({
               <span>{(tape.cursor / 30).toFixed(2)} / {((tape.frames.length - 1) / 30).toFixed(2)} s</span>
               <span>Edit to stop replay.</span>
             </p>
-          ) : <p role="status">{notice || hints[tool]}</p>}
+          ) : <p role="status">{notice || (keyboardPoint ? keyboardHint : hints[tool])}</p>}
         </div>
         <aside>
           <div className={s.presets}>
@@ -322,9 +400,10 @@ export default function Clockwork({
               <MacButton
                 key={label}
                 aria-pressed={i === tool}
-                onClick={() => {
+                onClick={(e) => {
                   choose(i);
                   setNotice("");
+                  if (e.detail === 0) canvas.current?.focus();
                 }}
               >
                 {label}

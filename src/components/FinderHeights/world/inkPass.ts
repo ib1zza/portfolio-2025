@@ -71,15 +71,16 @@ export function createInkPass(renderer: WebGLRenderer, camera: PerspectiveCamera
   const quad = new PlaneGeometry(2, 2);
   scene.add(new Mesh(quad, ink));
   return {
-    render(city: Scene) {
-      const { width, height } = renderer.domElement;
+    render(city: Scene, output: WebGLRenderTarget | null = null) {
+      const width = output?.viewport.z ?? renderer.domElement.width;
+      const height = output?.viewport.w ?? renderer.domElement.height;
       target.setSize(width, height);
       texel.set(1 / width, 1 / height);
       const m = camera.projectionMatrix.elements;
       clip.set(m[10], m[14], m[11], m[15]);
       renderer.setRenderTarget(target);
       renderer.render(city, camera);
-      renderer.setRenderTarget(null);
+      renderer.setRenderTarget(output);
       renderer.render(scene, screen);
     },
     dispose() {

@@ -64,7 +64,9 @@ export function addFerry(scene: THREE.Scene, night: boolean) {
   const puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshBasicMaterial(), 8);
   const wake = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ color: night ? white : black }), 10);
   boat.add(puffs, wake);
-  wake.frustumCulled = puffs.frustumCulled = false;
+  // Cover a full drift cycle in boat coordinates, including the largest puff and wave.
+  puffs.boundingSphere = new THREE.Sphere(new THREE.Vector3(-13.5, 35.5, 0), 11);
+  wake.boundingSphere = new THREE.Sphere(new THREE.Vector3(-34.5, .38, 0), 21);
   const transform = new THREE.Object3D();
   for (let i = 0; i < 8; i++) puffs.setColorAt(i, new THREE.Color(i % 2 ? white : black));
   return (time: number) => {

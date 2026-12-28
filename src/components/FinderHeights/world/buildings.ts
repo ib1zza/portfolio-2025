@@ -1,10 +1,11 @@
-import { Group, MathUtils, PlaneGeometry, type Object3D } from "three";
-import { faces, tiles, type Tile } from "./buildingsArt";
+import { Group, MathUtils, MeshBasicMaterial, PlaneGeometry, type Object3D } from "three";
+import { faces, paintAtlas, tiles, type Tile } from "./buildingsArt";
 import { Architecture, ink, paper, stone } from "./buildingsMesh";
 import { prism } from "./buildingsRoofsGeometry";
 import { distantRoofs, rooftops } from "./buildingsRoofs";
 import { MapRoof } from "./buildingsRoofsMap";
 import { blocks, footprints } from "./motorBounds";
+import { createStreetExhibition } from "./exhibition";
 
 const u = 0.14;
 const v = 0.13;
@@ -403,7 +404,7 @@ const walls = [
   [64, 48, 6, 34],
 ];
 
-function streetBuildings(scene: Group, night: boolean) {
+function streetBuildings(scene: Group, night: boolean, signs: MeshBasicMaterial) {
   const a = new Architecture();
   const updates: Array<(time: number) => void> = [];
   const doors = blocks.map(({ stop: id, x, z }) => {
@@ -447,7 +448,7 @@ function streetBuildings(scene: Group, night: boolean) {
     updates.push(rooftops[id](a, night));
     return door;
   });
-  a.finish(scene, night);
+  a.finish(scene, signs);
   let last = 0;
   return (time: number, activeId: number) => {
     for (const update of updates) update(time);
@@ -603,22 +604,25 @@ function mapBuildings(scene: Group, night: boolean) {
     const update = distantRoofs[stop](a, night);
     if (update) updates.push(update);
   }
-  a.finish(scene, night, true);
+  a.finish(scene);
   return (time: number) => {
     for (const update of updates) update(time);
   };
 }
 
-export function addBuildings(scene: Object3D, night: boolean) {
+export function addBuildings(scene: Object3D, night: boolean, wake: () => void) {
   const street = new Group();
   const map = new Group();
   street.name = "Finder Heights · street buildings";
   map.name = "Finder Heights · map buildings";
   map.visible = false;
   scene.add(street, map);
-  const walk = streetBuildings(street, night);
+  const atlas = paintAtlas(night);
+  const signs = new MeshBasicMaterial({ map: atlas });
+  const walk = streetBuildings(street, night, signs);
+  const setPictures = createStreetExhibition(street, scene.parent, signs, atlas, wake);
   const overview = mapBuildings(map, night);
-  return (time: number, activeId: number, mapProgress = 0) => {
+  function animate(time: number, activeId: number, mapProgress = 0) {
     const height = 1 - 0.22 * MathUtils.smoothstep(mapProgress, 0.45, 0.85);
     street.scale.y = map.scale.y = height;
     if (mapProgress >= 0.85) map.visible = true;
@@ -626,5 +630,6 @@ export function addBuildings(scene: Object3D, night: boolean) {
     street.visible = !map.visible;
     if (map.visible) overview(time);
     else walk(time, activeId);
-  };
+  }
+  return Object.assign(animate, { setPictures });
 }

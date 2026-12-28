@@ -47,7 +47,7 @@ export const MacAlertDialog = memo(function MacAlertDialog({
   }, []);
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || event.isComposing) return;
       if (event.key === "Tab") {
         const items = Array.from(dialog.current?.querySelectorAll<HTMLElement>(
           "button, a[href], input, select, textarea",
@@ -102,7 +102,7 @@ export const MacAlertDialog = memo(function MacAlertDialog({
 
         <footer className={clsx(s.buttons, leadingLabel && s.split)}>
           {leadingLabel && onLeading ? (
-            <MacButton className={s.leadingButton} type="button" onClick={onLeading}>
+            <MacButton type="button" onClick={onLeading}>
               {leadingLabel}
             </MacButton>
           ) : null}
@@ -111,7 +111,7 @@ export const MacAlertDialog = memo(function MacAlertDialog({
               {cancelLabel}
             </MacButton>
           )}
-          <MacButton className={s.okButton} disabled={confirmDisabled} variant="default" type="submit">
+          <MacButton disabled={confirmDisabled} variant="default" type="submit">
             {confirmLabel}
           </MacButton>
         </footer>

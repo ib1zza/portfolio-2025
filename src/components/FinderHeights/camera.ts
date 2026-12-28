@@ -1,4 +1,4 @@
-import { createProjection } from "./projection";
+import { createProjection, type Screening } from "./projection";
 import { portfolio } from "../../data/portfolio";
 import {
   createPicker,
@@ -9,6 +9,8 @@ import {
   type Point,
 } from "./island";
 import { drawStreet, type StreetHit } from "./Street";
+import { canvasRect } from "./doorRect";
+import { createMotionRecorder } from "./filmstrip/motionRecorder";
 import { tramPeriod, tramSecondsAt } from "./world/tramPath";
 
 export type Ride = "Map" | "Tram" | "Ferry" | "Stop" | "Walk";
@@ -17,7 +19,7 @@ export type View = {
   stop: number;
   night: boolean;
   paused: boolean;
-  show?: string;
+  show?: Screening;
   gallery?: boolean;
 };
 export const initial: View = {
@@ -47,6 +49,7 @@ export function loadView(search = location.search): View {
 }
 
 export function routeQuery(view: View) {
+  if (typeof view.show === "object") return "";
   const query = new URLSearchParams();
   if (view.show) {
     query.set("show", view.show);
@@ -73,6 +76,8 @@ export function start(
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let transition: ReturnType<typeof iris> | null = null;
   let view = getView();
+  let disposed = false;
+  const recorder = createMotionRecorder(canvas, () => !disposed && !view.paused);
   const routeTime = () => tramTime.current < 0 ? tramSecondsAt(view.stop) : tramTime.current;
   let car = carAt(routeTime());
   let streetHits: StreetHit[] = [];
@@ -244,12 +249,15 @@ export function start(
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       t += dt;
-      tramTime.current = (routeTime() + dt) % tramPeriod;
-      car = carAt(tramTime.current);
+      if (typeof view.show !== "object") {
+        tramTime.current = (routeTime() + dt) % tramPeriod;
+        car = carAt(tramTime.current);
+      }
       if (view.gallery && car.stop !== view.stop) onStop?.(car.stop);
       follow(1 - Math.exp(-dt * (view.ride === "Walk" ? 11 : 6)));
     }
     paint();
+    recorder.frame(now);
   }
   const observer = new ResizeObserver(() => resize());
   observer.observe(canvas);
@@ -259,9 +267,15 @@ export function start(
   if (!view.paused) id = requestAnimationFrame(draw);
   return {
     pick,
+    doorRect(stop: number) {
+      if (view.ride !== "Walk") return null;
+      const door = streetHits.find((hit) => hit.index === stop)?.door;
+      return door ? canvasRect(canvas, door.left, door.top, door.right, door.bottom) : null;
+    },
     get tramStop() {
       return car.stop;
     },
+    record: recorder.record,
     postcard() {
       transition = null;
       paint();
@@ -285,6 +299,7 @@ export function start(
       const next = getView();
       if (view === next) return;
       const moved = next.ride !== view.ride || next.stop !== view.stop;
+      const screening = next.show !== view.show;
       const enterStreet = view.ride !== "Walk" && next.ride === "Walk";
       const leaveStreet = view.ride === "Walk" && next.ride !== "Walk";
       const resumed = view.paused && !next.paused;
@@ -299,12 +314,13 @@ export function start(
         if (!view.paused && !reduced.matches) transition = iris(enterStreet);
       }
       if (view.paused) {
+        recorder.cancel();
         cancelAnimationFrame(id);
         id = 0;
         if (moved) follow(1);
         paint();
       } else {
-        if (enterStreet || leaveStreet) paint();
+        if (enterStreet || leaveStreet || screening) paint();
         if (resumed) {
           last = performance.now();
           if (!id) id = requestAnimationFrame(draw);
@@ -312,6 +328,8 @@ export function start(
       }
     },
     dispose() {
+      disposed = true;
+      recorder.cancel();
       projection?.dispose();
       observer.disconnect();
       cancelAnimationFrame(id);

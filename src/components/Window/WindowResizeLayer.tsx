@@ -144,6 +144,7 @@ export const WindowResizeLayer = memo(function WindowResizeLayer({
     <>
       <button
         aria-label="Resize window"
+        tabIndex={-1}
         className={s.windowResizeHitbox}
         onMouseDown={handleResizeMouseDown}
         style={{

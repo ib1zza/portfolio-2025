@@ -8,6 +8,7 @@ const white = "#fff";
 const art = new Map<number, HTMLCanvasElement>();
 export const shopWidth = 400;
 export const shopHeight = 356;
+export const shopDoor = { x: 82, y: 230, width: 85, height: 114 };
 
 const symbols = [
   "M3 21L5 15L17 3L21 7L9 19ZM6 14L10 18M14 6L18 10",
@@ -88,7 +89,7 @@ function door(c: Pen, id: number, hot: boolean) {
   c.font = "bold 17px monospace";
   c.fillText(String(id + 1).padStart(2, "0"), 125, 221);
   c.fillStyle = white;
-  c.fillRect(82, 230, 85, 114);
+  c.fillRect(shopDoor.x, shopDoor.y, shopDoor.width, shopDoor.height);
   c.fillStyle = black;
   c.fillRect(85, 233, 79, 108);
   if (hot) {

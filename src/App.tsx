@@ -7,6 +7,7 @@ import {
   getItemPathFromId,
 } from "./utils/routing";
 import { soundManager } from "./utils/soundManager";
+import { withoutBase } from "./utils/appPath";
 
 const LazyDesktop = lazy(() => import("./components/Desktop"));
 const LazyCursor = lazy(() => import("./components/CustomCursor"));
@@ -22,7 +23,7 @@ function getMinLoaderDurationMs() {
       : null;
 
   if (urlParams?.has("skipLoader")) return 0;
-  if (/^\/(finder-heights|print-?lab|clockwork|badge|test)\/?$/i.test(window.location.pathname)) return 0;
+  if (/^\/(finder-heights|print-?lab|clockwork|badge|test)\/?$/i.test(withoutBase(window.location.pathname))) return 0;
 
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",

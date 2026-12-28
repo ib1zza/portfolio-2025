@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
 
+import { isLatinLine } from "../../../utils/latinInput";
 import { MacAlertDialog } from "../MacAlertDialog";
 import { MacTextInput } from "../MacTextInput";
 import s from "./MacPromptDialog.module.scss";
@@ -23,7 +24,7 @@ export const MacPromptDialog = memo(function MacPromptDialog({
   return (
     <MacAlertDialog
       title={title}
-      confirmDisabled={!value.trim()}
+      confirmDisabled={!value.trim() || !isLatinLine(value)}
       onConfirm={() => onConfirm(value)}
       onCancel={onCancel}
     >

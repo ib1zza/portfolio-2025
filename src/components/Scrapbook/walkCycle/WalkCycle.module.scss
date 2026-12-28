@@ -1,0 +1,202 @@
+@use "../panels";
+
+.desk {
+  @include panels.panel;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container: walk / size;
+  min-width: 0;
+  overflow: auto;
+  outline: 0;
+
+  header {
+    @include panels.toolbar;
+    border-bottom: $border;
+    h2 { @include panels.heading; }
+    > span { margin-right: auto; }
+  }
+
+  select { width: 100%; }
+}
+
+@mixin track {
+  @include pattern-scroll;
+  height: 18px;
+  box-sizing: border-box;
+  background-color: $white;
+  border: $border;
+}
+
+@mixin thumb {
+  width: 22px;
+  height: 26px;
+  box-sizing: border-box;
+  background: $white;
+  border: $border;
+  border-radius: 0;
+}
+
+.desk input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  &::-webkit-slider-runnable-track { @include track; }
+  &::-moz-range-track { @include track; }
+  &::-webkit-slider-thumb {
+    @include thumb;
+    appearance: none;
+    margin-top: calc(-4px - var(--line-size));
+  }
+  &::-moz-range-thumb { @include thumb; }
+  &:active::-webkit-slider-thumb { background: black; }
+  &:active::-moz-range-thumb { background: black; }
+  &:focus-visible { outline: 2px dotted black; outline-offset: 1px; }
+}
+
+.takes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) clamp(218px, 28%, 250px);
+  min-height: min-content;
+}
+
+.stage {
+  display: grid;
+  grid-template-rows: minmax(190px, 1fr) auto;
+  min-width: 0;
+  border-right: $border;
+}
+
+.paper {
+  display: grid;
+  place-items: center;
+  background: white url("data:image/svg+xml,%3Csvg width='4' height='4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h1v1H0zM2 2h1v1H2z'/%3E%3C/svg%3E");
+  container-type: size;
+}
+
+.window {
+  display: block;
+  width: min(100cqw - 24px, 100cqh - 24px, 512px);
+  height: auto;
+  aspect-ratio: 1;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px white, 0 0 0 5px black;
+  image-rendering: pixelated;
+  &[data-edit] { cursor: crosshair; touch-action: none; }
+  &:focus-visible { outline: 2px dotted black; outline-offset: 6px; background: white; }
+}
+
+.transport {
+  @include panels.toolbar;
+  border-top: $border;
+  button { min-width: 100px; }
+  svg { vertical-align: middle; margin-right: 6px; }
+  output {
+    @include textTitle(var(--control-title-font-size), 1);
+    min-width: 2em;
+    text-align: right;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--panel-edge);
+  gap: var(--panel-space);
+
+  fieldset {
+    display: grid;
+    gap: var(--panel-space);
+    border: 0;
+    min-width: 0;
+  }
+  label {
+    @include textTitle(var(--control-title-font-size), var(--control-title-line-height));
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+  }
+  .brush { display: flex; align-items: center; gap: var(--panel-space); }
+  p { min-height: 3em; }
+}
+
+.selectors, .pair, .tools, .edits, .output {
+  display: grid;
+  gap: var(--panel-space);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+
+.tools, .edits {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  button {
+    min-width: 0;
+    padding-inline: 3px;
+  }
+}
+
+.tools {
+  --control-title-font-size: 17px;
+  padding-top: var(--panel-edge);
+  margin-top: 4px;
+  border-top: $border;
+}
+
+.output {
+  margin-top: auto;
+  align-items: center;
+}
+
+@container walk (max-width: 527px) {
+  .takes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(235px, 1fr) auto;
+  }
+  .stage {
+    grid-template-rows: minmax(0, 1fr) auto;
+    border-right: 0;
+    border-bottom: $border;
+  }
+  .transport button { min-width: 84px; }
+  .controls {
+    label { gap: 2px; }
+    p { min-height: 0; }
+  }
+  .selectors, .pair, .output { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tools { margin: 0; padding-top: 2px; border-top: 0; }
+  .pair label { display: flex; align-items: center; gap: 6px; }
+  .controls:not(:has([aria-pressed="true"])) .edits:not(:has(button:enabled)) { display: none; }
+}
+
+@container walk (min-width: 528px) and (max-height: 572px) {
+  .takes { min-height: 0; }
+  .stage {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .controls {
+    --panel-space: 6px;
+    --panel-edge: 8px;
+    --control-title-font-size: 18px;
+    --control-title-line-height: 18px;
+    --mac-button-height: 32px;
+    --mac-default-button-height: 48px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-color: $black $white;
+    scrollbar-width: thin;
+    @include textMain(20px, 20px);
+    label { gap: 2px; }
+    p { min-height: 2em; }
+  }
+  .tools { margin: 0; }
+}

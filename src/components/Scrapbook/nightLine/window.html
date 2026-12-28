@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<!-- ChiKareGo2 and FindersKeepers by Giles Booth, converted to WOFF2.
+     Creative Commons Attribution, https://creativecommons.org/licenses/by/
+     https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780
+     https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3809 -->
+<title><!--TITLE--></title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="line" aria-label="Tram number nine">
+    <svg viewBox="0 0 32 28" width="32" height="28" shape-rendering="crispEdges" aria-hidden="true">
+      <path d="M5 26h20M6 22h19M7 6h17v18H7zM11 3h8M14 6V3l9-2" stroke="currentColor" stroke-width="2" fill="none"/>
+      <path d="M6 13h19v10H6zm3-5h6v4H9zm8 0h5v4h-5z"/>
+      <path d="M12 15h7v1h-7zm-3 4h3v2H9zm10 0h3v2h-3z" fill="#fff"/>
+    </svg>
+    № 9
+  </div>
+  <h1 id="headline"><!--TITLE--></h1>
+  <span id="counter"></span>
+</header>
+<section class="glass" aria-label="Exhibition">
+  <button type="button" class="window" id="pane" aria-label="View print" aria-pressed="false" aria-describedby="hint">
+    <canvas id="city" width="820" height="448" aria-hidden="true"></canvas>
+    <img id="detail" hidden alt="">
+  </button>
+  <p id="status" role="status">Lighting the windows…</p>
+  <p class="label" aria-live="polite" aria-atomic="true"><span id="plate"></span></p>
+</section>
+<nav aria-label="Stops">
+  <button type="button" id="back" aria-label="Previous print">
+    <svg width="20" height="24" viewBox="0 0 10 12" aria-hidden="true" shape-rendering="crispEdges">
+      <path id="arrow" fill="currentColor" fill-rule="evenodd" d="M0 5h1V4h1V3h1V2h1V1h1V0h1v3h4v6H6v3H5v-1H4v-1H3V9H2V8H1V7H0zM1 5v2h1v1h1v1h1v1h1V8h4V4H5V2H4v1H3v1H2v1z"/>
+    </svg>
+  </button>
+  <ol id="track"></ol>
+  <button type="button" id="next" aria-label="Next print">
+    <svg width="20" height="24" viewBox="0 0 10 12" aria-hidden="true" shape-rendering="crispEdges">
+      <use href="#arrow" transform="translate(10 0) scale(-1 1)"/>
+    </svg>
+  </button>
+  <button type="button" id="ride">Ride</button>
+</nav>
+<footer id="hint"><span>Drag to travel. Tap a print to take a closer look.</span><span>Night Line · St. Petersburg</span></footer>
+</main>
+<div hidden id="works"><!--WORKS--></div>
+<script>/*PLAYER*/</script>
+</body>
+</html>

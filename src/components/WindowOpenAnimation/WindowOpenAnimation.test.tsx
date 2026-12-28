@@ -1,4 +1,4 @@
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import { expect, test, describe, vi, beforeEach, afterEach } from 'vitest';
 
 Object.defineProperty(window, 'matchMedia', {
@@ -8,8 +8,16 @@ Object.defineProperty(window, 'matchMedia', {
 
 vi.mock('motion/react', () => ({
   motion: {
-    div: ({ children, className, style }: React.ComponentProps<'div'>) => (
-      <div className={className} style={style}>{children}</div>
+    div: ({ className, style, initial, animate, onAnimationComplete }: {
+      className: string;
+      style: React.CSSProperties;
+      initial: DOMRect;
+      animate: DOMRect;
+      onAnimationComplete?: () => void;
+    }) => (
+      <div className={className} style={style} data-testid="outline"
+        data-from={JSON.stringify(initial)} data-to={JSON.stringify(animate)}
+        onClick={onAnimationComplete} />
     ),
   },
 }));
@@ -73,7 +81,7 @@ vi.mock('../../contexts/cursor', () => ({
 import { WindowOpenAnimationProvider } from './WindowOpenAnimation';
 import { useWindowOpenAnimation } from './WindowOpenAnimationContext';
 
-function TestConsumer() {
+function TestConsumer({ door }: { door?: () => DOMRect | null }) {
   const { openWindowAnimated } = useWindowOpenAnimation();
   return (
     <button
@@ -82,7 +90,8 @@ function TestConsumer() {
         openWindowAnimated({
           id: 'test-win',
           title: 'Test',
-          sourceRect: new DOMRect(0, 0, 100, 100),
+          sourceRect: door ?? new DOMRect(0, 0, 100, 100),
+          openerWindowId: door && 'city',
         })
       }
     >
@@ -187,10 +196,63 @@ describe('WindowOpenAnimationProvider', () => {
     expect(mockOpenWindow.mock.calls[0][3]).toEqual({ x: 50, y: 50 });
   });
 
+  test('the outline follows the door in desktop coordinates in both directions', () => {
+    const door = vi.fn(() => new DOMRect(408, 244, 27, 55));
+    render(
+      <WindowOpenAnimationProvider>
+        <main data-desktop />
+        <TestConsumer door={door} />
+        <TestCloseConsumer />
+      </WindowOpenAnimationProvider>,
+    );
+    screen.getByRole('main').getBoundingClientRect = () => new DOMRect(200, 30, 800, 600);
+    act(() => screen.getByTestId('open-btn').click());
+    act(() => screen.getByTestId('open-btn').click());
+    const outline = screen.getByTestId('outline');
+    expect(JSON.parse(outline.dataset.from!)).toEqual({ x: 208, y: 214, width: 27, height: 55 });
+    expect(JSON.parse(outline.dataset.to!)).toEqual({ x: 50, y: 50, width: 600, height: 400 });
+    act(() => vi.runAllTimers());
+    expect(mockOpenWindow).not.toHaveBeenCalled();
+    fireEvent.click(outline);
+    expect(mockOpenWindow).toHaveBeenCalledOnce();
+    expect(mockOpenWindow.mock.calls[0][5]).toBe('city');
+    expect(mockStartCursorOverride.mock.results[0].value).toHaveBeenCalledOnce();
+
+    storeState.windows = { city: {}, 'test-win': {
+      openerWindowId: 'city', position: { x: 55, y: 56 }, size: { width: 500, height: 300 },
+    } };
+    door.mockReturnValue(new DOMRect(240, 150, 41, 90));
+    act(() => screen.getByTestId('close-btn').click());
+    const returning = screen.getByTestId('outline');
+    expect(JSON.parse(returning.dataset.from!)).toEqual({ x: 55, y: 56, width: 500, height: 300 });
+    expect(JSON.parse(returning.dataset.to!)).toEqual({ x: 40, y: 120, width: 41, height: 90 });
+    fireEvent.click(returning);
+    expect(screen.queryByTestId('outline')).toBeNull();
+  });
+
+  test('entering an open app updates its opener, and a closed city is never measured', () => {
+    const door = vi.fn(() => new DOMRect(400, 230, 27, 55));
+    const app = { position: { x: 55, y: 56 }, size: { width: 500, height: 300 } };
+    storeState.windows = { city: {}, 'test-win': app };
+    render(
+      <WindowOpenAnimationProvider>
+        <TestConsumer door={door} />
+        <TestCloseConsumer />
+      </WindowOpenAnimationProvider>,
+    );
+    act(() => screen.getByTestId('open-btn').click());
+    expect(mockFocusWindow).toHaveBeenCalledWith('test-win', 'city');
+    expect(screen.queryByTestId('outline')).toBeNull();
+    storeState.windows = { 'test-win': { ...app, openerWindowId: 'city' } };
+    act(() => screen.getByTestId('close-btn').click());
+    expect(door).not.toHaveBeenCalled();
+    expect(JSON.parse(screen.getByTestId('outline').dataset.to!).width).toBe(40);
+  });
+
   test('Back cancels opening a door without interrupting the restored window', () => {
     const { container } = render(
       <WindowOpenAnimationProvider>
-        <TestConsumer />
+        <TestConsumer door={() => new DOMRect(10, 10, 30, 60)} />
       </WindowOpenAnimationProvider>,
     );
     act(() => screen.getByTestId('open-btn').click());
@@ -207,10 +269,11 @@ describe('WindowOpenAnimationProvider', () => {
 
   test('reduced motion opens and closes immediately with no cursor or outline', () => {
     const media = vi.mocked(window.matchMedia);
+    const door = vi.fn(() => new DOMRect(10, 10, 30, 60));
     media.mockReturnValueOnce({ matches: true } as MediaQueryList);
     const { container } = render(
       <WindowOpenAnimationProvider>
-        <TestConsumer />
+        <TestConsumer door={door} />
         <TestCloseConsumer />
       </WindowOpenAnimationProvider>,
     );
@@ -218,9 +281,10 @@ describe('WindowOpenAnimationProvider', () => {
     expect(mockOpenWindow).toHaveBeenCalledOnce();
     expect(mockStartCursorOverride).not.toHaveBeenCalled();
     expect(container.querySelector('div')).toBeNull();
-    storeState.windows = { 'test-win': { id: 'test-win' } };
+    storeState.windows = { city: {}, 'test-win': { id: 'test-win', openerWindowId: 'city' } };
     media.mockReturnValueOnce({ matches: true } as MediaQueryList);
     act(() => screen.getByTestId('close-btn').click());
+    expect(door).not.toHaveBeenCalled();
     expect(mockCloseWindow).toHaveBeenCalledWith('test-win');
     expect(container.querySelector('div')).toBeNull();
   });

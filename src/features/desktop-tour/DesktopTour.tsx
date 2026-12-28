@@ -5,6 +5,7 @@ import { stops } from "./stops";
 import { getItemWindowOpenConfig } from "../../store/fileSystem/resolveItem";
 import { useFileSystem } from "../../store/useFileSystem";
 import { getItemPathFromId } from "../../utils/routing";
+import { appPath } from "../../utils/appPath";
 import { useWindowManager } from "../../store/useWindowManager";
 import TourOverlay from "./TourOverlay";
 import { tourRequest } from "./start";
@@ -57,7 +58,7 @@ function Tour({ desktop, end, launcher }: Props & { end: () => void; launcher: H
     const previous = visit.current;
     if (previous?.id !== file.id) {
       const existing = windows.windows[file.id];
-      if (previous) history.replaceState(null, "", "/" + getItemPathFromId(file.id));
+      if (previous) history.replaceState(null, "", appPath(getItemPathFromId(file.id)));
       visit.current = { id: file.id, opened: !existing };
       if (existing) windows.focusWindow(file.id);
       else {
@@ -172,7 +173,7 @@ function Tour({ desktop, end, launcher }: Props & { end: () => void; launcher: H
     window.addEventListener("keydown", keys, options);
     window.addEventListener("popstate", () => {
       const windows = useWindowManager.getState();
-      if (opener && windows.windows[opener] && location.pathname === "/" + getItemPathFromId(opener)) {
+      if (opener && windows.windows[opener] && location.pathname === appPath(getItemPathFromId(opener))) {
         restorePosition(visit.current);
         if (visit.current?.opened) windows.closeWindow(visit.current.id);
         windows.focusWindow(opener);

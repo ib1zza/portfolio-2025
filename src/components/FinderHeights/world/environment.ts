@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { batch, pedestrians } from "./environmentParts";
 import { harbor } from "./environmentHarbor";
+import { visibleInstances } from "./visibleInstances";
 
-export function addEnvironment(scene: THREE.Scene, night: boolean) {
+export function addEnvironment(scene: THREE.Scene, night: boolean, camera: THREE.Camera) {
   const blocks = batch(new THREE.BoxGeometry());
   const edgeStripes = batch(new THREE.BoxGeometry());
   const hatching = batch(new THREE.PlaneGeometry().rotateX(-Math.PI / 2));
@@ -94,22 +95,28 @@ export function addEnvironment(scene: THREE.Scene, night: boolean) {
   const dots = hatching.build(scene);
   dots.material.polygonOffset = false;
   const nearTrees = spheres.build(scene);
+  const cullTrees = visibleInstances(nearTrees);
   const farTrees = crowns.build(scene);
   farTrees.material.vertexColors = nearTrees.material.vertexColors = false;
   const walk = pedestrians(scene, night);
   const sail = harbor(scene, night);
   let distant = false;
+  let lastTime = -1, lastCamera = -1;
   function update(seconds: number, mapProgress = 0, cameraProgress = mapProgress) {
+    const previousDistant = distant;
     distant = mapProgress > (distant ? .78 : .85);
     const stripeHeight = THREE.MathUtils.smootherstep(1 - cameraProgress, .18, .5);
     sides.visible = stripeHeight > 0;
     sides.scale.y = stripeHeight;
     sides.position.y = -1.02 * (1 - stripeHeight);
-    dots.visible = nearTrees.visible = !distant;
+    if (!distant) cullTrees(camera);
+    dots.visible = !distant;
+    nearTrees.visible = !distant && nearTrees.count > 0;
     farTrees.visible = distant;
-    walk(seconds, distant);
-    sail(seconds, cameraProgress);
+    if (seconds !== lastTime || previousDistant !== distant) walk(seconds, distant);
+    if (seconds !== lastTime || cameraProgress !== lastCamera) sail(seconds, cameraProgress);
+    lastTime = seconds;
+    lastCamera = cameraProgress;
   }
-  update(0);
   return update;
 }

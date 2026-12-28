@@ -20,7 +20,9 @@ import ChooserSvg from "../../assets/icons/chooser.svg?react";
 import { EmptyTrashIcon } from "./FinderIcons/EmptyTrashIcon";
 import { TrashIcon } from "./FinderIcons/TrashIcon";
 import { DiskIcon } from "./FinderIcons/DiskIcon";
-import { TimeMachineDiskIcon } from "./FinderIcons/TimeMachineDiskIcon";
+import { FloppyDiskIcon } from "./FinderIcons/FloppyDiskIcon";
+import { ClockworkIcon } from "./FinderIcons/ClockworkIcon";
+import { PrintLabIcon } from "./FinderIcons/PrintLabIcon";
 import { FileAudioIcon } from "./FinderIcons/FileAudioIcon";
 import { FileVideoIcon } from "./FinderIcons/FileVideoIcon";
 import { FileImageIcon } from "./FinderIcons/FileImageIcon";
@@ -126,7 +128,7 @@ export const FinderIcon = memo(function FinderIcon({
   }
 
   if (type === "disk-time-machine") {
-    return <TimeMachineDiskIcon />;
+    return <FloppyDiskIcon shutterColor="#3f3f3f" />;
   }
 
   if (type === "disk") {
@@ -141,11 +143,15 @@ export const FinderIcon = memo(function FinderIcon({
     return <FileVideoIcon />;
   }
 
-  if (type === "watch" || type === "app-clockwork") return <WatchSvg />;
+  if (type === "watch") return <WatchSvg />;
+
+  if (type === "app-clockwork") return <ClockworkIcon />;
+
+  if (type === "app-printLab") return <PrintLabIcon />;
 
   if (type === "app-finderHeights") return <FinderHeightsSvg />;
 
-  if (type === "file-image" || type === "app-printLab") {
+  if (type === "file-image") {
     return <FileImageIcon />;
   }
 

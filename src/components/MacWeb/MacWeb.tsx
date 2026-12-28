@@ -1,9 +1,10 @@
-import { memo, useId, useMemo, useState } from "react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
 
 import { MacButton, MacTextInput } from "../UIKit";
 import { getAssetPath } from "../../utils/assets";
 import {
   getMacWebPages,
+  getMacWebSnapshot,
   MACWEB_DITHER_ERROR,
   type MacWebPage,
 } from "../../features/macweb/macWebPages";
@@ -12,6 +13,22 @@ import s from "./MacWeb.module.scss";
 const openLive = (href: string) => {
   window.open(href, "_blank", "noopener,noreferrer");
 };
+
+function Snapshot({ src }: { src: string }) {
+  const [openedOffline, setOpenedOffline] = useState(
+    () => typeof navigator !== "undefined" && !navigator.onLine && !!navigator.serviceWorker?.controller,
+  );
+  useEffect(() => {
+    if (!openedOffline) return;
+    const refresh = () => setOpenedOffline(false);
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+  }, [openedOffline]);
+
+  return (
+    <img className={s.sheet} src={getAssetPath(getMacWebSnapshot(src, openedOffline))} alt="" />
+  );
+}
 
 interface MacWebProps {
   isActive: boolean;
@@ -115,12 +132,7 @@ export const MacWeb = memo(function MacWeb({ isActive: _isActive }: MacWebProps)
           ) : hasSnapshots ? (
             <div className={s.scroll}>
               {page.snapshotSrcs.map((src) => (
-                <img
-                  key={src}
-                  className={s.sheet}
-                  src={getAssetPath(src)}
-                  alt=""
-                />
+                <Snapshot key={src} src={src} />
               ))}
             </div>
           ) : (

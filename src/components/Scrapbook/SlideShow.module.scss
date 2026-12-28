@@ -75,7 +75,7 @@
   border: 2px solid black;
   box-shadow: 0 0 0 1px white;
   button {
-    @include textTitle(19px, 22px);
+    @include textTitle(20px, 22px);
     min-height: 44px;
     min-width: 44px;
     padding: 4px 10px;
@@ -87,12 +87,52 @@
     }
     &:disabled { cursor: default !important; }
   }
+  button[aria-label] { padding-inline: 0; }
   @media (max-width: 420px) {
-    font-size: 18px;
+    font-size: 17px;
     gap: 4px;
     button {
       font-size: 16px;
       padding-inline: 6px;
     }
+  }
+}
+
+.preview p {
+  align-self: center;
+  white-space: normal;
+}
+
+.timing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline: 8px;
+  font-size: 20px;
+  > span { min-width: 96px; }
+  .slider {
+    width: 140px;
+    height: 28px;
+    cursor: pointer !important;
+    @media (pointer: coarse) { height: 44px; }
+  }
+}
+
+@media (max-width: 580px) {
+  .preview {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+    font-size: 19px;
+  }
+  .export {
+    width: min(94vw, 320px);
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: center;
+    button { flex: 1; }
+  }
+  .timing {
+    flex: 1 1 100%;
+    height: 44px;
+    .slider { flex: 1; width: auto; }
   }
 }
